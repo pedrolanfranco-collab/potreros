@@ -10,7 +10,7 @@ pública (publicable) que las apps, y la clave del campo si está cargada. El de
 | `consultar_stock.py` | Stock por potrero (tabla `stock_potreros`) | No, nunca |
 | `cargar_evento.py` | Carga un movimiento, nacimiento, muerte o anula uno (fila en `eventos_sync`) | Solo con `--aplicar` y el SI |
 | `cargar_factura.py` | Carga una factura de veterinaria como entrada de stock de Insumos (`comprobantes`, `precios_vet`) | Solo con `--aplicar` y el SI |
-| `anotar_trabajo.py` | Anota un trabajo de campo (`evento_manejo`, `tarea_creada`, `limpieza_punto`): IATF, destete, una tarea programada, una limpieza | Solo con `--aplicar` y el SI |
+| `anotar_trabajo.py` | Anota un trabajo de campo (`evento_manejo`, `tarea_creada`, `limpieza_punto`, `entore_ingreso`, `entore_tacto`): IATF, destete, una tarea programada, una limpieza, vacas y tactos al entore | Solo con `--aplicar` y el SI |
 
 Pruebas: `probar_consultar_stock.py`, `probar_cargar_evento.py`, `probar_cargar_factura.py` y
 `probar_anotar_trabajo.py` (red falsa, sin internet). Corren en el CI (`.github/workflows/probar.yml`) y a mano:
@@ -243,6 +243,19 @@ python scripts\hermes\anotar_trabajo.py --tipo limpieza --punto "tanque del cerr
 Reglas de la fecha: `destete`, `evento` y `limpieza` son cosas que ya pasaron (no acepta fecha futura); `tarea`
 sí se programa para adelante. `--fecha` es `dd/mm/aaaa` y por defecto es hoy. Con `--aplicar` (y el SI de Pedro)
 el mismo comando escribe; `--aplicar --si` lo escribe sin preguntar.
+
+Vacas y tactos al entore (`entore-vacas` suma vacas al entore abierto; `entore-tacto` anota un tacto a mano):
+
+```powershell
+python scripts\hermes\anotar_trabajo.py --tipo entore-vacas --via IATF --toro "Bravo" --toro-edad "4 años" --toro-raza Angus --toro-precio 12,5 --caravanas "85800012345678 85800012345679"
+python scripts\hermes\anotar_trabajo.py --tipo entore-tacto --clase diagnostico --prenadas 60 --vacias 38
+```
+
+La fecha es hoy si no se pasa `--fecha dd/mm/aaaa`; son hechos, así que no aceptan fecha futura.
+`entore-vacas` usa el entore abierto. `entore-tacto` también acepta un entore ya cerrado que empezó hace menos de un
+año, porque el tacto final se hace después del fin del entore.
+
+El entore se crea en la app; Hermes solo le suma vacas y tactos. Si hay más de un entore abierto, pide `--entore`.
 
 Si un evento quedó mal anotado (el tipo, la cantidad, el potrero), se rehace con `--tipo corregir` y el id que
 devolvió el alta; si no va más, se deja sin efecto con `--tipo anular`:

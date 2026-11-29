@@ -263,6 +263,9 @@ aunque recibe y guarda los eventos. Botones en Herramientas (en la PC dentro de 
   "Otro…" libre), fecha, potrero / categoría / cantidad / observaciones opcionales y **caravanas** opcionales (`id8` de 8 dígitos, hasta 1000,
   pegadas o leídas de un CSV de Datamars con `leerCaravanasDeCsv()`). Lote y animal son el mismo evento: con caravanas la cantidad se completa
   sola. La ficha de "🔎 Buscar caravana" lista los eventos de esa caravana.
+- **Entore** (`entore`, `entore_ingreso`, `entore_tacto` y sus `_editado` / `_eliminado`; `estado.entores`, `entoreIngresos`, `entoreTactos`):
+  período de servicio de bovinos (IATF y monta natural). Las vacas se cuentan por caravana, una sola vez; el fin sale de la tarea
+  "Fin de entore" enlazada; el diagnóstico del bastón y los tactos a mano dan preñadas y vacías. No toca el stock.
 - **Tareas** (`tarea_creada`, `_editada`, `_hecha`, `_eliminada` y `reporte_programado`; `estado.tareas`, `estado.reportesProgramados`): temas
   Ganado / Infraestructura / Mantenimiento / Otras (`TEMAS_TAREA`), fecha prevista, cronograma (vencida en rojo, 15 días o menos en ocre, siempre con
   texto) e historial plegado. Los reportes de campo de Infraestructura se muestran como tareas leyendo `estado.reportes` (cumplirlos usa el

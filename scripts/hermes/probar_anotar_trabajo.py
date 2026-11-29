@@ -17,12 +17,14 @@ Ninguna prueba abre una conexion: urllib.request.urlopen esta reemplazado por un
 """
 import builtins
 import contextlib
+import datetime
 import io
 import json
 import os
 import sys
 import urllib.request
 import uuid
+from urllib import parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cargar_evento as CE  # noqa: E402
@@ -57,8 +59,9 @@ PUNTOS = [
 class FakeSupa:
     """Un PostgREST falso: responde los GET de puntos y el POST de eventos_sync."""
 
-    def __init__(self, post=(201, "")):
+    def __init__(self, post=(201, ""), entores=None):
         self.post = post
+        self.entores = entores or []   # filas que devuelve la lectura de entores (tipo=in.(entore...))
         self.llamadas = []
 
     def posts(self):
@@ -70,6 +73,8 @@ class FakeSupa:
         if metodo == "POST":
             return self.post
         tabla, _, _q = ruta.partition("?")
+        if tabla == "eventos_sync" and "tipo=in." in ruta and "entore" in parse.unquote(ruta):
+            return 200, json.dumps(self.entores)
         if tabla == "eventos_sync":
             return 200, json.dumps(PUNTOS)
         return 404, "{}"
@@ -240,6 +245,181 @@ if posts:
 fake = FakeSupa()
 cod, out, err = correr(["--tipo", "tarea-corregir", "--tema", "Otras", "--tipo-tarea", "Otra…"], fake)
 chequear("tarea-corregir sin --event-id: no carga", cod == 1 and not fake.posts() and "NO SE CARGA" in err, (cod, err))
+
+print("== entore: vacas al entore abierto (entore-vacas) ==")
+ENT_A = {"tipo": "entore", "detalle": {"id": "ea000000-0000-4000-8000-000000000001", "nombre": "Otoño 2026",
+                                       "fechaInicio": "01/10/2026", "tareaFinId": "fin-a"}}
+ENT_B = {"tipo": "entore", "detalle": {"id": "eb000000-0000-4000-8000-000000000002", "nombre": "Primavera",
+                                       "fechaInicio": "01/09/2026", "tareaFinId": None}}
+ENT_CERRADO = {"tipo": "entore", "detalle": {"id": "ec000000-0000-4000-8000-000000000003", "nombre": "Viejo",
+                                             "fechaInicio": "01/01/2026", "tareaFinId": "fin-c"}}
+HECHA_FIN_C = {"tipo": "tarea_hecha", "detalle": {"id": "fin-c", "fechaHecha": "01/06/2026"}}
+ENT_BORRADO = {"tipo": "entore", "detalle": {"id": "ed000000-0000-4000-8000-000000000004", "nombre": "Fantasma",
+                                             "fechaInicio": "01/08/2026"}}
+BORRADO = {"tipo": "entore_eliminado", "detalle": {"id": "ed000000-0000-4000-8000-000000000004"}}
+ENTORE_IATF = ["--tipo", "entore-vacas", "--via", "IATF", "--toro", "Bravo", "--toro-edad", "4 años",
+               "--toro-raza", "Angus", "--toro-precio", "12,5",
+               "--caravanas", "858000012345678, 12345679", "--fecha", "21/11/2026"]
+FUTURO = (CE.hoy_mvd() + datetime.timedelta(days=1)).strftime("%d/%m/%Y")
+
+fake = FakeSupa(entores=[])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("sin entores: no carga y lo dice", cod == 1 and not fake.posts()
+         and "no hay ningún entore abierto" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A, ENT_B])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("dos abiertos sin --entore: no carga y nombra los dos",
+         cod == 1 and not fake.posts() and "Otoño 2026" in err and "Primavera" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A, ENT_B])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5",
+                        "--entore", "primav"], fake)
+chequear("--entore por nombre (sin mayusculas): usa ese", cod == 0 and "Primavera" in out, (cod, err, out))
+
+fake = FakeSupa(entores=[ENT_A, ENT_B])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5",
+                        "--entore", "eb000000"], fake)
+chequear("--entore por comienzo del id: usa ese", cod == 0 and "Primavera" in out, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A, ENT_CERRADO, HECHA_FIN_C])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("entore con tarea de fin hecha no cuenta como abierto (queda solo Otoño)",
+         cod == 0 and "Otoño 2026" in out, (cod, err, out))
+
+fake = FakeSupa(entores=[ENT_A, ENT_CERRADO, HECHA_FIN_C])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5",
+                        "--entore", "viejo"], fake)
+chequear("--entore sobre el cerrado: elige ese (no cambia la regla de abiertos)",
+         cod == 0 and "Viejo" in out, (cod, err, out))
+
+fake = FakeSupa(entores=[ENT_B, ENT_BORRADO, BORRADO])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("entore eliminado (tombstone) no cuenta: queda Primavera",
+         cod == 0 and "Primavera" in out, (cod, err, out))
+
+# El tacto final se hace DESPUES del fin del entore: tiene que poder ir a un entore ya cerrado.
+# Fechas relativas a hoy: con fechas fijas la prueba fallaría dentro de un año.
+HACE_UN_MES = (CE.hoy_mvd() - datetime.timedelta(days=30)).strftime("%d/%m/%Y")
+HACE_DOS_ANIOS = (CE.hoy_mvd() - datetime.timedelta(days=730)).strftime("%d/%m/%Y")
+ENT_CERRADO_RECIENTE = {"tipo": "entore", "detalle": {"id": "ef000000-0000-4000-8000-000000000005",
+                                                      "nombre": "Entore 2026", "fechaInicio": HACE_UN_MES,
+                                                      "tareaFinId": "fin-r"}}
+HECHA_FIN_R = {"tipo": "tarea_hecha", "detalle": {"id": "fin-r", "fechaHecha": "15/01/2027"}}
+ENT_MUY_VIEJO = {"tipo": "entore", "detalle": {"id": "e0000000-0000-4000-8000-000000000006",
+                                               "nombre": "Entore 2024", "fechaInicio": HACE_DOS_ANIOS,
+                                               "tareaFinId": "fin-v"}}
+HECHA_FIN_V = {"tipo": "tarea_hecha", "detalle": {"id": "fin-v", "fechaHecha": "15/01/2025"}}
+TACTO_FINAL = ["--tipo", "entore-tacto", "--clase", "final", "--prenadas", "40", "--vacias", "5",
+               "--fecha", "21/11/2026"]
+
+fake = FakeSupa(entores=[ENT_CERRADO_RECIENTE, HECHA_FIN_R, ENT_MUY_VIEJO, HECHA_FIN_V])
+cod, out, err = correr(TACTO_FINAL, fake)
+chequear("tacto en un entore ya cerrado de esta temporada: lo usa (el de hace 2 años no cuenta)",
+         cod == 0 and "Entore 2026" in out and "ef000000-0000-4000-8000-000000000005" in out, (cod, err, out))
+
+fake = FakeSupa(entores=[ENT_CERRADO_RECIENTE, HECHA_FIN_R, ENT_MUY_VIEJO, HECHA_FIN_V])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("sumar vacas a un entore cerrado sin --entore: no carga (solo abiertos)",
+         cod == 1 and not fake.posts() and "no hay ningún entore abierto" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A, ENT_CERRADO_RECIENTE, HECHA_FIN_R])
+cod, out, err = correr(TACTO_FINAL, fake)
+chequear("tacto con un abierto y un cerrado de esta temporada: pide --entore y nombra los dos",
+         cod == 1 and not fake.posts() and "Otoño 2026" in err and "Entore 2026" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_MUY_VIEJO, HECHA_FIN_V])
+cod, out, err = correr(TACTO_FINAL, fake)
+chequear("tacto sin entores de esta temporada: no carga y lo dice",
+         cod == 1 and not fake.posts() and "de esta temporada" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "IATF", "--caravanas", "12345678",
+                        "--fecha", "21/11/2026"], fake)
+chequear("IATF sin --toro: Rechazo", cod == 1 and not fake.posts() and "falta --toro" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(ENTORE_IATF + ["--aplicar", "--si"], fake)
+posts = fake.posts()
+chequear("IATF con toro, precio 12,5 y caravanas: 1 POST", cod == 0 and len(posts) == 1, (cod, err))
+if posts:
+    c = posts[0]["cuerpo"]
+    d = c["detalle"]
+    chequear("entore_ingreso", c["tipo"] == "entore_ingreso", c["tipo"])
+    chequear("via IATF", d["via"] == "IATF", d.get("via"))
+    chequear("toro precio 12.5", d["toro"]["precioDosisUSD"] == 12.5 and d["toro"]["nombre"] == "Bravo"
+             and d["toro"]["edad"] == "4 años" and d["toro"]["raza"] == "Angus", d.get("toro"))
+    chequear("caravanas tomadas a 8 digitos", d["caravanas"] == ["12345678", "12345679"], d.get("caravanas"))
+    chequear("cantidad = cantidad de caravanas", d["cantidad"] == 2, d.get("cantidad"))
+    chequear("entoreId correcto", d["entoreId"] == ENT_A["detalle"]["id"], d.get("entoreId"))
+    chequear("categoria por defecto Vacas", d["categoria"] == "Vacas", d.get("categoria"))
+    chequear("fecha dd/mm/aaaa", c["fecha_cliente"] == "21/11/2026", c["fecha_cliente"])
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "IATF", "--toro", "Bravo", "--toro-precio", "12,5",
+                        "--caravanas", "12ab", "--fecha", "21/11/2026"], fake)
+chequear("caravana inválida (12ab): Rechazo", cod == 1 and not fake.posts() and "12ab" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "IATF", "--toro", "Bravo",
+                        "--toro-precio", "caro", "--cantidad", "3", "--fecha", "21/11/2026"], fake)
+chequear("precio de dosis no numérico: Rechazo", cod == 1 and not fake.posts(), (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--toro", "Bravo",
+                        "--cantidad", "3", "--fecha", "21/11/2026"], fake)
+chequear("monta natural con --toro: Rechazo", cod == 1 and not fake.posts()
+         and "se anota solo en la IATF" in err, (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "monta natural", "--cantidad", "4",
+                        "--fecha", "21/11/2026", "--aplicar", "--si"], fake)
+posts = fake.posts()
+chequear("monta natural sin toro: toro None, 1 POST", cod == 0 and len(posts) == 1
+         and posts[0]["cuerpo"]["detalle"]["toro"] is None
+         and posts[0]["cuerpo"]["detalle"]["via"] == "Monta natural", (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "4",
+                        "--fecha", "21/11/2026"], fake)
+chequear("sin --aplicar no se escribe nada", cod == 0 and not fake.posts(), (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "4",
+                        "--fecha", FUTURO], fake)
+chequear("fecha futura: Rechazo", cod == 1 and not fake.posts() and "futura" in err, (cod, err))
+
+print("== entore: tactos (entore-tacto) ==")
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-tacto", "--clase", "final", "--prenadas", "40", "--vacias", "5",
+                        "--fecha", "21/11/2026", "--aplicar", "--si"], fake)
+posts = fake.posts()
+chequear("tacto final: 1 POST entore_tacto clase final", cod == 0 and len(posts) == 1
+         and posts[0]["cuerpo"]["tipo"] == "entore_tacto" and posts[0]["cuerpo"]["detalle"]["clase"] == "final"
+         and posts[0]["cuerpo"]["detalle"]["prenadas"] == 40 and posts[0]["cuerpo"]["detalle"]["vacias"] == 5,
+         (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-tacto", "--clase", "cualquiera", "--prenadas", "1",
+                        "--fecha", "21/11/2026"], fake)
+chequear("clase cualquiera: Rechazo", cod == 1 and not fake.posts() and "no es diagnostico ni final" in err,
+         (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-tacto", "--clase", "diagnostico", "--prenadas", "0", "--vacias", "0",
+                        "--fecha", "21/11/2026"], fake)
+chequear("prenadas y vacias en 0: Rechazo", cod == 1 and not fake.posts(), (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-tacto", "--clase", "diagnostico", "--prenadas", "60",
+                        "--vacias", "38", "--fecha", FUTURO], fake)
+chequear("tacto con fecha futura: Rechazo", cod == 1 and not fake.posts(), (cod, err))
+
+fake = FakeSupa(entores=[ENT_A])
+cod, out, err = correr(["--tipo", "entore-tacto", "--clase", "dx", "--prenadas", "60", "--vacias", "38",
+                        "--fecha", "21/11/2026"], fake)
+chequear("dx = diagnostico_iatf, sin --aplicar no escribe", cod == 0 and not fake.posts()
+         and "diagnostico_iatf" in out, (cod, err, out))
 
 print("")
 if fallas:
