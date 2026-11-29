@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">4.15</span></li>
-    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">4.13</span></li>
-    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">3.14</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">4.16</span></li>
+    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">4.14</span></li>
+    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">3.15</span></li>
   </ul>
   <p class="nota">La versión de tu PC está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.81 (completa)</b>). Si tu número es más viejo, abrí la app con conexión y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>🐄 Arrastrar animales y ocultar el panel</b>: el botón <span class="b">⟩</span>, en el borde derecho del mapa, oculta la lista de potreros para ver el mapa más grande (tocar un potrero sigue abriendo su ficha); <span class="b">⟨ Potreros</span> la vuelve a mostrar y cada equipo se acuerda. Con <span class="b">🐄 Arrastrar animales</span> (arriba a la derecha del mapa) apretás en un potrero con animales y soltás en otro: se abre <span class="b">⇄ Mover una categoría</span> con ese destino ya elegido. Ver <a href="#mapa-arrastrar">🐄 Arrastrar animales</a>.</li>
     <li><b>🧾 Propietario del SNIG en cada potrero</b> <span class="campo">(La Vuelta y María Laura)</span>: en la tarjeta de cada potrero y en el cartelito del mapa aparece una línea como <b>“Vacunos según SNIG (última lectura): Pedro Lanfranco 98 · Silvia Dutra 1 · Sin dato 3”</b>. Sale de la última vez que el bastón leyó los animales de ese potrero. <b>“Sin dato”</b> es lo que no se sabe (vacunos del potrero que el SNIG no nombra): la app no lo inventa. Si la última lectura tiene más animales que el stock, aparece <b>“⚠ La última lectura tiene N más que el stock”</b>. Solo muestra: no cambia el stock ni frena nada. En <span class="b">📊 Stock total</span>, la pestaña <span class="b">Por propietario SNIG</span> trae arriba una tabla con <b>Propietario (SNIG)</b>, <b>Dueño en la app</b>, <b>Cómo</b> (Confirmado por Pedro, Mismo nombre o Sin asociar), <b>Animales</b> y <b>Qué dice el bastón</b> (solo una pista). Ver <a href="#snig">Propietario según el SNIG</a>.</li>
     <li><b>⬇ PDF: Animales por potrero, más claro</b>: ahora sale en hoja acostada con una fila por potrero y una columna por categoría (agrupadas en Bovinos, Ovinos y Equinos), con el total abajo. Solo aparecen los potreros con animales y ya no va la columna de alertas. Debajo del botón tildás qué especies querés (una, dos o las tres); la app recuerda la elección. En María Laura sigue una tabla por dueño.</li>
     <li><b>🏥 Sanidad agrupada por potrero</b>: en <b>Últimos tratamientos</b>, <b>🚫 No aptos</b> y <b>🔁 Próximos tratamientos</b> ahora sale <b>una tarjeta por potrero y día</b>, no una por cada categoría. Adentro hay una línea por producto con el total de animales, cuántos de cada categoría y desde cuándo están aptos. <b>ver N filas</b> muestra los registros sueltos (y ahí siguen ✏️ y 🗑 de cada uno). En Próximos, <span class="b">✓ Hecho, ya se trató</span> marca todo el grupo junto. Ver <a href="#sanidad">🏥 Sanidad</a>.</li>
@@ -833,6 +834,12 @@
 <div class="fn" id="mapa-dotacion">
   <h3>🗺 Mapa por dotación</h3>
   <p class="para">El selector <span class="b">Pintar por</span>, arriba a la derecha del mapa, cambia cómo se ven los potreros. <span class="b">Dotación (UG/ha)</span> usa cuatro rangos de carga, explicados en la leyenda del mapa; el gris significa sin animales o sin área. <span class="b">Ocupado</span> distingue los potreros con animales de los vacíos. El borde naranja señala el potrero elegido. Al dejar el mouse sobre un potrero, el tooltip muestra animales, UG, hectáreas y UG/ha. La app recuerda el modo en cada equipo.</p>
+</div>
+
+<div class="fn" id="mapa-arrastrar">
+  <h3>🐄 Arrastrar animales y ocultar el panel</h3>
+  <p class="para"><b>Ocultar el panel:</b> el botón <span class="b">⟩</span>, en el borde derecho del mapa, oculta la lista de potreros y el mapa ocupa todo el ancho. Tocar un potrero sigue abriendo su ficha, como siempre. Para volver a ver la lista tocá <span class="b">⟨ Potreros</span>. Cada equipo recuerda si la dejaste oculta.</p>
+  <p class="para"><b>Arrastrar:</b> tocá <span class="b">🐄 Arrastrar animales</span>, arriba a la derecha del mapa, debajo de Pintar por. Mientras está prendido el mapa no se corre con el mouse. Apretá en un potrero con animales, mantené apretado, llevá el mouse hasta otro potrero y soltá: se ve una línea punteada y el potrero de destino se marca en naranja. Al soltar se abre el formulario de <span class="b">⇄ Mover una categoría</span> en la ficha del potrero de origen, con el <b>Potrero destino</b> ya elegido. Elegí las categorías y las cantidades y tocá <span class="b">Mover</span>, como siempre. Para salir, tocá otra vez el botón, <span class="b">✕ Salir</span> en el cartel de arriba, o la tecla Esc.</p>
 </div>
 
 <div class="fn" id="mapa-pasto">
