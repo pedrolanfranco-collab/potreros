@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-bGwZxWuyVvBxRzaO56eIU8F6GD8c4f0qcJiKG7bOVpA=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-K/yOZGTpNmowu/BVmSt8TgIeoWy80x+I3sJt5kQDfS8=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>La Vuelta — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -581,6 +581,12 @@
   .cal-dia-panel h4{margin:0 0 8px;}
   .cal-dia-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid #eee6cd;font-size:12px;}
   .cal-dia-fila button{flex:none;}
+  .entore-bloque{background:#fbf7ea;border:1px solid #eee6cd;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;}
+  .entore-bloque h5{margin:0 0 4px;font-size:13px;}
+  .entore-bloque p{margin:4px 0;}
+  .entore-bloque ul{margin:4px 0;padding-left:18px;}
+  .entore-cat td{padding:2px 8px 2px 0;}
+  .entore-sesion{padding:4px 0;border-bottom:1px solid #eee6cd;}
   .cal-sin-fecha{margin-top:10px;}
   .cal-sin-fecha-lista{font-size:12px;}
   @media(max-width:600px){
@@ -696,14 +702,14 @@
   <button data-pc-seccion="puntos" title="Puntos y reportes"><span aria-hidden="true">📍</span> <span class="pr-txt">Puntos y reportes</span></button>
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v4.15 (completa)</div>
+  <div class="pr-pie">v4.16 (completa)</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>La Vuelta <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Rivera, Uruguay · Gestión de hacienda por potrero · v4.15 (completa)</div>
+        <div class="sub">Rivera, Uruguay · Gestión de hacienda por potrero · v4.16 (completa)</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -785,6 +791,7 @@
             <button class="btn btn-json" id="btn-esquila">✂️ Esquila y limpieza</button>
             <button class="btn btn-json" id="btn-limpiezas">🧽 Limpiezas</button>
             <button class="btn btn-json" id="btn-eventos-manejo" style="display:none;">📋 Eventos de manejo</button>
+            <button class="btn btn-json" id="btn-entore" style="display:none;">🐂 Entore</button>
             <button class="btn btn-json" id="btn-tareas" style="display:none;">✅ Tareas</button>
             <button class="btn btn-json" id="btn-calendario" style="display:none;">📅 Calendario</button>
             <button class="btn btn-json" id="btn-guias" style="display:none;">📑 Movimientos DICOSE</button>
@@ -1181,6 +1188,64 @@
       <div class="form-row"><label for="em-filtro-potrero">Filtrar por potrero</label><select id="em-filtro-potrero"><option value="">Todos</option></select></div>
       <div id="eventos-manejo-lista"></div>
     </details>
+  </div>
+</div>
+<div id="modal-entore" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🐂 Entore</h3>
+    <button class="btn-cerrar-x" id="en-cerrar-x" aria-label="Cerrar">✕</button>
+    <div class="form-row"><label for="en-lista">Entore</label><select id="en-lista"></select></div>
+    <button class="btn btn-secundario" id="en-nuevo">＋ Nuevo entore</button>
+    <div id="en-form-nuevo" style="display:none;">
+      <div class="form-row"><label for="en-nombre">Nombre</label><input id="en-nombre" maxlength="80"></div>
+      <div class="form-row"><label for="en-inicio">Fecha de inicio</label><input id="en-inicio" type="date"></div>
+      <div class="form-row"><label for="en-tarea-fin">Fin del entore (tarea)</label><select id="en-tarea-fin"></select></div>
+      <div class="form-row" id="en-fin-nueva-wrap" style="display:none;"><label for="en-fin-nueva">Fecha prevista del fin</label><input id="en-fin-nueva" type="date"></div>
+      <div class="form-row"><label for="en-obs">Observaciones (opcional)</label><input id="en-obs" maxlength="500"></div>
+      <div class="form-botones"><button id="en-guardar-entore" class="btn btn-agregar">Guardar entore</button><button id="en-cancelar-entore" class="btn btn-secundario">Cancelar</button></div>
+    </div>
+    <div id="en-resumen"></div>
+    <div class="form-botones">
+      <button class="btn btn-secundario" id="en-btn-sumar">＋ Sumar vacas</button>
+      <button class="btn btn-secundario" id="en-btn-tacto">＋ Tacto a mano</button>
+      <button class="btn btn-secundario" id="en-btn-fin">📅 Elegir fin</button>
+      <button class="btn btn-secundario" id="en-btn-cerrar">Cerrar entore</button>
+      <button class="btn btn-secundario" id="en-btn-borrar">🗑 Borrar entore</button>
+    </div>
+    <div id="en-form-fin" style="display:none;">
+      <div class="form-row"><label for="en-fin-tarea">Fin del entore (tarea)</label><select id="en-fin-tarea"></select></div>
+      <div class="form-row" id="en-fin-wrap2" style="display:none;"><label for="en-fin-fecha2">Fecha prevista del fin</label><input id="en-fin-fecha2" type="date"></div>
+      <div class="form-botones"><button id="en-fin-guardar" class="btn btn-agregar">Guardar fin</button><button id="en-fin-cancelar" class="btn btn-secundario">Cancelar</button></div>
+    </div>
+    <div id="en-form-ingreso" style="display:none;">
+      <div class="form-row"><label for="en-ing-fecha">Fecha</label><input id="en-ing-fecha" type="date"></div>
+      <div class="form-row"><label for="en-ing-via">Vía</label><select id="en-ing-via"><option value="IATF">IATF</option><option value="Monta natural">Monta natural</option></select></div>
+      <div class="form-row"><label for="en-ing-categoria">Categoría (opcional)</label><select id="en-ing-categoria"><option value="">— Sin categoría —</option></select></div>
+      <div class="form-row"><label for="en-ing-potrero">Potrero (opcional)</label><select id="en-ing-potrero"><option value="">— Sin potrero —</option></select></div>
+      <div class="form-row"><label for="en-ing-cantidad">Cantidad (si no cargás caravanas)</label><input id="en-ing-cantidad" type="number" min="1" step="1"></div>
+      <div class="form-row"><label for="en-ing-caravanas">Caravanas (una por línea o separadas por coma/espacio)</label><textarea id="en-ing-caravanas" rows="3"></textarea></div>
+      <div class="form-row"><label for="en-ing-csv">Leer CSV Datamars</label><input id="en-ing-csv" type="file" accept=".csv,text/csv"></div>
+      <div id="en-toro-wrap">
+        <div class="form-row"><label for="en-toro-nombre">Toro (nombre)</label><input id="en-toro-nombre" list="en-toros-lista" maxlength="80"><datalist id="en-toros-lista"></datalist></div>
+        <div class="form-row"><label for="en-toro-edad">Edad del toro</label><input id="en-toro-edad" maxlength="30" placeholder="ej. 4 años"></div>
+        <div class="form-row"><label for="en-toro-raza">Raza</label><input id="en-toro-raza" maxlength="60"></div>
+        <div class="form-row"><label for="en-toro-precio">Precio de la dosis de semen (USD)</label><input id="en-toro-precio" maxlength="12" placeholder="ej. 12,5"></div>
+      </div>
+      <div class="form-row"><label for="en-ing-obs">Observaciones (opcional)</label><input id="en-ing-obs" maxlength="500"></div>
+      <div class="form-botones"><button id="en-ing-guardar" class="btn btn-agregar">Sumar al entore</button><button id="en-ing-cancelar" class="btn btn-secundario">Cancelar</button></div>
+      <p class="modal-info">Una caravana se cuenta una sola vez aunque entre por IATF y después al toro.</p>
+    </div>
+    <div id="en-form-tacto" style="display:none;">
+      <div class="form-row"><label for="en-tac-fecha">Fecha del tacto</label><input id="en-tac-fecha" type="date"></div>
+      <div class="form-row"><label for="en-tac-clase">Tipo de tacto</label><select id="en-tac-clase"><option value="diagnostico_iatf">Diagnóstico IATF</option><option value="final">Tacto final</option></select></div>
+      <div class="form-row"><label for="en-tac-categoria">Categoría (opcional)</label><select id="en-tac-categoria"><option value="">— Sin categoría —</option></select></div>
+      <div class="form-row"><label for="en-tac-prenadas">Preñadas</label><input id="en-tac-prenadas" type="number" min="0" step="1" value="0"></div>
+      <div class="form-row"><label for="en-tac-vacias">Vacías</label><input id="en-tac-vacias" type="number" min="0" step="1" value="0"></div>
+      <div class="form-row"><label for="en-tac-obs">Observaciones (opcional)</label><input id="en-tac-obs" maxlength="500"></div>
+      <p id="en-tac-info" class="modal-info"></p>
+      <div class="form-botones"><button id="en-tac-guardar" class="btn btn-agregar">Guardar tacto</button><button id="en-tac-cancelar" class="btn btn-secundario">Cancelar</button></div>
+    </div>
+    <details class="historial-det historial-det-lista" id="en-historial"><summary>Historial</summary><div id="en-historial-lista"></div></details>
   </div>
 </div>
 <div id="modal-tareas" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
@@ -1874,7 +1939,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"la_vuelta","storageKey":"la_vuelta_potreros_v1","potrerosGeo":[{"nombre":"CERRO","area":"42","coords":[[-31.3832525304926,-55.4257231752813],[-31.3844824063022,-55.4261636506441],[-31.38578089,-55.426384],[-31.388764692918,-55.4273629941945],[-31.3867546932095,-55.4342334171299],[-31.3815787580165,-55.4325234740025],[-31.3832525304926,-55.4257231752813]]},{"nombre":"14","area":"48","coords":[[-31.3904287581061,-55.4220192512738],[-31.3903730237931,-55.4219860170168],[-31.3903426849273,-55.421967926031],[-31.3849655238657,-55.4187617394543],[-31.3849876115164,-55.4186711929254],[-31.3864937213251,-55.4124962913363],[-31.3929108523983,-55.41476151494],[-31.3904287581061,-55.4220192512738]]},{"nombre":"EMBARCADERO","area":"42","coords":[[-31.3881318426669,-55.4058229025073],[-31.3882242508544,-55.4054420242023],[-31.3908047983251,-55.4076751738435],[-31.3921463811933,-55.4088579012118],[-31.393977337083,-55.4104415531117],[-31.3937668645307,-55.4112023074105],[-31.3940064267483,-55.4113426309966],[-31.3938763787632,-55.4117235093016],[-31.3936881510973,-55.4116513428859],[-31.3929934166272,-55.4142373061149],[-31.3929899942772,-55.4142854170587],[-31.3930071060261,-55.4143255095119],[-31.3930276401205,-55.4143535742291],[-31.3929108523983,-55.41476151494],[-31.3864937213251,-55.4124962913363],[-31.3864937213251,-55.4124962913363],[-31.3864937213251,-55.4124962913363],[-31.3881318426669,-55.4058229025073]]},{"nombre":"CERRITO","area":"19","coords":[[-31.3973625412959,-55.4134200547371],[-31.3966790546491,-55.4165822409397],[-31.396153064866,-55.417861554832],[-31.3929108523983,-55.41476151494],[-31.3930276401205,-55.4143535742291],[-31.3930071060261,-55.4143255095119],[-31.3929899942772,-55.4142854170587],[-31.3929934166272,-55.4142373061149],[-31.3936881510973,-55.4116513428859],[-31.3938763787632,-55.4117235093016],[-31.3940064267483,-55.4113426309966],[-31.3937668645307,-55.4112023074105],[-31.393977337083,-55.4104415531117],[-31.3973625412959,-55.4134200547371]]},{"nombre":"17","area":"11","coords":[[-31.3989174244541,-55.4205049154794],[-31.4013430475651,-55.4212894534984],[-31.400810529841,-55.4232114323106],[-31.4001528067025,-55.4255851304614],[-31.4001528067025,-55.4255851304614],[-31.397844579311,-55.423589528601],[-31.3989174244541,-55.4205049154794]]},{"nombre":"15","area":"29","coords":[[-31.3929986231188,-55.4239068046623],[-31.3961603139233,-55.4178684863261],[-31.3989174244541,-55.4205049154794],[-31.397844579311,-55.423589528601],[-31.3974342317843,-55.4247664848511],[-31.397124523252,-55.4256164448599],[-31.3968644357395,-55.4264002523209],[-31.396689047372,-55.4268372600612],[-31.3932188569781,-55.4240819062119],[-31.3929986231188,-55.4239068046623]]},{"nombre":"18","area":"23","coords":[[-31.4001528067025,-55.4255851304614],[-31.3984235771055,-55.4318433552253],[-31.3953304180881,-55.4307993967533],[-31.396689047372,-55.4268372600612],[-31.396689047372,-55.4268372600612],[-31.3968644357395,-55.4264002523209],[-31.397124523252,-55.4256164448599],[-31.3974342317843,-55.4247664848511],[-31.397844579311,-55.423589528601],[-31.397844579311,-55.423589528601],[-31.397844579311,-55.423589528601],[-31.4001528067025,-55.4255851304614]]},{"nombre":"BOMBA","area":"47","coords":[[-31.388764692918,-55.4273629941945],[-31.3916898243375,-55.4291071618768],[-31.3940359000047,-55.430505099991],[-31.3938947399993,-55.4310609799995],[-31.3949405483756,-55.4319013343634],[-31.3933352699992,-55.4364381497247],[-31.3867546932095,-55.4342334171299],[-31.388764692918,-55.4273629941945],[-31.388764692918,-55.4273629941945]]},{"nombre":"23","area":"28","coords":[[-31.3933352699992,-55.4364381497247],[-31.3949405483756,-55.4319013343634],[-31.3953304180881,-55.4307993967533],[-31.3984235771055,-55.4318433552253],[-31.3990366576763,-55.4320502812946],[-31.3991187887523,-55.4320863645025],[-31.3991187887523,-55.4320863645025],[-31.399508910382,-55.4323810440339],[-31.3999489181527,-55.4326905703019],[-31.3996313552807,-55.4332542105743],[-31.3992194648295,-55.4339852597644],[-31.3971275711483,-55.4376978671346],[-31.3933352699992,-55.4364381497247]]},{"nombre":"7","area":"22","coords":[[-31.3971275711483,-55.4376978671346],[-31.3992194648295,-55.4339852597644],[-31.4012116632326,-55.4353122408775],[-31.403956535247,-55.4372306647653],[-31.4034278424381,-55.4397850551928],[-31.3971275711483,-55.4376978671346]]},{"nombre":"8","area":"63","coords":[[-31.4034278424381,-55.4397850551928],[-31.403956535247,-55.4372306647653],[-31.406632034492,-55.4391009777093],[-31.4073557535544,-55.4384394522307],[-31.4077663718172,-55.4370081516498],[-31.4089058280852,-55.4326962083031],[-31.4091624604706,-55.4316798646134],[-31.4095833360633,-55.4300801757288],[-31.4140332100565,-55.4314257786909],[-31.4112385906607,-55.4423725218942],[-31.4034278424381,-55.4397850551928]]},{"nombre":"9","area":"53","coords":[[-31.4022299315718,-55.4334152413943],[-31.4022742038577,-55.4325097783955],[-31.402977424613,-55.4319324470688],[-31.4030492862913,-55.431848252917],[-31.4036909059799,-55.4310965194186],[-31.4037730329834,-55.4310604362107],[-31.4040399452483,-55.4306755486595],[-31.4050988895838,-55.4294550676885],[-31.405615738727,-55.4288593605274],[-31.4095833360633,-55.4300801757288],[-31.4073557535544,-55.4384394522307],[-31.406632034492,-55.4391009777093],[-31.403956535247,-55.4372306647653],[-31.4012116632326,-55.4353122408775],[-31.4021073806425,-55.4336403855771],[-31.4022299315718,-55.4334152413943]]},{"nombre":"OMBU","area":"12","coords":[[-31.4027324849525,-55.4277744211559],[-31.4030775176499,-55.4271893845608],[-31.4030967662986,-55.4270518173306],[-31.403137188448,-55.42695822651],[-31.4038493853674,-55.4279460043269],[-31.4048772492307,-55.4291953854012],[-31.4050988895835,-55.4294550676882],[-31.4050988895836,-55.4294550676883],[-31.4050988895837,-55.4294550676885],[-31.4050988895837,-55.4294550676885],[-31.4050988895838,-55.4294550676885],[-31.4040399452483,-55.4306755486595],[-31.4037730329834,-55.4310604362107],[-31.4036909059799,-55.4310965194186],[-31.4030492862913,-55.431848252917],[-31.402977424613,-55.4319324470688],[-31.4022742038577,-55.4325097783955],[-31.4022960191793,-55.4320064928183],[-31.4017512762489,-55.4318508839842],[-31.4016608062688,-55.4318602806529],[-31.4008229923633,-55.4311061040207],[-31.4027324849525,-55.4277744211559]]},{"nombre":"10","area":"12","coords":[[-31.4050988895837,-55.4294550676885],[-31.4050988895836,-55.4294550676883],[-31.4038493853674,-55.4279460043269],[-31.403137188448,-55.42695822651],[-31.4040447573615,-55.424785904633],[-31.4050206488186,-55.425250475935],[-31.4058425455857,-55.4246776550093],[-31.4060629358836,-55.424571660586],[-31.4061052815584,-55.4245175357741],[-31.4062554160698,-55.4245457257803],[-31.4062380928692,-55.4246099989944],[-31.4062390552693,-55.4246460822023],[-31.4062496416699,-55.4246652514065],[-31.4062891000617,-55.424676527409],[-31.4063150848473,-55.4246539754041],[-31.4071398574502,-55.4248794954536],[-31.405615738727,-55.4288593605274],[-31.4050988895837,-55.4294550676885]]},{"nombre":"PAST","area":"10","coords":[[-31.4046640742705,-55.423296344706],[-31.4059094326522,-55.4202743760426],[-31.4067159233129,-55.4207705201515],[-31.407578225469,-55.4212779402629],[-31.4077822511593,-55.4214222730946],[-31.4083423571415,-55.4217628083693],[-31.4071398574502,-55.4248794954536],[-31.4063150848473,-55.4246539754041],[-31.4063097916508,-55.4245383963787],[-31.4063016112557,-55.424471304164],[-31.4062905436611,-55.4244560815606],[-31.4063030548549,-55.4242649533187],[-31.4063275960378,-55.4242593153174],[-31.4063295208362,-55.4241944783032],[-31.4062765888661,-55.4241933507029],[-31.4062785136656,-55.4240726974764],[-31.4062929496601,-55.4240636766745],[-31.4062895812616,-55.4239937654591],[-31.4062284688675,-55.4239869998576],[-31.4062260628669,-55.4240619852741],[-31.4062583032695,-55.4240687508756],[-31.4062501228699,-55.4241702348979],[-31.4058045306129,-55.4242051905056],[-31.4057852825196,-55.4242593153174],[-31.4046640742705,-55.423296344706]]},{"nombre":"26","area":"11","coords":[[-31.4021338478071,-55.4238251892222],[-31.4029315077833,-55.4219098972456],[-31.4040779609359,-55.4191569241972],[-31.4059094326522,-55.4202743760426],[-31.4046640742705,-55.423296344706],[-31.4040634584718,-55.4247409262725],[-31.4021338478071,-55.4238251892222]]},{"nombre":"21","area":"5","coords":[[-31.4028727599051,-55.4218575267902],[-31.4030748709603,-55.4212982370674],[-31.4031040090312,-55.4211687334322],[-31.4031144993706,-55.421091916923],[-31.4031210677119,-55.421018592206],[-31.403097969339,-55.4208765145748],[-31.402963228717,-55.4206171665179],[-31.4028015397152,-55.4203848808669],[-31.4024935598937,-55.4199473719708],[-31.4023241705611,-55.4196970447159],[-31.4021836541782,-55.4194828006688],[-31.4020912597296,-55.4193565094411],[-31.4020123393994,-55.4191693278],[-31.4019468932216,-55.418928021347],[-31.4017544041988,-55.4180530035549],[-31.4016831831603,-55.4176583434683],[-31.4015840510844,-55.4172851077863],[-31.4015224544019,-55.4171328817529],[-31.4015648021254,-55.4170342167313],[-31.4032579735764,-55.4185277232591],[-31.4038392799084,-55.4190328881701],[-31.4040779609359,-55.4191569241972],[-31.4040779609358,-55.4191569241974],[-31.4029315077833,-55.4219098972456],[-31.4028727599051,-55.4218575267902]]},{"nombre":"TRI","area":"4","coords":[[-31.4023761423206,-55.4258311900626],[-31.4022941216483,-55.4256389982454],[-31.4022818231802,-55.4256101804141],[-31.4022491001909,-55.4253124939487],[-31.4021586306907,-55.4246539754042],[-31.4021182081198,-55.4238714208324],[-31.4021338478071,-55.4238251892222],[-31.4040634584717,-55.4247409262725],[-31.4040447573615,-55.424785904633],[-31.403137188448,-55.42695822651],[-31.4030967662986,-55.4270518173306],[-31.4029718906199,-55.4268719650911],[-31.4029345558304,-55.4268105728316],[-31.4028621731235,-55.4266915490515],[-31.4026844922781,-55.4263715942916],[-31.4026148270691,-55.4262461469537],[-31.4025745265544,-55.4261760836193],[-31.4023761423206,-55.4258311900626]]},{"nombre":"19","area":"7","coords":[[-31.400810529841,-55.4232114323106],[-31.4020736597051,-55.4237688722544],[-31.4020652737745,-55.423933438846],[-31.402087751852,-55.4244165354399],[-31.4021326447543,-55.4249189614624],[-31.4022057903347,-55.4254399127767],[-31.402251025073,-55.425673326028],[-31.402302996873,-55.4258232968609],[-31.402455062345,-55.4260815173176],[-31.4026350382497,-55.4263938625862],[-31.4028053894566,-55.4266859110503],[-31.4028987456366,-55.4268561786877],[-31.402997876324,-55.4269914907174],[-31.4030775176499,-55.4271893845608],[-31.4030775176499,-55.4271893845608],[-31.4027324849525,-55.4277744211559],[-31.4001528067025,-55.4255851304614],[-31.400810529841,-55.4232114323106]]},{"nombre":"13","area":"40","coords":[[-31.388764692918,-55.4273629941945],[-31.38578089,-55.426384],[-31.3844824063022,-55.4261636506441],[-31.3832525304926,-55.4257231752813],[-31.384920356718,-55.4189453175114],[-31.3849655238657,-55.4187617394543],[-31.3903405808876,-55.421975120125],[-31.3903406301464,-55.4219751495753],[-31.3903302999385,-55.4220104698385],[-31.388764692918,-55.4273629941945]]},{"nombre":"12","area":"41","coords":[[-31.3949405483756,-55.4319013343634],[-31.3938947399993,-55.4310609799995],[-31.3940359000047,-55.430505099991],[-31.3916898243375,-55.4291071618768],[-31.388764692918,-55.4273629941945],[-31.3903302999385,-55.4220104698385],[-31.3903406301464,-55.4219751495753],[-31.3903405808876,-55.421975120125],[-31.3903426849273,-55.421967926031],[-31.3903730237931,-55.4219860170168],[-31.3904287581061,-55.4220192512738],[-31.391285213983,-55.4225343375165],[-31.3920792102615,-55.4231758167685],[-31.3929986231188,-55.4239068046623],[-31.3932188569781,-55.4240819062119],[-31.396689047372,-55.4268372600612],[-31.3953304180881,-55.4307993967533],[-31.3949405483756,-55.4319013343634]]},{"nombre":"CALLE","area":"17","coords":[[-31.396153064866,-55.417861554832],[-31.3966790546491,-55.4165822409397],[-31.3973625412959,-55.4134200547371],[-31.3983292433283,-55.4142640239759],[-31.4004697771584,-55.4161147918489],[-31.3989174244541,-55.4205049154794],[-31.3961603139233,-55.4178684863261],[-31.396153064866,-55.417861554832]]},{"nombre":"TAJAMAR","area":"28","coords":[[-31.3961603139233,-55.4178684863261],[-31.3929986231188,-55.4239068046623],[-31.3920792102615,-55.4231758167685],[-31.391285213983,-55.4225343375165],[-31.3904287581061,-55.4220192512738],[-31.3929108523983,-55.41476151494],[-31.396153064866,-55.417861554832],[-31.3961603139233,-55.4178684863261]]},{"nombre":"16","area":"10","coords":[[-31.4013430475651,-55.4212894534984],[-31.3989174244541,-55.4205049154794],[-31.4004697771584,-55.4161147918489],[-31.4013342754846,-55.416845977965],[-31.4013022758607,-55.4169238531355],[-31.4013363701137,-55.4169438254279],[-31.4014069939318,-55.417003340844],[-31.40146859069,-55.417139655185],[-31.40152334333,-55.4172639417901],[-31.4015866510303,-55.4174463624524],[-31.4016482476706,-55.4177931621729],[-31.4019356981243,-55.4191502917153],[-31.4013430475651,-55.4212894534984]]},{"nombre":"20","area":"6","coords":[[-31.4020736597051,-55.4237688722544],[-31.400810529841,-55.4232114323106],[-31.4013430475651,-55.4212894534984],[-31.4019356981243,-55.4191502917153],[-31.4020421751418,-55.4194275482567],[-31.4022038654517,-55.4196440475043],[-31.4023694052423,-55.4198921195587],[-31.4026196392553,-55.42021686843],[-31.4029545668132,-55.420694970935],[-31.4030030394555,-55.4208138411598],[-31.4030354112171,-55.4209204909845],[-31.4030594250761,-55.4211057438947],[-31.402950717078,-55.4214797807073],[-31.4027505306271,-55.4220300496281],[-31.4022038654517,-55.4233155139103],[-31.4020943083852,-55.4236452976878],[-31.4020736597051,-55.4237688722544]]},{"nombre":"11","area":"15","coords":[[-31.4001528067025,-55.4255851304614],[-31.4001528067025,-55.4255851304614],[-31.4027324849525,-55.4277744211559],[-31.4008229923633,-55.4311061040207],[-31.4007305965753,-55.4312865200603],[-31.4006074020498,-55.4318999345949],[-31.399508910382,-55.4323810440339],[-31.3991187887523,-55.4320863645025],[-31.3990366576763,-55.4320502812946],[-31.3984235771055,-55.4318433552253],[-31.4001528067025,-55.4255851304614]]},{"nombre":"6","area":"53","coords":[[-31.4112796595214,-55.4422266525997],[-31.4089737150548,-55.4513252257824],[-31.3933164538007,-55.4508057130539],[-31.3955038314635,-55.4370697773884],[-31.4112261457408,-55.4422785013532],[-31.4112796595214,-55.4422266525997]]},{"nombre":"1","area":"5","coords":[[-31.4050866820016,-55.4661938831126],[-31.4043577890487,-55.4659210253117],[-31.4026808547626,-55.4664673619031],[-31.4022015387981,-55.4664831482702],[-31.4015187867173,-55.4666351177981],[-31.4002768056683,-55.4667164980593],[-31.399366385923,-55.4688896496189],[-31.398806968116,-55.4693266817332],[-31.4038029251791,-55.471134418346],[-31.4051170212433,-55.4662080910201],[-31.4050866820016,-55.4661938831126]]},{"nombre":"2","area":"10","coords":[[-31.4038272530339,-55.4711144388844],[-31.400930796371,-55.470146326202],[-31.3984736497565,-55.4742174944512],[-31.3995888296376,-55.4756497123905],[-31.4008393521767,-55.4793202607549],[-31.4018757070718,-55.4794531620971],[-31.4038233864727,-55.4711574681161],[-31.4038272530339,-55.4711144388844]]},{"nombre":"3","area":"27","coords":[[-31.390568430431,-55.4665657294887],[-31.3873170424389,-55.4856701584164],[-31.3885688908183,-55.4846215251183],[-31.3892188175645,-55.4829682383475],[-31.3905032385804,-55.4824258981148],[-31.3916943875454,-55.4810494243746],[-31.3945480320566,-55.4766778219426],[-31.3957445277016,-55.4745609610131],[-31.3957779407199,-55.4707394098424],[-31.3953846037567,-55.4695707236339],[-31.3951741550169,-55.4681223549083],[-31.3905983512931,-55.466597713447],[-31.390568430431,-55.4665657294887]]},{"nombre":"5","area":"70","coords":[[-31.4089697079437,-55.4512573534476],[-31.4051243967495,-55.4661966192843],[-31.4043353790449,-55.465961144876],[-31.4026263325518,-55.4664399695575],[-31.4022667843063,-55.4664419500766],[-31.4015364885432,-55.466659218785],[-31.4002619044777,-55.4666908812888],[-31.3998716188583,-55.4675612283892],[-31.3993096998838,-55.4690005142156],[-31.3987484654985,-55.4692992473834],[-31.3905742567039,-55.4665455234611],[-31.3933223320913,-55.4508239935416],[-31.4089351139558,-55.4513051594378],[-31.4089697079437,-55.4512573534476]]},{"nombre":"1+2","area":"15","coords":[[-31.4018756982674,-55.4794531494008],[-31.4008393614665,-55.4793202493836],[-31.3995889561703,-55.4756502748783],[-31.3984736645216,-55.4742174935749],[-31.4009308013291,-55.4701463396757],[-31.4020138886191,-55.4705083393317],[-31.4020238669274,-55.470506179507],[-31.4020267488548,-55.4704963853264],[-31.398806990145,-55.4693266782233],[-31.3993669527646,-55.4688881616056],[-31.4002768140883,-55.4667165098597],[-31.4015180189386,-55.4666351681065],[-31.4022015401589,-55.4664831590159],[-31.4026812982836,-55.4664671709659],[-31.404357788788,-55.4659210373642],[-31.4051170071776,-55.4662080975746],[-31.4038122325063,-55.471099526726],[-31.4038145455389,-55.4711088857289],[-31.4038272412897,-55.4711144465672],[-31.4038233058769,-55.4711578113955],[-31.4018756982674,-55.4794531494008]]},{"nombre":"19+20","area":"13","coords":[[-31.4027324820923,-55.4277744041996],[-31.4001528190775,-55.4255851266552],[-31.4019356996831,-55.4191503240306],[-31.4020424887747,-55.4194278981389],[-31.4022039390457,-55.4196441577896],[-31.4023696130816,-55.4198923892885],[-31.4026197044319,-55.4202169614683],[-31.4029545530416,-55.4206949784431],[-31.4030029521237,-55.4208136269945],[-31.4030354028139,-55.4209204927914],[-31.4030593919867,-55.4211054886291],[-31.4029506606028,-55.4214799359454],[-31.402750576085,-55.4220299246741],[-31.4022037371327,-55.4233159001703],[-31.4020943376715,-55.4236453049526],[-31.402073630499,-55.4237694453979],[-31.4020652985807,-55.4239329520458],[-31.4020877708203,-55.4244167477264],[-31.402132622331,-55.424918710508],[-31.4022057542252,-55.4254396556006],[-31.4022512582286,-55.4256739988264],[-31.4023035024834,-55.4258241554315],[-31.4028984308934,-55.4268556046433],[-31.4029978689338,-55.4269914952387],[-31.4030775036095,-55.4271893835041],[-31.4027324820923,-55.4277744041996]]}],"potrerosDobles":{"1+2":["1","2"],"19+20":["19","20"]},"puntosSeed":[{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Cerro Norte","lat":-31.3875398578274,"lon":-55.428643226623535},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 1","lat":-31.38734294294843,"lon":-55.42862176895142},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 2","lat":-31.38688957921558,"lon":-55.43143808841705},{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Casa Sur","lat":-31.402751428853595,"lon":-55.43163120746613},{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Cerro Sur","lat":-31.387523829887574,"lon":-55.42862847447396},{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Casa Norte","lat":-31.402751428853595,"lon":-55.43163120746613},{"tipo":"agua","subtipo":"Bomba eléctrica","nombre":"Bomba electrica","lat":-31.404509621305987,"lon":-55.42891144752503},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 7","lat":-31.389985231456645,"lon":-55.42178750038148},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 6","lat":-31.391221632086822,"lon":-55.42324662208557},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 5","lat":-31.3930075153667,"lon":-55.42522072792054},{"tipo":"agua","subtipo":"Distribución T","nombre":"T 1","lat":-31.39193031,"lon":-55.42403265},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave 1 Norte","lat":-31.387524974740508,"lon":-55.42864993214608},{"tipo":"agua","subtipo":"Bomba solar","nombre":"Bomba Lorentz","lat":-31.39120331515925,"lon":-55.43063879013062},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave 2 Sur","lat":-31.387523829887574,"lon":-55.42862847447396},{"tipo":"agua","subtipo":"Llave en Cruz","nombre":"Cruz 1","lat":-31.38852814,"lon":-55.42724016},{"tipo":"agua","subtipo":"Bebedero","nombre":"B","lat":-31.39350878,"lon":-55.41531634},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 3","lat":-31.38976346,"lon":-55.42793109},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 14 Y Emb 1","lat":-31.39158625,"lon":-55.41427208},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 14 Y Emb 2","lat":-31.4030666351318,"lon":-55.42131042480471},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 16","lat":-31.40181060729831,"lon":-55.4195646260381},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 16 - Calle","lat":-31.3983058929443,"lon":-55.4222984313965},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 2 Emb Y 14","lat":-31.3884312726745,"lon":-55.4131973228758},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Calle Y 15-1","lat":-31.39754711,"lon":-55.41920047},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Emb Cerrito","lat":-31.39363477,"lon":-55.41189360999999},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Pastoreo","lat":-31.40482599,"lon":-55.42286485},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Plazoleta","lat":-31.40456255,"lon":-55.42388014},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebederos","lat":-31.40196718,"lon":-55.42916192},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebederos (1)","lat":-31.40206907,"lon":-55.42716647},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Distribución Cruz","nombre":"Cruz 1 (2)","lat":-31.38852814,"lon":-55.42724016},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave","lat":-31.39322715,"lon":-55.4163429},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave (2)","lat":-31.3929103110842,"lon":-55.4147608939796},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave (3)","lat":-31.3989005,"lon":-55.42051148},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave (4)","lat":-31.39787169,"lon":-55.42359454},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave Corte 15","lat":-31.39319231,"lon":-55.41637651},{"tipo":"agua","subtipo":"Llave en T","nombre":"Llave Y T","lat":-31.39320992,"lon":-55.41504101999999},{"tipo":"agua","subtipo":"Llave en T","nombre":"Llave Y T (2)","lat":-31.4002060044607,"lon":-55.4255619432811},{"tipo":"agua","subtipo":"Llave en T","nombre":"Llave Y T (3)","lat":-31.4020874106233,"lon":-55.4271797058359},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño (2)","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Distribución T","nombre":"T","lat":-31.3989107196461,"lon":-55.4205177157522},{"tipo":"agua","subtipo":"Distribución T","nombre":"T 1 (2)","lat":-31.39193031,"lon":-55.42403265},{"tipo":"agua","subtipo":"Distribución T","nombre":"T 12-1","lat":-31.39123972000001,"lon":-55.42337707},{"tipo":"agua","subtipo":"Llave en T","nombre":"T y Llave","lat":-31.3975571953239,"lon":-55.4192171830309},{"tipo":"agua","subtipo":"Llave en T","nombre":"T y Llave 12","lat":-31.39098641,"lon":-55.42306679},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Valvula","lat":-31.39561079,"lon":-55.41726027},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Válvula Retencion","lat":-31.393191,"lon":-55.417409},{"tipo":"agua","subtipo":"Llave en T","nombre":"Y y Llave","lat":-31.3934932332456,"lon":-55.4152839467361},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave B 6","lat":-31.39145549579817,"lon":-55.423506011297334},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave B 5","lat":-31.39265203759569,"lon":-55.424828662206764},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave B 3","lat":-31.3893558044,"lon":-55.4277030831},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 21 y pastoreo","lat":-31.4036226645112,"lon":-55.4202564619482},{"tipo":"agua","subtipo":"Bebedero","nombre":"B calle 16","lat":-31.3993231524545,"lon":-55.4194123772142},{"tipo":"agua","subtipo":"Bebedero","nombre":"B Cerro y 13","lat":-31.3866421440616,"lon":-55.4266432207078},{"tipo":"agua","subtipo":"Bebedero","nombre":"Beb triangulo","lat":-31.4033856242895,"lon":-55.4264169093221},{"tipo":"agua","subtipo":"Distribución Cruz","nombre":"Cruz 2 con 2 llaves","lat":-31.3983207754791,"lon":-55.4222770035267},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave pot 10","lat":-31.4033581316471,"lon":-55.4264977108687},{"tipo":"agua","subtipo":"Distribución T","nombre":"T con 2 llaves ombu","lat":-31.4027572330087,"lon":-55.4277834948152}],"duenos":["Pedro Lanfranco","Silvia Dutra","Fideicomiso","Walter Lanfranco"],"cargaInicialSeed":{"2":{"animales":{"Vaquillonas 1-2 años":56},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 56 Vaquillonas 1-2 años"}],"fechaIngreso":"2026-08-20"},"3":{"animales":{"Terneros":60,"Novillitos 1-2 años":12},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 60 Terneros, 12 Novillitos 1-2 años"}],"fechaIngreso":"2026-08-20"},"5":{"animales":{"Vacas":68},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 68 Vacas"}],"fechaIngreso":"2026-08-20"},"6":{"animales":{"Terneras":132},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 132 ternera -> Terneras"}],"fechaIngreso":"2026-08-20"},"8":{"animales":{"Terneros":4},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 4 Terneros"}],"fechaIngreso":"2026-08-20"},"9":{"animales":{"Vacas":80},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 80 Vacas"}],"fechaIngreso":"2026-08-20"},"14":{"animales":{"Vaquillonas 1-2 años":62},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 62 Vaquillonas 1-2 años"}],"fechaIngreso":"2026-08-20"},"15":{"animales":{"Terneros":143,"Novillitos 1-2 años":6},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 143 Terneros, 6 Novillitos 1-2 años"}],"fechaIngreso":"2026-08-20"},"23":{"animales":{"Toros":15},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 15 Toros"}],"fechaIngreso":"2026-08-20"},"EMBARCADERO":{"animales":{"Vacas":60},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 60 Vacas"}],"fechaIngreso":"2026-08-20"},"BOMBA":{"animales":{"Vacas":83},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 83 Vacas"}],"fechaIngreso":"2026-08-20"},"PAST":{"animales":{"Vaquillonas 1-2 años":41,"Vacas":2},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 41 Vaquillonas 1-2 años, 2 Vacas"}],"fechaIngreso":"2026-08-20"},"TRI":{"animales":{"Vaquillonas 1-2 años":1,"Novillitos 1-2 años":1,"Vacas":1},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vaquillonas 1-2 años, 1 Novillitos 1-2 años, 1 Vacas"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{},"vacasPrenadasTemporada":224,"ovejasEncarneradasTemporada":0,"titulo":"La Vuelta — Mapa de Potreros","themeColor":"#2b3a24","nombre":"La Vuelta","subtitulo":"Rivera, Uruguay · Gestión de hacienda por potrero","versionPc":"4.15","versionMovil":"4.12","manejo":true,"ipasto":{"consumoUG":10,"cruce":{"7":"LV 7","8":"LV 8","9":"LV 9","10":"LV 10","11":"LV 11","12":"LV 12","13":"LV 13","14":"LV 14","15":"LV 15","16":"LV 16","17":"LV 16","18":"LV 11","19":"LV 16","20":"LV 16","21":"LV 16","23":"LV 23","26":"LV 20","OMBU":"LV 10","BOMBA":"LV 12","CERRO":"LV 13","TAJAMAR":"LV 15","TRI":"LV 16","PAST":"LV 21","CALLE":"Calle","CERRITO":"Calle","EMBARCADERO":"Embarcadero"}},"simpleHabilitado":true,"versionMovilSimple":"2.12","duenoLabel":"Firma","duenoObligatorio":false,"textoSinAsignar":"(sin firma)","mapLabels":false,"usaExcelBridge":true,"tablaSanidad":"sanidad_carga","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"dicoseHabilitado":true,"trasladoHabilitado":true,"guiasHabilitado":true,"traslado":{"destinoEstablecimiento":"maria_laura","destinoNombre":"María Laura","potrerosDestino":["Tajamar","Casco","Uno","Rincon","Manantial"],"duenosDestino":["Silvia","Perico","Mili","Juan Pablo","Fito"],"mapeoDuenos":{"Silvia Dutra":"Silvia"}},"caravanasHabilitado":true,"pesadasHistorial":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{"Silvia":"Silvia Dutra"}},"reproduccion":true,"lecturaStock":true,"datosFaltantes":true,"completarCsvBaston":true,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"la_vuelta","storageKey":"la_vuelta_potreros_v1","potrerosGeo":[{"nombre":"CERRO","area":"42","coords":[[-31.3832525304926,-55.4257231752813],[-31.3844824063022,-55.4261636506441],[-31.38578089,-55.426384],[-31.388764692918,-55.4273629941945],[-31.3867546932095,-55.4342334171299],[-31.3815787580165,-55.4325234740025],[-31.3832525304926,-55.4257231752813]]},{"nombre":"14","area":"48","coords":[[-31.3904287581061,-55.4220192512738],[-31.3903730237931,-55.4219860170168],[-31.3903426849273,-55.421967926031],[-31.3849655238657,-55.4187617394543],[-31.3849876115164,-55.4186711929254],[-31.3864937213251,-55.4124962913363],[-31.3929108523983,-55.41476151494],[-31.3904287581061,-55.4220192512738]]},{"nombre":"EMBARCADERO","area":"42","coords":[[-31.3881318426669,-55.4058229025073],[-31.3882242508544,-55.4054420242023],[-31.3908047983251,-55.4076751738435],[-31.3921463811933,-55.4088579012118],[-31.393977337083,-55.4104415531117],[-31.3937668645307,-55.4112023074105],[-31.3940064267483,-55.4113426309966],[-31.3938763787632,-55.4117235093016],[-31.3936881510973,-55.4116513428859],[-31.3929934166272,-55.4142373061149],[-31.3929899942772,-55.4142854170587],[-31.3930071060261,-55.4143255095119],[-31.3930276401205,-55.4143535742291],[-31.3929108523983,-55.41476151494],[-31.3864937213251,-55.4124962913363],[-31.3864937213251,-55.4124962913363],[-31.3864937213251,-55.4124962913363],[-31.3881318426669,-55.4058229025073]]},{"nombre":"CERRITO","area":"19","coords":[[-31.3973625412959,-55.4134200547371],[-31.3966790546491,-55.4165822409397],[-31.396153064866,-55.417861554832],[-31.3929108523983,-55.41476151494],[-31.3930276401205,-55.4143535742291],[-31.3930071060261,-55.4143255095119],[-31.3929899942772,-55.4142854170587],[-31.3929934166272,-55.4142373061149],[-31.3936881510973,-55.4116513428859],[-31.3938763787632,-55.4117235093016],[-31.3940064267483,-55.4113426309966],[-31.3937668645307,-55.4112023074105],[-31.393977337083,-55.4104415531117],[-31.3973625412959,-55.4134200547371]]},{"nombre":"17","area":"11","coords":[[-31.3989174244541,-55.4205049154794],[-31.4013430475651,-55.4212894534984],[-31.400810529841,-55.4232114323106],[-31.4001528067025,-55.4255851304614],[-31.4001528067025,-55.4255851304614],[-31.397844579311,-55.423589528601],[-31.3989174244541,-55.4205049154794]]},{"nombre":"15","area":"29","coords":[[-31.3929986231188,-55.4239068046623],[-31.3961603139233,-55.4178684863261],[-31.3989174244541,-55.4205049154794],[-31.397844579311,-55.423589528601],[-31.3974342317843,-55.4247664848511],[-31.397124523252,-55.4256164448599],[-31.3968644357395,-55.4264002523209],[-31.396689047372,-55.4268372600612],[-31.3932188569781,-55.4240819062119],[-31.3929986231188,-55.4239068046623]]},{"nombre":"18","area":"23","coords":[[-31.4001528067025,-55.4255851304614],[-31.3984235771055,-55.4318433552253],[-31.3953304180881,-55.4307993967533],[-31.396689047372,-55.4268372600612],[-31.396689047372,-55.4268372600612],[-31.3968644357395,-55.4264002523209],[-31.397124523252,-55.4256164448599],[-31.3974342317843,-55.4247664848511],[-31.397844579311,-55.423589528601],[-31.397844579311,-55.423589528601],[-31.397844579311,-55.423589528601],[-31.4001528067025,-55.4255851304614]]},{"nombre":"BOMBA","area":"47","coords":[[-31.388764692918,-55.4273629941945],[-31.3916898243375,-55.4291071618768],[-31.3940359000047,-55.430505099991],[-31.3938947399993,-55.4310609799995],[-31.3949405483756,-55.4319013343634],[-31.3933352699992,-55.4364381497247],[-31.3867546932095,-55.4342334171299],[-31.388764692918,-55.4273629941945],[-31.388764692918,-55.4273629941945]]},{"nombre":"23","area":"28","coords":[[-31.3933352699992,-55.4364381497247],[-31.3949405483756,-55.4319013343634],[-31.3953304180881,-55.4307993967533],[-31.3984235771055,-55.4318433552253],[-31.3990366576763,-55.4320502812946],[-31.3991187887523,-55.4320863645025],[-31.3991187887523,-55.4320863645025],[-31.399508910382,-55.4323810440339],[-31.3999489181527,-55.4326905703019],[-31.3996313552807,-55.4332542105743],[-31.3992194648295,-55.4339852597644],[-31.3971275711483,-55.4376978671346],[-31.3933352699992,-55.4364381497247]]},{"nombre":"7","area":"22","coords":[[-31.3971275711483,-55.4376978671346],[-31.3992194648295,-55.4339852597644],[-31.4012116632326,-55.4353122408775],[-31.403956535247,-55.4372306647653],[-31.4034278424381,-55.4397850551928],[-31.3971275711483,-55.4376978671346]]},{"nombre":"8","area":"63","coords":[[-31.4034278424381,-55.4397850551928],[-31.403956535247,-55.4372306647653],[-31.406632034492,-55.4391009777093],[-31.4073557535544,-55.4384394522307],[-31.4077663718172,-55.4370081516498],[-31.4089058280852,-55.4326962083031],[-31.4091624604706,-55.4316798646134],[-31.4095833360633,-55.4300801757288],[-31.4140332100565,-55.4314257786909],[-31.4112385906607,-55.4423725218942],[-31.4034278424381,-55.4397850551928]]},{"nombre":"9","area":"53","coords":[[-31.4022299315718,-55.4334152413943],[-31.4022742038577,-55.4325097783955],[-31.402977424613,-55.4319324470688],[-31.4030492862913,-55.431848252917],[-31.4036909059799,-55.4310965194186],[-31.4037730329834,-55.4310604362107],[-31.4040399452483,-55.4306755486595],[-31.4050988895838,-55.4294550676885],[-31.405615738727,-55.4288593605274],[-31.4095833360633,-55.4300801757288],[-31.4073557535544,-55.4384394522307],[-31.406632034492,-55.4391009777093],[-31.403956535247,-55.4372306647653],[-31.4012116632326,-55.4353122408775],[-31.4021073806425,-55.4336403855771],[-31.4022299315718,-55.4334152413943]]},{"nombre":"OMBU","area":"12","coords":[[-31.4027324849525,-55.4277744211559],[-31.4030775176499,-55.4271893845608],[-31.4030967662986,-55.4270518173306],[-31.403137188448,-55.42695822651],[-31.4038493853674,-55.4279460043269],[-31.4048772492307,-55.4291953854012],[-31.4050988895835,-55.4294550676882],[-31.4050988895836,-55.4294550676883],[-31.4050988895837,-55.4294550676885],[-31.4050988895837,-55.4294550676885],[-31.4050988895838,-55.4294550676885],[-31.4040399452483,-55.4306755486595],[-31.4037730329834,-55.4310604362107],[-31.4036909059799,-55.4310965194186],[-31.4030492862913,-55.431848252917],[-31.402977424613,-55.4319324470688],[-31.4022742038577,-55.4325097783955],[-31.4022960191793,-55.4320064928183],[-31.4017512762489,-55.4318508839842],[-31.4016608062688,-55.4318602806529],[-31.4008229923633,-55.4311061040207],[-31.4027324849525,-55.4277744211559]]},{"nombre":"10","area":"12","coords":[[-31.4050988895837,-55.4294550676885],[-31.4050988895836,-55.4294550676883],[-31.4038493853674,-55.4279460043269],[-31.403137188448,-55.42695822651],[-31.4040447573615,-55.424785904633],[-31.4050206488186,-55.425250475935],[-31.4058425455857,-55.4246776550093],[-31.4060629358836,-55.424571660586],[-31.4061052815584,-55.4245175357741],[-31.4062554160698,-55.4245457257803],[-31.4062380928692,-55.4246099989944],[-31.4062390552693,-55.4246460822023],[-31.4062496416699,-55.4246652514065],[-31.4062891000617,-55.424676527409],[-31.4063150848473,-55.4246539754041],[-31.4071398574502,-55.4248794954536],[-31.405615738727,-55.4288593605274],[-31.4050988895837,-55.4294550676885]]},{"nombre":"PAST","area":"10","coords":[[-31.4046640742705,-55.423296344706],[-31.4059094326522,-55.4202743760426],[-31.4067159233129,-55.4207705201515],[-31.407578225469,-55.4212779402629],[-31.4077822511593,-55.4214222730946],[-31.4083423571415,-55.4217628083693],[-31.4071398574502,-55.4248794954536],[-31.4063150848473,-55.4246539754041],[-31.4063097916508,-55.4245383963787],[-31.4063016112557,-55.424471304164],[-31.4062905436611,-55.4244560815606],[-31.4063030548549,-55.4242649533187],[-31.4063275960378,-55.4242593153174],[-31.4063295208362,-55.4241944783032],[-31.4062765888661,-55.4241933507029],[-31.4062785136656,-55.4240726974764],[-31.4062929496601,-55.4240636766745],[-31.4062895812616,-55.4239937654591],[-31.4062284688675,-55.4239869998576],[-31.4062260628669,-55.4240619852741],[-31.4062583032695,-55.4240687508756],[-31.4062501228699,-55.4241702348979],[-31.4058045306129,-55.4242051905056],[-31.4057852825196,-55.4242593153174],[-31.4046640742705,-55.423296344706]]},{"nombre":"26","area":"11","coords":[[-31.4021338478071,-55.4238251892222],[-31.4029315077833,-55.4219098972456],[-31.4040779609359,-55.4191569241972],[-31.4059094326522,-55.4202743760426],[-31.4046640742705,-55.423296344706],[-31.4040634584718,-55.4247409262725],[-31.4021338478071,-55.4238251892222]]},{"nombre":"21","area":"5","coords":[[-31.4028727599051,-55.4218575267902],[-31.4030748709603,-55.4212982370674],[-31.4031040090312,-55.4211687334322],[-31.4031144993706,-55.421091916923],[-31.4031210677119,-55.421018592206],[-31.403097969339,-55.4208765145748],[-31.402963228717,-55.4206171665179],[-31.4028015397152,-55.4203848808669],[-31.4024935598937,-55.4199473719708],[-31.4023241705611,-55.4196970447159],[-31.4021836541782,-55.4194828006688],[-31.4020912597296,-55.4193565094411],[-31.4020123393994,-55.4191693278],[-31.4019468932216,-55.418928021347],[-31.4017544041988,-55.4180530035549],[-31.4016831831603,-55.4176583434683],[-31.4015840510844,-55.4172851077863],[-31.4015224544019,-55.4171328817529],[-31.4015648021254,-55.4170342167313],[-31.4032579735764,-55.4185277232591],[-31.4038392799084,-55.4190328881701],[-31.4040779609359,-55.4191569241972],[-31.4040779609358,-55.4191569241974],[-31.4029315077833,-55.4219098972456],[-31.4028727599051,-55.4218575267902]]},{"nombre":"TRI","area":"4","coords":[[-31.4023761423206,-55.4258311900626],[-31.4022941216483,-55.4256389982454],[-31.4022818231802,-55.4256101804141],[-31.4022491001909,-55.4253124939487],[-31.4021586306907,-55.4246539754042],[-31.4021182081198,-55.4238714208324],[-31.4021338478071,-55.4238251892222],[-31.4040634584717,-55.4247409262725],[-31.4040447573615,-55.424785904633],[-31.403137188448,-55.42695822651],[-31.4030967662986,-55.4270518173306],[-31.4029718906199,-55.4268719650911],[-31.4029345558304,-55.4268105728316],[-31.4028621731235,-55.4266915490515],[-31.4026844922781,-55.4263715942916],[-31.4026148270691,-55.4262461469537],[-31.4025745265544,-55.4261760836193],[-31.4023761423206,-55.4258311900626]]},{"nombre":"19","area":"7","coords":[[-31.400810529841,-55.4232114323106],[-31.4020736597051,-55.4237688722544],[-31.4020652737745,-55.423933438846],[-31.402087751852,-55.4244165354399],[-31.4021326447543,-55.4249189614624],[-31.4022057903347,-55.4254399127767],[-31.402251025073,-55.425673326028],[-31.402302996873,-55.4258232968609],[-31.402455062345,-55.4260815173176],[-31.4026350382497,-55.4263938625862],[-31.4028053894566,-55.4266859110503],[-31.4028987456366,-55.4268561786877],[-31.402997876324,-55.4269914907174],[-31.4030775176499,-55.4271893845608],[-31.4030775176499,-55.4271893845608],[-31.4027324849525,-55.4277744211559],[-31.4001528067025,-55.4255851304614],[-31.400810529841,-55.4232114323106]]},{"nombre":"13","area":"40","coords":[[-31.388764692918,-55.4273629941945],[-31.38578089,-55.426384],[-31.3844824063022,-55.4261636506441],[-31.3832525304926,-55.4257231752813],[-31.384920356718,-55.4189453175114],[-31.3849655238657,-55.4187617394543],[-31.3903405808876,-55.421975120125],[-31.3903406301464,-55.4219751495753],[-31.3903302999385,-55.4220104698385],[-31.388764692918,-55.4273629941945]]},{"nombre":"12","area":"41","coords":[[-31.3949405483756,-55.4319013343634],[-31.3938947399993,-55.4310609799995],[-31.3940359000047,-55.430505099991],[-31.3916898243375,-55.4291071618768],[-31.388764692918,-55.4273629941945],[-31.3903302999385,-55.4220104698385],[-31.3903406301464,-55.4219751495753],[-31.3903405808876,-55.421975120125],[-31.3903426849273,-55.421967926031],[-31.3903730237931,-55.4219860170168],[-31.3904287581061,-55.4220192512738],[-31.391285213983,-55.4225343375165],[-31.3920792102615,-55.4231758167685],[-31.3929986231188,-55.4239068046623],[-31.3932188569781,-55.4240819062119],[-31.396689047372,-55.4268372600612],[-31.3953304180881,-55.4307993967533],[-31.3949405483756,-55.4319013343634]]},{"nombre":"CALLE","area":"17","coords":[[-31.396153064866,-55.417861554832],[-31.3966790546491,-55.4165822409397],[-31.3973625412959,-55.4134200547371],[-31.3983292433283,-55.4142640239759],[-31.4004697771584,-55.4161147918489],[-31.3989174244541,-55.4205049154794],[-31.3961603139233,-55.4178684863261],[-31.396153064866,-55.417861554832]]},{"nombre":"TAJAMAR","area":"28","coords":[[-31.3961603139233,-55.4178684863261],[-31.3929986231188,-55.4239068046623],[-31.3920792102615,-55.4231758167685],[-31.391285213983,-55.4225343375165],[-31.3904287581061,-55.4220192512738],[-31.3929108523983,-55.41476151494],[-31.396153064866,-55.417861554832],[-31.3961603139233,-55.4178684863261]]},{"nombre":"16","area":"10","coords":[[-31.4013430475651,-55.4212894534984],[-31.3989174244541,-55.4205049154794],[-31.4004697771584,-55.4161147918489],[-31.4013342754846,-55.416845977965],[-31.4013022758607,-55.4169238531355],[-31.4013363701137,-55.4169438254279],[-31.4014069939318,-55.417003340844],[-31.40146859069,-55.417139655185],[-31.40152334333,-55.4172639417901],[-31.4015866510303,-55.4174463624524],[-31.4016482476706,-55.4177931621729],[-31.4019356981243,-55.4191502917153],[-31.4013430475651,-55.4212894534984]]},{"nombre":"20","area":"6","coords":[[-31.4020736597051,-55.4237688722544],[-31.400810529841,-55.4232114323106],[-31.4013430475651,-55.4212894534984],[-31.4019356981243,-55.4191502917153],[-31.4020421751418,-55.4194275482567],[-31.4022038654517,-55.4196440475043],[-31.4023694052423,-55.4198921195587],[-31.4026196392553,-55.42021686843],[-31.4029545668132,-55.420694970935],[-31.4030030394555,-55.4208138411598],[-31.4030354112171,-55.4209204909845],[-31.4030594250761,-55.4211057438947],[-31.402950717078,-55.4214797807073],[-31.4027505306271,-55.4220300496281],[-31.4022038654517,-55.4233155139103],[-31.4020943083852,-55.4236452976878],[-31.4020736597051,-55.4237688722544]]},{"nombre":"11","area":"15","coords":[[-31.4001528067025,-55.4255851304614],[-31.4001528067025,-55.4255851304614],[-31.4027324849525,-55.4277744211559],[-31.4008229923633,-55.4311061040207],[-31.4007305965753,-55.4312865200603],[-31.4006074020498,-55.4318999345949],[-31.399508910382,-55.4323810440339],[-31.3991187887523,-55.4320863645025],[-31.3990366576763,-55.4320502812946],[-31.3984235771055,-55.4318433552253],[-31.4001528067025,-55.4255851304614]]},{"nombre":"6","area":"53","coords":[[-31.4112796595214,-55.4422266525997],[-31.4089737150548,-55.4513252257824],[-31.3933164538007,-55.4508057130539],[-31.3955038314635,-55.4370697773884],[-31.4112261457408,-55.4422785013532],[-31.4112796595214,-55.4422266525997]]},{"nombre":"1","area":"5","coords":[[-31.4050866820016,-55.4661938831126],[-31.4043577890487,-55.4659210253117],[-31.4026808547626,-55.4664673619031],[-31.4022015387981,-55.4664831482702],[-31.4015187867173,-55.4666351177981],[-31.4002768056683,-55.4667164980593],[-31.399366385923,-55.4688896496189],[-31.398806968116,-55.4693266817332],[-31.4038029251791,-55.471134418346],[-31.4051170212433,-55.4662080910201],[-31.4050866820016,-55.4661938831126]]},{"nombre":"2","area":"10","coords":[[-31.4038272530339,-55.4711144388844],[-31.400930796371,-55.470146326202],[-31.3984736497565,-55.4742174944512],[-31.3995888296376,-55.4756497123905],[-31.4008393521767,-55.4793202607549],[-31.4018757070718,-55.4794531620971],[-31.4038233864727,-55.4711574681161],[-31.4038272530339,-55.4711144388844]]},{"nombre":"3","area":"27","coords":[[-31.390568430431,-55.4665657294887],[-31.3873170424389,-55.4856701584164],[-31.3885688908183,-55.4846215251183],[-31.3892188175645,-55.4829682383475],[-31.3905032385804,-55.4824258981148],[-31.3916943875454,-55.4810494243746],[-31.3945480320566,-55.4766778219426],[-31.3957445277016,-55.4745609610131],[-31.3957779407199,-55.4707394098424],[-31.3953846037567,-55.4695707236339],[-31.3951741550169,-55.4681223549083],[-31.3905983512931,-55.466597713447],[-31.390568430431,-55.4665657294887]]},{"nombre":"5","area":"70","coords":[[-31.4089697079437,-55.4512573534476],[-31.4051243967495,-55.4661966192843],[-31.4043353790449,-55.465961144876],[-31.4026263325518,-55.4664399695575],[-31.4022667843063,-55.4664419500766],[-31.4015364885432,-55.466659218785],[-31.4002619044777,-55.4666908812888],[-31.3998716188583,-55.4675612283892],[-31.3993096998838,-55.4690005142156],[-31.3987484654985,-55.4692992473834],[-31.3905742567039,-55.4665455234611],[-31.3933223320913,-55.4508239935416],[-31.4089351139558,-55.4513051594378],[-31.4089697079437,-55.4512573534476]]},{"nombre":"1+2","area":"15","coords":[[-31.4018756982674,-55.4794531494008],[-31.4008393614665,-55.4793202493836],[-31.3995889561703,-55.4756502748783],[-31.3984736645216,-55.4742174935749],[-31.4009308013291,-55.4701463396757],[-31.4020138886191,-55.4705083393317],[-31.4020238669274,-55.470506179507],[-31.4020267488548,-55.4704963853264],[-31.398806990145,-55.4693266782233],[-31.3993669527646,-55.4688881616056],[-31.4002768140883,-55.4667165098597],[-31.4015180189386,-55.4666351681065],[-31.4022015401589,-55.4664831590159],[-31.4026812982836,-55.4664671709659],[-31.404357788788,-55.4659210373642],[-31.4051170071776,-55.4662080975746],[-31.4038122325063,-55.471099526726],[-31.4038145455389,-55.4711088857289],[-31.4038272412897,-55.4711144465672],[-31.4038233058769,-55.4711578113955],[-31.4018756982674,-55.4794531494008]]},{"nombre":"19+20","area":"13","coords":[[-31.4027324820923,-55.4277744041996],[-31.4001528190775,-55.4255851266552],[-31.4019356996831,-55.4191503240306],[-31.4020424887747,-55.4194278981389],[-31.4022039390457,-55.4196441577896],[-31.4023696130816,-55.4198923892885],[-31.4026197044319,-55.4202169614683],[-31.4029545530416,-55.4206949784431],[-31.4030029521237,-55.4208136269945],[-31.4030354028139,-55.4209204927914],[-31.4030593919867,-55.4211054886291],[-31.4029506606028,-55.4214799359454],[-31.402750576085,-55.4220299246741],[-31.4022037371327,-55.4233159001703],[-31.4020943376715,-55.4236453049526],[-31.402073630499,-55.4237694453979],[-31.4020652985807,-55.4239329520458],[-31.4020877708203,-55.4244167477264],[-31.402132622331,-55.424918710508],[-31.4022057542252,-55.4254396556006],[-31.4022512582286,-55.4256739988264],[-31.4023035024834,-55.4258241554315],[-31.4028984308934,-55.4268556046433],[-31.4029978689338,-55.4269914952387],[-31.4030775036095,-55.4271893835041],[-31.4027324820923,-55.4277744041996]]}],"potrerosDobles":{"1+2":["1","2"],"19+20":["19","20"]},"puntosSeed":[{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Cerro Norte","lat":-31.3875398578274,"lon":-55.428643226623535},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 1","lat":-31.38734294294843,"lon":-55.42862176895142},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 2","lat":-31.38688957921558,"lon":-55.43143808841705},{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Casa Sur","lat":-31.402751428853595,"lon":-55.43163120746613},{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Cerro Sur","lat":-31.387523829887574,"lon":-55.42862847447396},{"tipo":"agua","subtipo":"Tanque","nombre":"Tanque Casa Norte","lat":-31.402751428853595,"lon":-55.43163120746613},{"tipo":"agua","subtipo":"Bomba eléctrica","nombre":"Bomba electrica","lat":-31.404509621305987,"lon":-55.42891144752503},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 7","lat":-31.389985231456645,"lon":-55.42178750038148},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 6","lat":-31.391221632086822,"lon":-55.42324662208557},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 5","lat":-31.3930075153667,"lon":-55.42522072792054},{"tipo":"agua","subtipo":"Distribución T","nombre":"T 1","lat":-31.39193031,"lon":-55.42403265},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave 1 Norte","lat":-31.387524974740508,"lon":-55.42864993214608},{"tipo":"agua","subtipo":"Bomba solar","nombre":"Bomba Lorentz","lat":-31.39120331515925,"lon":-55.43063879013062},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave 2 Sur","lat":-31.387523829887574,"lon":-55.42862847447396},{"tipo":"agua","subtipo":"Llave en Cruz","nombre":"Cruz 1","lat":-31.38852814,"lon":-55.42724016},{"tipo":"agua","subtipo":"Bebedero","nombre":"B","lat":-31.39350878,"lon":-55.41531634},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 3","lat":-31.38976346,"lon":-55.42793109},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 14 Y Emb 1","lat":-31.39158625,"lon":-55.41427208},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 14 Y Emb 2","lat":-31.4030666351318,"lon":-55.42131042480471},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 16","lat":-31.40181060729831,"lon":-55.4195646260381},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 16 - Calle","lat":-31.3983058929443,"lon":-55.4222984313965},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero 2 Emb Y 14","lat":-31.3884312726745,"lon":-55.4131973228758},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Calle Y 15-1","lat":-31.39754711,"lon":-55.41920047},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Emb Cerrito","lat":-31.39363477,"lon":-55.41189360999999},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Pastoreo","lat":-31.40482599,"lon":-55.42286485},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebedero Plazoleta","lat":-31.40456255,"lon":-55.42388014},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebederos","lat":-31.40196718,"lon":-55.42916192},{"tipo":"agua","subtipo":"Bebedero","nombre":"Bebederos (1)","lat":-31.40206907,"lon":-55.42716647},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Distribución Cruz","nombre":"Cruz 1 (2)","lat":-31.38852814,"lon":-55.42724016},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave","lat":-31.39322715,"lon":-55.4163429},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave (2)","lat":-31.3929103110842,"lon":-55.4147608939796},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave (3)","lat":-31.3989005,"lon":-55.42051148},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave (4)","lat":-31.39787169,"lon":-55.42359454},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave Corte 15","lat":-31.39319231,"lon":-55.41637651},{"tipo":"agua","subtipo":"Llave en T","nombre":"Llave Y T","lat":-31.39320992,"lon":-55.41504101999999},{"tipo":"agua","subtipo":"Llave en T","nombre":"Llave Y T (2)","lat":-31.4002060044607,"lon":-55.4255619432811},{"tipo":"agua","subtipo":"Llave en T","nombre":"Llave Y T (3)","lat":-31.4020874106233,"lon":-55.4271797058359},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Paso Zanja Caño (2)","lat":-31.3836757,"lon":-55.4300295},{"tipo":"agua","subtipo":"Distribución T","nombre":"T","lat":-31.3989107196461,"lon":-55.4205177157522},{"tipo":"agua","subtipo":"Distribución T","nombre":"T 1 (2)","lat":-31.39193031,"lon":-55.42403265},{"tipo":"agua","subtipo":"Distribución T","nombre":"T 12-1","lat":-31.39123972000001,"lon":-55.42337707},{"tipo":"agua","subtipo":"Llave en T","nombre":"T y Llave","lat":-31.3975571953239,"lon":-55.4192171830309},{"tipo":"agua","subtipo":"Llave en T","nombre":"T y Llave 12","lat":-31.39098641,"lon":-55.42306679},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Valvula","lat":-31.39561079,"lon":-55.41726027},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Válvula Retencion","lat":-31.393191,"lon":-55.417409},{"tipo":"agua","subtipo":"Llave en T","nombre":"Y y Llave","lat":-31.3934932332456,"lon":-55.4152839467361},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave B 6","lat":-31.39145549579817,"lon":-55.423506011297334},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave B 5","lat":-31.39265203759569,"lon":-55.424828662206764},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave B 3","lat":-31.3893558044,"lon":-55.4277030831},{"tipo":"agua","subtipo":"Bebedero","nombre":"B 21 y pastoreo","lat":-31.4036226645112,"lon":-55.4202564619482},{"tipo":"agua","subtipo":"Bebedero","nombre":"B calle 16","lat":-31.3993231524545,"lon":-55.4194123772142},{"tipo":"agua","subtipo":"Bebedero","nombre":"B Cerro y 13","lat":-31.3866421440616,"lon":-55.4266432207078},{"tipo":"agua","subtipo":"Bebedero","nombre":"Beb triangulo","lat":-31.4033856242895,"lon":-55.4264169093221},{"tipo":"agua","subtipo":"Distribución Cruz","nombre":"Cruz 2 con 2 llaves","lat":-31.3983207754791,"lon":-55.4222770035267},{"tipo":"agua","subtipo":"Llave de agua","nombre":"Llave pot 10","lat":-31.4033581316471,"lon":-55.4264977108687},{"tipo":"agua","subtipo":"Distribución T","nombre":"T con 2 llaves ombu","lat":-31.4027572330087,"lon":-55.4277834948152}],"duenos":["Pedro Lanfranco","Silvia Dutra","Fideicomiso","Walter Lanfranco"],"cargaInicialSeed":{"2":{"animales":{"Vaquillonas 1-2 años":56},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 56 Vaquillonas 1-2 años"}],"fechaIngreso":"2026-08-20"},"3":{"animales":{"Terneros":60,"Novillitos 1-2 años":12},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 60 Terneros, 12 Novillitos 1-2 años"}],"fechaIngreso":"2026-08-20"},"5":{"animales":{"Vacas":68},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 68 Vacas"}],"fechaIngreso":"2026-08-20"},"6":{"animales":{"Terneras":132},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 132 ternera -> Terneras"}],"fechaIngreso":"2026-08-20"},"8":{"animales":{"Terneros":4},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 4 Terneros"}],"fechaIngreso":"2026-08-20"},"9":{"animales":{"Vacas":80},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 80 Vacas"}],"fechaIngreso":"2026-08-20"},"14":{"animales":{"Vaquillonas 1-2 años":62},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 62 Vaquillonas 1-2 años"}],"fechaIngreso":"2026-08-20"},"15":{"animales":{"Terneros":143,"Novillitos 1-2 años":6},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 143 Terneros, 6 Novillitos 1-2 años"}],"fechaIngreso":"2026-08-20"},"23":{"animales":{"Toros":15},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 15 Toros"}],"fechaIngreso":"2026-08-20"},"EMBARCADERO":{"animales":{"Vacas":60},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 60 Vacas"}],"fechaIngreso":"2026-08-20"},"BOMBA":{"animales":{"Vacas":83},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 83 Vacas"}],"fechaIngreso":"2026-08-20"},"PAST":{"animales":{"Vaquillonas 1-2 años":41,"Vacas":2},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 41 Vaquillonas 1-2 años, 2 Vacas"}],"fechaIngreso":"2026-08-20"},"TRI":{"animales":{"Vaquillonas 1-2 años":1,"Novillitos 1-2 años":1,"Vacas":1},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vaquillonas 1-2 años, 1 Novillitos 1-2 años, 1 Vacas"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{},"vacasPrenadasTemporada":224,"ovejasEncarneradasTemporada":0,"titulo":"La Vuelta — Mapa de Potreros","themeColor":"#2b3a24","nombre":"La Vuelta","subtitulo":"Rivera, Uruguay · Gestión de hacienda por potrero","versionPc":"4.16","versionMovil":"4.13","manejo":true,"entore":true,"ipasto":{"consumoUG":10,"cruce":{"7":"LV 7","8":"LV 8","9":"LV 9","10":"LV 10","11":"LV 11","12":"LV 12","13":"LV 13","14":"LV 14","15":"LV 15","16":"LV 16","17":"LV 16","18":"LV 11","19":"LV 16","20":"LV 16","21":"LV 16","23":"LV 23","26":"LV 20","OMBU":"LV 10","BOMBA":"LV 12","CERRO":"LV 13","TAJAMAR":"LV 15","TRI":"LV 16","PAST":"LV 21","CALLE":"Calle","CERRITO":"Calle","EMBARCADERO":"Embarcadero"}},"simpleHabilitado":true,"versionMovilSimple":"2.13","duenoLabel":"Firma","duenoObligatorio":false,"textoSinAsignar":"(sin firma)","mapLabels":false,"usaExcelBridge":true,"tablaSanidad":"sanidad_carga","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"dicoseHabilitado":true,"trasladoHabilitado":true,"guiasHabilitado":true,"traslado":{"destinoEstablecimiento":"maria_laura","destinoNombre":"María Laura","potrerosDestino":["Tajamar","Casco","Uno","Rincon","Manantial"],"duenosDestino":["Silvia","Perico","Mili","Juan Pablo","Fito"],"mapeoDuenos":{"Silvia Dutra":"Silvia"}},"caravanasHabilitado":true,"pesadasHistorial":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{"Silvia":"Silvia Dutra"}},"reproduccion":true,"lecturaStock":true,"datosFaltantes":true,"completarCsvBaston":true,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2396,7 +2461,7 @@ function estadoInicial(){
     };
   });
   return {
-    potreros, ugCoef: {...UG_DEFAULT}, puntos: [], reportes: [], reportesProgramados: {}, pendientesPotrero: {}, transacciones: [], lluvias: [], limpiezas: [], eventosClima: [], eventosManejo: [], tareas: [], abortos: [], senaladas: [], esquilas: [], proximosConfirmados: [], config: {...CONFIG_DEFAULT},
+    potreros, ugCoef: {...UG_DEFAULT}, puntos: [], reportes: [], reportesProgramados: {}, pendientesPotrero: {}, transacciones: [], lluvias: [], limpiezas: [], eventosClima: [], eventosManejo: [], entores: [], entoreIngresos: [], entoreTactos: [], tareas: [], abortos: [], senaladas: [], esquilas: [], proximosConfirmados: [], config: {...CONFIG_DEFAULT},
     colaSync: [], colaSanidad: [], colaStock: [], historialSanidad: [], ultimaSincronizacion: null,
     maestros: {comprador: [], comisionista: [], contraparte: []}, colaMaestros: [],
     vacasPrenadasTemporada: CONFIG.vacasPrenadasTemporada || 0,
@@ -2443,6 +2508,9 @@ function cargarEstado(){
       if(!parsed.lluvias) parsed.lluvias = [];
       if(!Array.isArray(parsed.limpiezas)) parsed.limpiezas = [];
       if(!Array.isArray(parsed.eventosManejo)) parsed.eventosManejo = [];
+      if(!Array.isArray(parsed.entores)) parsed.entores = [];
+      if(!Array.isArray(parsed.entoreIngresos)) parsed.entoreIngresos = [];
+      if(!Array.isArray(parsed.entoreTactos)) parsed.entoreTactos = [];
       if(!Array.isArray(parsed.tareas)) parsed.tareas = [];
       if(!parsed.reportesProgramados || typeof parsed.reportesProgramados!=='object') parsed.reportesProgramados = {};
       if(!parsed.config) parsed.config = {...CONFIG_DEFAULT};
@@ -2680,7 +2748,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-4.15';
+const VERSION_APP = 'pc-4.16';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -3089,6 +3157,7 @@ const TIPOS_EVENTO_CONOCIDOS = new Set([
   'envio_campo_ajeno', 'retorno_campo_ajeno', 'traslado_salida', 'traslado_entrada', 'movimiento_guia',
   'lluvia', 'lluvia_editada', 'lluvia_eliminada', 'evento_clima', 'evento_clima_editado', 'evento_clima_eliminado',
   'evento_manejo', 'evento_manejo_editado', 'evento_manejo_eliminado',
+  'entore', 'entore_editado', 'entore_eliminado', 'entore_ingreso', 'entore_ingreso_editado', 'entore_ingreso_eliminado', 'entore_tacto', 'entore_tacto_editado', 'entore_tacto_eliminado',
   'limpieza_punto', 'limpieza_punto_editada', 'limpieza_punto_eliminada',
   'tarea_creada', 'tarea_editada', 'tarea_hecha', 'tarea_eliminada', 'reporte_programado',
   'aborto', 'aborto_editado', 'aborto_eliminado', 'senalada', 'senalada_editada', 'senalada_eliminada', 'esquila', 'esquila_editada', 'esquila_eliminada',
@@ -3347,6 +3416,213 @@ function aplicarEventoManejoRemoto(row, d){
     Object.assign(previo, base, {_ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
   }else estado.eventosManejo.push({...base, _ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
 }
+/* 29/11/2026: entore de bovinos (pedido de Pedro). Tres familias de eventos, cada una con alta / _editado (snapshot por id)
+   / _eliminado (tombstone), mismo reloj lógico que aplicarEventoManejoRemoto: (detalle.ts, event_id). Ninguna toca el stock.
+   El fin del entore NO se guarda acá: es la fecha de la tarea "Fin de entore" enlazada (tareaFinId). Ver docs/eventos.md. */
+const ENTORE_VIAS = ['IATF','Monta natural'];
+const ENTORE_CLASES_TACTO = ['diagnostico_iatf','final'];
+const ENTORE_CLASES_SESION = ['diagnostico_iatf','final','ignorar'];
+function entoreNumero(v, min, max){ const n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n >= min && n <= max) ? n : null; }
+function entoreEntero(v){ const n = entoreNumero(v, 0, 100000); return n === null ? 0 : Math.round(n); }
+function normalizarEntore(d, row){
+  const id = textoManejoSeguro(d.id,80); if(!id) return null;
+  const sesiones = {}; let cuantas = 0;
+  if(d.sesionesBaston && typeof d.sesionesBaston === 'object' && !Array.isArray(d.sesionesBaston)){
+    for(const k of Object.keys(d.sesionesBaston)){
+      if(cuantas >= 200) break;
+      const clave = textoManejoSeguro(k,120), clase = d.sesionesBaston[k];
+      if(clave && ENTORE_CLASES_SESION.includes(clase)){ sesiones[clave] = clase; cuantas++; }
+    }
+  }
+  return {id, nombre: textoManejoSeguro(d.nombre,80)||'Entore', fechaInicio: fechaDisplayManejo(d.fechaInicio,row), tareaFinId: textoManejoSeguro(d.tareaFinId,120), sesionesBaston: sesiones, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function normalizarEntoreIngreso(d, row){
+  const entoreId = textoManejoSeguro(d.entoreId,80);
+  if(!entoreId) return null;
+  const via = ENTORE_VIAS.includes(d.via) ? d.via : 'Monta natural';
+  const categoria = textoManejoSeguro(d.categoria,80), potrero = textoManejoSeguro(d.potrero,80);
+  const caravanas = normalizarCaravanasManejo(d.caravanas);
+  let cantidad = entoreEntero(d.cantidad);
+  if(cantidad === 0 && caravanas.length) cantidad = caravanas.length;
+  let toro = null;
+  if(via === 'IATF' && d.toro && typeof d.toro === 'object'){
+    toro = {nombre: textoManejoSeguro(d.toro.nombre,80), edad: textoManejoSeguro(d.toro.edad,30), raza: textoManejoSeguro(d.toro.raza,60), precioDosisUSD: entoreNumero(d.toro.precioDosisUSD,0,100000)};
+  }
+  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), via,
+    categoria: CATEGORIAS.includes(categoria) ? categoria : null,
+    potrero: POTREROS_GEO.some(p=>p.nombre===potrero) ? potrero : null,
+    caravanas, cantidad, toro, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function normalizarEntoreTacto(d, row){
+  const entoreId = textoManejoSeguro(d.entoreId,80);
+  if(!entoreId || !ENTORE_CLASES_TACTO.includes(d.clase)) return null;
+  const categoria = textoManejoSeguro(d.categoria,80);
+  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), clase: d.clase,
+    categoria: CATEGORIAS.includes(categoria) ? categoria : null,
+    prenadas: entoreEntero(d.prenadas), vacias: entoreEntero(d.vacias),
+    obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function aplicarEntoreRemoto(row, d){
+  const tipo = String(row.tipo || '');
+  const clave = /^entore_ingreso/.test(tipo) ? 'entoreIngresos' : /^entore_tacto/.test(tipo) ? 'entoreTactos' : 'entores';
+  estado[clave] = Array.isArray(estado[clave]) ? estado[clave] : [];
+  const lista = estado[clave];
+  const id = textoManejoSeguro(d.id,80); if(!id) return;
+  const previo = lista.find(x=>x.id===id);
+  const marca = fechaOrdenManejo(row,d);
+  const ordenId = String(row.event_id||'');
+  let base;
+  if(/_eliminado$/.test(tipo)){
+    base = {id, eliminado:true};
+    if(previo && previo.entoreId) base.entoreId = previo.entoreId;
+  } else {
+    const normalizar = clave === 'entores' ? normalizarEntore : clave === 'entoreIngresos' ? normalizarEntoreIngreso : normalizarEntoreTacto;
+    base = normalizar(d,row);
+    if(!base) return;
+    base.eliminado = false; base.dispositivo = row.dispositivo || null;
+  }
+  // Mismo reloj que aplicarEventoManejoRemoto: (ts, event_id). Un alta vieja no revive un borrado nuevo.
+  if(previo){
+    const anterior = String(previo._ts||previo._creadoEn||'');
+    if(anterior > marca || (anterior === marca && String(previo._ordenId||'') >= ordenId)) return;
+    Object.assign(previo, base, {_ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
+  } else lista.push({...base, _ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
+}
+/* Cuentas del entore (funciones puras sobre estado; no tocan stock ni pantalla). */
+function entoreISO(f){
+  const s = String(f == null ? '' : f).trim();
+  let m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  return m ? m[1]+'-'+m[2]+'-'+m[3] : '';
+}
+function entoreSumarDias(fechaDMY, dias){
+  const iso = entoreISO(fechaDMY); if(!iso) return null;
+  const [a, me, di] = iso.split('-').map(Number);
+  const f = new Date(Date.UTC(a, me-1, di + dias));
+  const dos = n => String(n).padStart(2,'0');
+  return dos(f.getUTCDate())+'/'+dos(f.getUTCMonth()+1)+'/'+f.getUTCFullYear();
+}
+function tareaFinDeEntore(entore){
+  if(!entore || !entore.tareaFinId) return null;
+  return (estado.tareas||[]).find(t=>t.id===entore.tareaFinId && !t.eliminada) || null;
+}
+function fechaFinEntore(entore){
+  const t = tareaFinDeEntore(entore);
+  if(!t) return null;
+  return (t.hecha ? (t.fechaHecha || t.fechaPrevista) : t.fechaPrevista) || null;
+}
+function entoreCerrado(entore){ const t = tareaFinDeEntore(entore); return !!(t && t.hecha); }
+function contarVacasEntore(ingresos){
+  const caravanas = new Set(); let repetidas = 0, sinCaravana = 0;
+  (ingresos||[]).forEach(ing=>{
+    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    if(lista.length){
+      lista.forEach(c=>{ if(caravanas.has(c)) repetidas++; else caravanas.add(c); });
+    } else sinCaravana += Number(ing.cantidad) || 0;
+  });
+  return {total: caravanas.size + sinCaravana, caravanas, repetidas, sinCaravana};
+}
+function resumenEntore(entoreId, tactosBaston){
+  const entore = (estado.entores||[]).find(e=>e.id===entoreId && !e.eliminado);
+  if(!entore) return null;
+  const vivos = lista => (lista||[]).filter(x=>x && !x.eliminado && x.entoreId===entoreId);
+  const ingresos = vivos(estado.entoreIngresos).sort((a,b)=>entoreISO(a.fecha).localeCompare(entoreISO(b.fecha)));
+  const tactosMano = vivos(estado.entoreTactos);
+  const fin = fechaFinEntore(entore), cerrado = entoreCerrado(entore);
+  const finISO = entoreISO(fin), iniISO = entoreISO(entore.fechaInicio);
+  const entoradas = contarVacasEntore(ingresos);
+  const iatf = ingresos.filter(i=>i.via === 'IATF');
+  const montaNat = contarVacasEntore(ingresos.filter(i=>i.via === 'Monta natural'));
+  const inseminadas = contarVacasEntore(iatf);
+  const repasadas = [...inseminadas.caravanas].filter(c=>montaNat.caravanas.has(c)).length;
+  // Cada caravana cuenta una vez, con la categoría del primer ingreso donde aparece.
+  const porCategoria = {}, vistas = new Set();
+  ingresos.forEach(ing=>{
+    const cat = ing.categoria || 'Sin categoría';
+    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    if(lista.length){
+      lista.forEach(c=>{ if(!vistas.has(c)){ vistas.add(c); porCategoria[cat] = (porCategoria[cat]||0) + 1; } });
+    } else porCategoria[cat] = (porCategoria[cat]||0) + (Number(ing.cantidad)||0);
+  });
+  // Sesiones del bastón: tactos de vacas entoradas, desde el inicio del entore, agrupados por fecha + sesión.
+  const grupos = {};
+  if(Array.isArray(tactosBaston)){
+    tactosBaston.forEach(t=>{
+      if(!t || !entoradas.caravanas.has(t.id8)) return;
+      const fISO = entoreISO(t.f);
+      if(!fISO || fISO < iniISO) return;
+      const clave = t.f + '|' + (t.s||'');
+      if(!grupos[clave]) grupos[clave] = {clave, f: t.f, s: t.s||null, fISO, n: 0, tactos: []};
+      grupos[clave].n++;
+      grupos[clave].tactos.push(t);
+    });
+  }
+  const sesiones = Object.values(grupos).map(g=>{
+    const propia = Object.prototype.hasOwnProperty.call(entore.sesionesBaston||{}, g.clave) ? entore.sesionesBaston[g.clave] : null;
+    g.clase = propia || (finISO && g.fISO > finISO ? 'final' : 'diagnostico_iatf');
+    return g;
+  }).sort((a,b)=>a.fISO.localeCompare(b.fISO) || a.clave.localeCompare(b.clave));
+  const bastonClasificado = [];
+  sesiones.forEach(g=>g.tactos.forEach(t=>bastonClasificado.push({t, fISO: g.fISO, clase: g.clase})));
+  // Último tacto (por fecha) de cada caravana, solo de sesiones de la clase pedida.
+  function ultimoPorCaravana(clase, caravanas){
+    const mapa = new Map();
+    bastonClasificado.forEach(b=>{
+      if(b.clase !== clase || !caravanas.has(b.t.id8)) return;
+      const previo = mapa.get(b.t.id8);
+      if(!previo || b.fISO >= previo.fISO) mapa.set(b.t.id8, b);
+    });
+    return mapa;
+  }
+  function bloque(base, caravanas, clase){
+    let pB = 0, vB = 0;
+    ultimoPorCaravana(clase, caravanas).forEach(b=>{
+      const r = String(b.t.r||'');
+      if(r.startsWith('PRENEZ')) pB++; else if(r === 'VACIA') vB++;
+    });
+    let pM = 0, vM = 0;
+    tactosMano.forEach(t=>{ if(t.clase === clase){ pM += t.prenadas||0; vM += t.vacias||0; } });
+    const prenadas = pB + pM, vacias = vB + vM;
+    return {base, prenadasBaston: pB, vaciasBaston: vB, prenadasMano: pM, vaciasMano: vM, prenadas, vacias,
+      sinTactar: Math.max(0, base - prenadas - vacias), pct: base ? prenadas*100/base : null};
+  }
+  const diagnostico = bloque(inseminadas.total, inseminadas.caravanas, 'diagnostico_iatf');
+  const final = bloque(entoradas.total, entoradas.caravanas, 'final');
+  // Toros: agrupados por nombre (sin distinguir mayúsculas). El diagnóstico IATF no entra en el procreo.
+  const toros = {};
+  iatf.forEach(ing=>{
+    const t = ing.toro || {};
+    const nombreTrim = String(t.nombre||'').trim();
+    const clave = nombreTrim.toLowerCase() || 'sin nombre';
+    if(!toros[clave]) toros[clave] = {nombre: nombreTrim || 'Sin nombre', edad: null, raza: null, precioDosisUSD: null, ingresos: []};
+    const g = toros[clave];
+    if(!g.edad && t.edad) g.edad = t.edad;
+    if(!g.raza && t.raza) g.raza = t.raza;
+    if(t.precioDosisUSD != null) g.precioDosisUSD = t.precioDosisUSD;
+    g.ingresos.push(ing);
+  });
+  const listaToros = Object.values(toros).map(g=>{
+    const cv = contarVacasEntore(g.ingresos);
+    let prenadas = 0;
+    ultimoPorCaravana('diagnostico_iatf', cv.caravanas).forEach(b=>{ if(String(b.t.r||'').startsWith('PRENEZ')) prenadas++; });
+    return {nombre: g.nombre, edad: g.edad, raza: g.raza, precioDosisUSD: g.precioDosisUSD, inseminadas: cv.total,
+      costoUSD: g.precioDosisUSD == null ? null : cv.total * g.precioDosisUSD, prenadas, conCaravana: cv.sinCaravana === 0};
+  });
+  const costos = listaToros.map(x=>x.costoUSD).filter(x=>x != null);
+  const costoSemenUSD = costos.length ? costos.reduce((a,b)=>a+b,0) : null;
+  const avisos = [];
+  if(diagnostico.prenadas + diagnostico.vacias > diagnostico.base) avisos.push('Diagnóstico: hay más resultados que vacas inseminadas.');
+  if(final.prenadas + final.vacias > final.base) avisos.push('Final: hay más resultados que vacas entoradas.');
+  if(finISO && ingresos.some(i=>entoreISO(i.fecha) > finISO)) avisos.push('Hay ingresos con fecha posterior al fin del entore.');
+  if(finISO && tactosMano.some(t=>t.clase === 'final' && entoreISO(t.fecha) < finISO)) avisos.push('Hay tactos finales con fecha anterior al fin del entore.');
+  if(entoradas.repetidas > 0) avisos.push(entoradas.repetidas + ' caravanas repetidas: se cuentan una sola vez.');
+  return {entore, fin, cerrado, ingresos, tactosMano,
+    entoradas: {total: entoradas.total, repetidas: entoradas.repetidas},
+    inseminadas: {total: inseminadas.total}, natural: {total: montaNat.total}, repasadas, porCategoria,
+    sesiones: sesiones.map(({clave, f, s, clase, n})=>({clave, f, s, clase, n})),
+    diagnostico, final, toros: listaToros, costoSemenUSD, avisos, sinBaston: !Array.isArray(tactosBaston)};
+}
 /* 15/11/2026: limpieza de bebederos y tanques. Una limpieza es {id, puntoId, puntoNombre, puntoSubtipo,
    fecha 'dd/mm/aaaa', quien, obs, usuario, dispositivo}. `quien` es quién limpió (se escribe a mano);
    `usuario` es quién lo anotó en el equipo (en móvil enviarEvento() lo pisa con el usuario del equipo,
@@ -3378,6 +3654,10 @@ function aplicarEventoRemoto(row, potrerosSucios){
   if(typeof d !== 'object' || !detalleNumericoValido(d)) return; // evento con números que no son números: se descarta
   if(['evento_manejo','evento_manejo_editado','evento_manejo_eliminado'].includes(row.tipo)){
     aplicarEventoManejoRemoto(row,d);
+    return;
+  }
+  if(typeof row.tipo === 'string' && /^entore(_ingreso|_tacto)?(_editado|_eliminado)?$/.test(row.tipo)){
+    aplicarEntoreRemoto(row,d);
     return;
   }
   if(['tarea_creada','tarea_editada','tarea_hecha','tarea_eliminada','reporte_programado'].includes(row.tipo)){
@@ -15488,6 +15768,510 @@ if(emEl('btn-eventos-manejo')){
   emEl('em-caravanas').addEventListener('input',()=>{const n=normalizarCaravanasEntrada(emEl('em-caravanas').value).length;if(n)emEl('em-cantidad').value=n;});
   emEl('em-csv').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const x=leerCaravanasDeCsv(decodificarCsvDatamars(r.result));if(x.error){toast(x.error);return;}emEl('em-caravanas').value=x.caravanas.join('\n');emEl('em-caravanas').dispatchEvent(new Event('input',{bubbles:true}));emEl('em-cantidad').value=x.caravanas.length;};r.readAsArrayBuffer(f);});
 }
+/* 29/11/2026: pantalla del entore (pedido de Pedro). Las cuentas son resumenEntore() (tramo A); acá se pinta y se
+   emiten los eventos entore* con emitirEntore(). Todo dato que llega a la pantalla pasa por esc(). */
+let accionesEntorePC=false;
+accionesEntorePC=true;
+let ENTORE_BASTON = null, entoreBastonMsg = '';
+let entoreSeleccionado = null, entoreEditandoIngresoId = null, entoreEditandoTactoId = null;
+const entoreEl = id => document.getElementById(id);
+const ENTORE_LABEL_CLASE = {diagnostico_iatf:'Diagnóstico IATF', final:'Tacto final', ignorar:'Ignorar'};
+function entoresVivos(){ return (estado.entores||[]).filter(e=>e && !e.eliminado); }
+function entoreVivoPorId(id){ return id ? (entoresVivos().find(e=>e.id===id) || null) : null; }
+function entoreUSD(n){ return n==null ? 'sin precio' : 'USD ' + Number(n).toFixed(2).replace('.',','); }
+function entorePct(p){ return p==null ? '—' : Number(p).toFixed(1).replace('.',',') + ' %'; }
+function entoreMostrarForm(id){
+  ['en-form-nuevo','en-form-fin','en-form-ingreso','en-form-tacto'].forEach(x=>{ const el=entoreEl(x); if(el) el.style.display = x===id ? '' : 'none'; });
+}
+function entoreOcultarFormularios(){ entoreMostrarForm(null); }
+function entoreResumenActual(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  return e ? resumenEntore(e.id, ENTORE_BASTON) : null;
+}
+// Lee los tactos del bastón de este establecimiento (paginado de a 1000, como cargarReproduccion).
+async function entoreCargarBaston(){
+  const client = clienteSupabase();
+  if(!client || !navigator.onLine){
+    ENTORE_BASTON = null;
+    entoreBastonMsg = 'Sin señal: no se pudieron leer los tactos del bastón. Se muestra solo lo cargado a mano.';
+    return;
+  }
+  const filas = [];
+  try{
+    for(let desde = 0; ; desde += 1000){
+      const res = await client.from(TABLA_CARAVANAS).select('id8,repro')
+        .eq('establecimiento', ESTABLECIMIENTO).not('repro','is',null).order('id8')
+        .range(desde, desde + 999);
+      if(res.error){
+        ENTORE_BASTON = null;
+        entoreBastonMsg = 'No se pudieron leer los tactos del bastón (' + (res.error.message || 'error de consulta') + ').';
+        return;
+      }
+      const lote = limpiarTextoRemoto(res.data || []);
+      filas.push(...lote);
+      if(lote.length < 1000) break;
+    }
+  }catch(e){
+    ENTORE_BASTON = null;
+    entoreBastonMsg = 'No se pudieron leer los tactos del bastón (' + ((e && e.message) || 'sin señal') + ').';
+    return;
+  }
+  const tactos = [];
+  filas.forEach(f=>{
+    (Array.isArray(f.repro) ? f.repro : []).forEach(x=>{
+      if(x && typeof x === 'object' && x.t === 'TACTO' && x.f) tactos.push({id8: String(f.id8||''), f: String(x.f), r: String(x.r||''), s: String(x.s||'')});
+    });
+  });
+  ENTORE_BASTON = tactos;
+  entoreBastonMsg = '';
+}
+function entoreLlenarLista(preferido){
+  const sel = entoreEl('en-lista'); if(!sel) return;
+  const vivos = entoresVivos().slice().sort((a,b)=> (entoreCerrado(a)-entoreCerrado(b)) || entoreISO(b.fechaInicio).localeCompare(entoreISO(a.fechaInicio)));
+  sel.innerHTML = '';
+  vivos.forEach(e=>sel.add(new Option(e.nombre + ' · inicio ' + e.fechaInicio + (entoreCerrado(e) ? ' · cerrado' : ''), e.id)));
+  if(preferido && vivos.some(e=>e.id===preferido)) entoreSeleccionado = preferido;
+  else {
+    const abierto = vivos.find(e=>!entoreCerrado(e));
+    entoreSeleccionado = abierto ? abierto.id : (vivos[0] ? vivos[0].id : null);
+  }
+  if(entoreSeleccionado) sel.value = entoreSeleccionado;
+}
+async function abrirEntore(id){
+  if(!CONFIG.entore) return;
+  const modal = entoreEl('modal-entore'); if(!modal) return;
+  entoreLlenarLista(id);
+  entoreOcultarFormularios();
+  modal.style.display = 'flex';
+  ENTORE_BASTON = null; entoreBastonMsg = 'Leyendo los tactos del bastón…';
+  renderEntore();
+  await entoreCargarBaston();
+  renderEntore();
+}
+function entoreCandidatasFin(){
+  const usadas = new Set(entoresVivos().map(e=>e.tareaFinId).filter(Boolean));
+  return (estado.tareas||[]).filter(t=>t && !t.eliminada && !t.hecha && t.tipo === 'Fin de entore' && !usadas.has(t.id));
+}
+function entoreLlenarSelectFin(sel, preelegido){
+  const cand = entoreCandidatasFin();
+  sel.innerHTML = '';
+  cand.forEach(t=>sel.add(new Option('Fin de entore · ' + (t.fechaPrevista || 'sin fecha'), t.id)));
+  sel.add(new Option('— Crear la tarea Fin de entore —', '__nueva__'));
+  sel.add(new Option('— Todavía no —', ''));
+  sel.value = preelegido !== undefined ? preelegido : (cand.length === 1 ? cand[0].id : '');
+}
+function entoreActualizarWrapNueva(){
+  const w = entoreEl('en-fin-nueva-wrap'); if(w) w.style.display = entoreEl('en-tarea-fin').value === '__nueva__' ? '' : 'none';
+}
+function entoreActualizarWrapFin(){
+  const w = entoreEl('en-fin-wrap2'); if(w) w.style.display = entoreEl('en-fin-tarea').value === '__nueva__' ? '' : 'none';
+}
+// Devuelve el id de la tarea de fin, null si todavía no se elige, o undefined si falta un dato (ya avisado).
+function entoreResolverTareaFin(valor, fechaISO, nombre){
+  if(valor === '__nueva__'){
+    const fechaPrevista = fechaISOaDisplay(fechaISO);
+    if(!fechaPrevista){ toast('Poné la fecha prevista del fin del entore.'); return undefined; }
+    const id = crypto.randomUUID();
+    emitirEventoTarea('tarea_creada', {id, ts: new Date().toISOString(), temaGrupo:'Ganado', tipo:'Fin de entore', tema:'Fin de entore',
+      fechaPrevista, potrero:null, puntoId:null, puntoNombre:null, cadaDias:null, serieN:0, obs:'Entore ' + nombre,
+      usuario: textoTareaSeguro(usuarioActual(),80)}, fechaPrevista);
+    renderTareas();
+    return id;
+  }
+  return valor || null;
+}
+function entoreSnapshot(e, cambios){
+  return Object.assign({id: e.id, nombre: e.nombre, fechaInicio: e.fechaInicio, tareaFinId: e.tareaFinId || null,
+    sesionesBaston: Object.assign({}, e.sesionesBaston || {}), obs: e.obs || null,
+    usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()}, cambios || {});
+}
+// Único punto de salida de la pantalla: aplica el evento acá (igual que los de manejo) y lo manda a eventos_sync.
+// Un if por tipo, con el nombre escrito a mano, para que la prueba de contrato lo vea.
+function emitirEntore(tipo, detalle, fechaDisplay){
+  const eventId = crypto.randomUUID();
+  const fecha = fechaDisplay || fechaISOaDisplay(fechaISOHoy());
+  aplicarEntoreRemoto({tipo, detalle, fecha_cliente: fecha, creado_en: new Date().toISOString(), event_id: eventId, dispositivo: idDispositivo()}, detalle);
+  guardarEstado();
+  if(tipo === 'entore') enviarEvento('entore', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_editado') enviarEvento('entore_editado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_eliminado') enviarEvento('entore_eliminado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_ingreso') enviarEvento('entore_ingreso', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_ingreso_editado') enviarEvento('entore_ingreso_editado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_ingreso_eliminado') enviarEvento('entore_ingreso_eliminado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_tacto') enviarEvento('entore_tacto', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_tacto_editado') enviarEvento('entore_tacto_editado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_tacto_eliminado') enviarEvento('entore_tacto_eliminado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+}
+function entoreCambiarSesion(clave, valor){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  if(!e || !ENTORE_CLASES_SESION.includes(valor)) return;
+  const sesiones = Object.assign({}, e.sesionesBaston || {});
+  sesiones[clave] = valor;
+  emitirEntore('entore_editado', entoreSnapshot(e, {sesionesBaston: sesiones}), fechaISOaDisplay(fechaISOHoy()));
+  renderEntore();
+}
+/* 30/11/2026: entradas del entore para el calendario (pedido de Pedro). Claves entore:<entoreId>|...;
+   calendarioAbrirItem() abre el entore con abrirEntore(). Los "previstos" son fechas calculadas, no datos cargados. */
+function entoreEntradasCalendario(){
+  const salida = [];
+  entoresVivos().forEach(e=>{
+    const nombre = textoManejoSeguro(e.nombre, 80) || 'Entore';
+    const add = (suf, fecha, titulo, clase) => salida.push({clave:'entore:'+e.id+'|'+suf, id:e.id+'|'+suf, clase, fecha, tema:'Entore',
+      titulo, subtitulo:nombre, cumplida:false, registro:e});
+    const r = resumenEntore(e.id, ENTORE_BASTON);
+    const ingresos = (estado.entoreIngresos||[]).filter(i=>i && !i.eliminado && i.entoreId===e.id);
+    const tactos = (estado.entoreTactos||[]).filter(t=>t && !t.eliminado && t.entoreId===e.id);
+    add('inicio', calendarioFechaISO(e.fechaInicio), '🐂 Inicio de entore', 'evento');
+    ingresos.forEach(i=>{
+      const n = contarVacasEntore([i]).total;
+      const titulo = i.via === 'IATF'
+        ? '🐂 IATF · ' + ((i.toro && textoManejoSeguro(i.toro.nombre, 80)) || 'Sin nombre') + ' · ' + n + (n === 1 ? ' vaca' : ' vacas')
+        : '🐂 Monta natural · ' + n + (n === 1 ? ' vaca' : ' vacas');
+      add('ing:'+i.id, calendarioFechaISO(i.fecha), titulo, 'evento');
+    });
+    tactos.forEach(t=>{
+      const titulo = (t.clase === 'final' ? '🐂 Tacto final' : '🐂 Diagnóstico IATF') + ' · ' + t.prenadas + (t.prenadas === 1 ? ' preñada · ' : ' preñadas · ') + t.vacias + (t.vacias === 1 ? ' vacía' : ' vacías');
+      add('tac:'+t.id, calendarioFechaISO(t.fecha), titulo, 'evento');
+    });
+    if(r && !r.sinBaston) r.sesiones.filter(s=>s.clase !== 'ignorar').forEach(s=>{
+      const tipo = s.clase === 'final' ? 'Tacto final (bastón)' : 'Diagnóstico IATF (bastón)';
+      add('ses:'+s.clave, calendarioFechaISO(s.f), '🐂 ' + tipo + ' · ' + s.n + (s.n === 1 ? ' vaca' : ' vacas'), 'evento');
+    });
+    // Diagnóstico previsto: 30 días después de cada IATF, salvo que ya haya un diagnóstico igual o posterior.
+    const fechasDiag = tactos.filter(t=>t.clase === 'diagnostico_iatf').map(t=>entoreISO(t.fecha))
+      .concat(r && !r.sinBaston ? r.sesiones.filter(s=>s.clase === 'diagnostico_iatf').map(s=>entoreISO(s.f)) : []);
+    const fechasIATF = [...new Set(ingresos.filter(i=>i.via === 'IATF').map(i=>entoreISO(i.fecha)).filter(Boolean))];
+    fechasIATF.forEach(iso=>{
+      if(fechasDiag.some(f=>f && f >= iso)) return;
+      const previsto = entoreSumarDias(iso, 30);
+      if(previsto) add('dxp:'+iso, calendarioFechaISO(previsto), '🐂 Diagnóstico IATF previsto', 'entore_previsto');
+    });
+    // Tacto final previsto: fin del entore + 30 días, salvo que ya haya un tacto final (a mano o bastón).
+    const fin = r ? r.fin : null;
+    const hayFinal = tactos.some(t=>t.clase === 'final') || (!!r && !r.sinBaston && r.sesiones.some(s=>s.clase === 'final'));
+    if(fin && !hayFinal){
+      const previsto = entoreSumarDias(fin, 30);
+      if(previsto) add('tfp', calendarioFechaISO(previsto), '🐂 Tacto final previsto', 'entore_previsto');
+    }
+  });
+  return salida;
+}
+// 30/11/2026: mismo camino que "✎ Editar vacas preñadas" (vacasPrenadasTemporada sigue guardándose solo en este equipo).
+function entoreUsarPrenadas(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  const r = e ? resumenEntore(e.id, ENTORE_BASTON) : null;
+  if(!r || !(r.final.prenadas > 0)) return;
+  const viejo = estado.vacasPrenadasTemporada || 0, nuevo = r.final.prenadas;
+  if(!confirm('Vacas preñadas de la temporada: ' + viejo + ' → ' + nuevo + '. Es la base del % de nacimientos. ¿Cambiar?')) return;
+  estado.vacasPrenadasTemporada = nuevo;
+  guardarEstado();
+  toast('Vacas preñadas de la temporada: ' + nuevo);
+  if(typeof actualizarPanelTemporada === 'function') actualizarPanelTemporada();
+  renderEntore();
+}
+function renderEntore(){
+  const resumen = entoreEl('en-resumen'); if(!resumen) return;
+  const e = entoreVivoPorId(entoreSeleccionado);
+  const r = e ? resumenEntore(e.id, ENTORE_BASTON) : null;
+  const tarea = r ? tareaFinDeEntore(e) : null;
+  const ver = (id, on) => { const b = entoreEl(id); if(b) b.style.display = on ? '' : 'none'; };
+  ver('en-btn-sumar', !!r); ver('en-btn-tacto', !!r);
+  ver('en-btn-fin', !!r && !tarea);
+  ver('en-btn-cerrar', !!r && !!tarea && !r.cerrado);
+  ver('en-btn-borrar', !!r && accionesEntorePC);
+  if(!r){
+    resumen.innerHTML = '<p class="modal-info">Todavía no hay entores. Tocá ＋ Nuevo entore.</p>';
+    const h = entoreEl('en-historial-lista'); if(h) h.innerHTML = '';
+    return;
+  }
+  const d = r.diagnostico, f = r.final;
+  const titulo = `<h4>${esc(r.entore.nombre)} · Inicio ${esc(r.entore.fechaInicio)} · ${r.fin ? 'Fin ' + esc(r.fin) + ' (tarea Fin de entore)' : 'Fin: sin elegir'}${r.cerrado ? ' · Cerrado' : ''}</h4>`;
+  const toros = r.toros.length
+    ? '<ul>' + r.toros.map(t=>`<li>${esc(t.nombre)}${(t.edad || t.raza) ? ' (' + esc([t.edad, t.raza].filter(Boolean).join(' · ')) + ')' : ''} · inseminadas ${t.inseminadas} · precio dosis ${esc(entoreUSD(t.precioDosisUSD))} · costo ${esc(entoreUSD(t.costoUSD))} · preñadas del bastón ${t.conCaravana ? t.prenadas : 'sin dato por toro'}</li>`).join('') + '</ul>'
+    : '<p class="modal-info">Sin toros cargados.</p>';
+  const bloqueIATF = `<div class="entore-bloque"><h5>Diagnóstico IATF</h5>
+    <p>Inseminadas ${d.base} · Preñadas ${d.prenadas} · Vacías ${d.vacias} · Sin tactar ${d.sinTactar} · % preñez IATF ${(d.prenadas + d.vacias) ? entorePct(d.pct) : '— (falta el diagnóstico)'}</p>
+    ${toros}
+    <p>Costo de semen: ${esc(entoreUSD(r.costoSemenUSD))}</p></div>`;
+  const bloqueProcreo = `<div class="entore-bloque"><h5>Procreo (tacto final)</h5>
+    <p>Entoradas ${r.entoradas.total} (IATF ${r.inseminadas.total} · Monta natural ${r.natural.total} · repasadas ${r.repasadas})</p>
+    <p>Preñadas ${f.prenadas} · Vacías ${f.vacias} · Sin tactar ${f.sinTactar} · % procreo ${(f.prenadas + f.vacias) ? entorePct(f.pct) : '— (falta el tacto final)'}</p>
+    <p class="modal-info">El diagnóstico IATF no entra en el procreo.</p>
+    <button type="button" class="btn btn-secundario" id="en-btn-usar-prenadas"${f.prenadas > 0 ? '' : ' disabled'}>Usar como vacas preñadas de la próxima temporada</button>${f.prenadas > 0 ? '' : '<p class="modal-info">Se habilita con el tacto final.</p>'}</div>`;
+  const cats = Object.entries(r.porCategoria).sort((a,b)=>b[1]-a[1]);
+  const tablaCat = cats.length
+    ? '<table class="entore-cat">' + cats.map(([c,n])=>`<tr><td>${esc(c)}</td><td>${n}</td></tr>`).join('') + '</table>'
+    : '<p class="modal-info">Sin vacas cargadas.</p>';
+  let sesionesHTML;
+  if(r.sinBaston) sesionesHTML = `<p class="modal-info">${esc(entoreBastonMsg)}</p>`;
+  else if(!r.sesiones.length) sesionesHTML = '<p class="modal-info">El bastón todavía no tiene tactos de estas vacas.</p>';
+  else sesionesHTML = r.sesiones.map(s=>`<div class="entore-sesion">${esc(s.f)} · ${s.s ? esc(s.s) : 'sin sesión'} · ${s.n} ${s.n === 1 ? 'vaca' : 'vacas'} · <select data-en-sesion="${esc(s.clave)}">${[['diagnostico_iatf','Diagnóstico IATF'],['final','Tacto final'],['ignorar','Ignorar']].map(([v,t])=>`<option value="${v}"${s.clase===v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('');
+  const bloqueSesiones = `<div class="entore-bloque"><h5>Sesiones del bastón</h5>${sesionesHTML}</div>`;
+  const avisos = r.avisos.map(a=>`<p class="entore-aviso" style="color:var(--rojo-hacienda);">${esc(a)}</p>`).join('');
+  resumen.innerHTML = titulo + bloqueIATF + bloqueProcreo +
+    `<div class="entore-bloque"><h5>Por categoría</h5>${tablaCat}</div>` + bloqueSesiones + avisos;
+  resumen.querySelectorAll('select[data-en-sesion]').forEach(sel=>sel.addEventListener('change', ()=>entoreCambiarSesion(sel.dataset.enSesion, sel.value)));
+  const btnPren = entoreEl('en-btn-usar-prenadas'); if(btnPren) btnPren.addEventListener('click', entoreUsarPrenadas);
+  const acc = (tipo, id) => accionesEntorePC ? `<button data-en-${tipo}-editar="${esc(id)}" title="Editar" aria-label="Editar">✏️</button><button data-en-${tipo}-borrar="${esc(id)}" title="Borrar" aria-label="Borrar">🗑</button>` : '';
+  const hist = [
+    ...r.ingresos.map(i=>({f: entoreISO(i.fecha), html: `<article class="hist-item"><strong>Ingreso · ${esc(i.via)}</strong> · ${esc(i.fecha)} · ${i.caravanas.length || i.cantidad} vacas${i.categoria ? ' · ' + esc(i.categoria) : ''}${i.potrero ? ' · ' + esc(i.potrero) : ''}${i.toro ? ' · toro ' + esc(i.toro.nombre || 'Sin nombre') : ''}${i.caravanas.length ? `<details><summary>${i.caravanas.length} caravanas</summary>${esc(i.caravanas.join(', '))}</details>` : ''}${i.obs ? `<div>${esc(i.obs)}</div>` : ''}${acc('ing', i.id)}</article>`})),
+    ...r.tactosMano.map(t=>({f: entoreISO(t.fecha), html: `<article class="hist-item"><strong>Tacto a mano · ${esc(ENTORE_LABEL_CLASE[t.clase] || t.clase)}</strong> · ${esc(t.fecha)} · ${t.prenadas} preñadas · ${t.vacias} vacías${t.categoria ? ' · ' + esc(t.categoria) : ''}${t.obs ? `<div>${esc(t.obs)}</div>` : ''}${acc('tac', t.id)}</article>`}))
+  ].sort((a,b)=>b.f.localeCompare(a.f));
+  const hl = entoreEl('en-historial-lista');
+  if(hl) hl.innerHTML = hist.length ? hist.map(h=>h.html).join('') : '<p>Sin ingresos ni tactos a mano.</p>';
+  if(hl){
+    hl.querySelectorAll('[data-en-ing-editar]').forEach(b=>b.addEventListener('click',()=>entoreEditarIngreso(b.dataset.enIngEditar)));
+    hl.querySelectorAll('[data-en-ing-borrar]').forEach(b=>b.addEventListener('click',()=>entoreBorrarIngreso(b.dataset.enIngBorrar)));
+    hl.querySelectorAll('[data-en-tac-editar]').forEach(b=>b.addEventListener('click',()=>entoreEditarTacto(b.dataset.enTacEditar)));
+    hl.querySelectorAll('[data-en-tac-borrar]').forEach(b=>b.addEventListener('click',()=>entoreBorrarTacto(b.dataset.enTacBorrar)));
+  }
+}
+/* Nuevo entore y elegir fin */
+function entoreAbrirFormNuevo(){
+  entoreEl('en-nombre').value = 'Entore ' + new Date().getFullYear();
+  entoreEl('en-inicio').value = fechaISOHoy();
+  entoreEl('en-obs').value = '';
+  entoreEl('en-fin-nueva').value = '';
+  entoreLlenarSelectFin(entoreEl('en-tarea-fin'));
+  entoreActualizarWrapNueva();
+  entoreMostrarForm('en-form-nuevo');
+}
+function entoreGuardarNuevo(){
+  const nombre = textoManejoSeguro(entoreEl('en-nombre').value, 80);
+  const iso = entoreEl('en-inicio').value;
+  if(!nombre || !iso){ toast('Poné el nombre y la fecha de inicio del entore.'); return; }
+  const tareaFinId = entoreResolverTareaFin(entoreEl('en-tarea-fin').value, entoreEl('en-fin-nueva').value, nombre);
+  if(tareaFinId === undefined) return;
+  const id = crypto.randomUUID();
+  const fechaInicio = fechaISOaDisplay(iso);
+  emitirEntore('entore', {id, nombre, fechaInicio, tareaFinId, sesionesBaston: {}, obs: textoManejoSeguro(entoreEl('en-obs').value,500),
+    usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()}, fechaInicio);
+  entoreSeleccionado = id;
+  entoreOcultarFormularios();
+  entoreLlenarLista(id);
+  renderEntore();
+  toast('Entore guardado');
+}
+function entoreAbrirFormFin(){
+  entoreLlenarSelectFin(entoreEl('en-fin-tarea'));
+  entoreEl('en-fin-fecha2').value = '';
+  entoreActualizarWrapFin();
+  entoreMostrarForm('en-form-fin');
+}
+function entoreGuardarFin(){
+  const e = entoreVivoPorId(entoreSeleccionado); if(!e) return;
+  const tareaFinId = entoreResolverTareaFin(entoreEl('en-fin-tarea').value, entoreEl('en-fin-fecha2').value, e.nombre);
+  if(tareaFinId === undefined) return;
+  emitirEntore('entore_editado', entoreSnapshot(e, {tareaFinId}), fechaISOaDisplay(fechaISOHoy()));
+  entoreOcultarFormularios();
+  renderEntore();
+}
+function entoreCerrar(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  const t = e ? tareaFinDeEntore(e) : null;
+  if(!t) return;
+  if(!confirm('¿Cerrar el entore? Se marca cumplida la tarea Fin de entore.')) return;
+  marcarTareaHecha(t.id);
+  renderEntore();
+}
+function entoreBorrar(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  if(!e || !accionesEntorePC) return;
+  if(!confirm('¿Borrar el entore ' + e.nombre + '? Sus ingresos y tactos dejan de verse.')) return;
+  emitirEntore('entore_eliminado', {id: e.id, ts: new Date().toISOString()}, fechaISOaDisplay(fechaISOHoy()));
+  entoreSeleccionado = null;
+  entoreOcultarFormularios();
+  entoreLlenarLista(null);
+  renderEntore();
+}
+/* Vacas que entran al entore */
+function entoreLlenarCategorias(id, valor){
+  const s = entoreEl(id); if(!s) return;
+  s.innerHTML = ''; s.add(new Option('— Sin categoría —', ''));
+  CATEGORIAS.forEach(c=>s.add(new Option(c, c)));
+  s.value = valor && CATEGORIAS.includes(valor) ? valor : '';
+}
+function entoreLlenarPotreros(id, valor){
+  const s = entoreEl(id); if(!s) return;
+  s.innerHTML = ''; s.add(new Option('— Sin potrero —', ''));
+  POTREROS_GEO.forEach(p=>s.add(new Option(p.nombre, p.nombre)));
+  s.value = valor && POTREROS_GEO.some(p=>p.nombre===valor) ? valor : '';
+}
+function entoreActualizarToro(){
+  const w = entoreEl('en-toro-wrap'); if(w) w.style.display = entoreEl('en-ing-via').value === 'IATF' ? '' : 'none';
+}
+function entoreLlenarToros(){
+  const dl = entoreEl('en-toros-lista'); if(!dl) return;
+  const nombres = [...new Set((estado.entoreIngresos||[]).filter(i=>i && !i.eliminado && i.via === 'IATF' && i.toro && i.toro.nombre).map(i=>i.toro.nombre))].sort((a,b)=>a.localeCompare(b,'es'));
+  dl.innerHTML = nombres.map(n=>`<option value="${esc(n)}"></option>`).join('');
+}
+// Toro ya usado: si el nombre coincide con uno anterior, llena edad, raza y precio (solo lo que esté vacío).
+function entoreToroConocido(){
+  const nombre = entoreEl('en-toro-nombre').value.trim().toLowerCase(); if(!nombre) return;
+  const previos = (estado.entoreIngresos||[]).filter(i=>i && !i.eliminado && i.via === 'IATF' && i.toro && String(i.toro.nombre||'').trim().toLowerCase() === nombre)
+    .sort((a,b)=> entoreISO(a.fecha).localeCompare(entoreISO(b.fecha)) || String(a._ts||'').localeCompare(String(b._ts||'')));
+  if(!previos.length) return;
+  const t = previos[previos.length-1].toro;
+  if(!entoreEl('en-toro-edad').value.trim() && t.edad) entoreEl('en-toro-edad').value = t.edad;
+  if(!entoreEl('en-toro-raza').value.trim() && t.raza) entoreEl('en-toro-raza').value = t.raza;
+  if(!entoreEl('en-toro-precio').value.trim() && t.precioDosisUSD != null) entoreEl('en-toro-precio').value = String(t.precioDosisUSD).replace('.',',');
+}
+function entoreAbrirFormIngreso(i){
+  entoreLlenarToros();
+  entoreEl('en-ing-fecha').value = i ? entoreISO(i.fecha) : fechaISOHoy();
+  entoreEl('en-ing-via').value = i ? i.via : 'IATF';
+  entoreLlenarCategorias('en-ing-categoria', i ? i.categoria : (CATEGORIAS.includes('Vacas') ? 'Vacas' : ''));
+  entoreLlenarPotreros('en-ing-potrero', i ? i.potrero : '');
+  entoreEl('en-ing-cantidad').value = i ? (i.cantidad || '') : '';
+  entoreEl('en-ing-caravanas').value = i ? i.caravanas.join('\n') : '';
+  entoreEl('en-toro-nombre').value = i && i.toro ? (i.toro.nombre || '') : '';
+  entoreEl('en-toro-edad').value = i && i.toro ? (i.toro.edad || '') : '';
+  entoreEl('en-toro-raza').value = i && i.toro ? (i.toro.raza || '') : '';
+  entoreEl('en-toro-precio').value = i && i.toro && i.toro.precioDosisUSD != null ? String(i.toro.precioDosisUSD).replace('.',',') : '';
+  entoreEl('en-ing-obs').value = i ? (i.obs || '') : '';
+  entoreEl('en-ing-guardar').textContent = i ? 'Guardar corrección' : 'Sumar al entore';
+  entoreActualizarToro();
+  entoreMostrarForm('en-form-ingreso');
+}
+function entoreEditarIngreso(id){
+  const i = (estado.entoreIngresos||[]).find(x=>x.id===id && !x.eliminado); if(!i) return;
+  entoreEditandoIngresoId = id;
+  entoreAbrirFormIngreso(i);
+}
+function entoreGuardarIngreso(){
+  const e = entoreVivoPorId(entoreSeleccionado); if(!e) return;
+  const iso = entoreEl('en-ing-fecha').value;
+  if(!iso){ toast('Poné la fecha.'); return; }
+  const fecha = fechaISOaDisplay(iso);
+  const via = entoreEl('en-ing-via').value === 'IATF' ? 'IATF' : 'Monta natural';
+  const caravanas = normalizarCaravanasEntrada(entoreEl('en-ing-caravanas').value);
+  const raw = entoreEl('en-ing-cantidad').value.trim();
+  if(raw && (!Number.isInteger(Number(raw)) || Number(raw) < 1)){ toast('La cantidad tiene que ser un número entero mayor que cero.'); return; }
+  if(!raw && !caravanas.length){ toast('Poné la cantidad o al menos una caravana.'); return; }
+  const cantidad = raw ? Number(raw) : caravanas.length;
+  let toro = null;
+  if(via === 'IATF'){
+    const nombre = textoManejoSeguro(entoreEl('en-toro-nombre').value, 80);
+    if(!nombre){ toast('Poné el nombre del toro.'); return; }
+    const precioRaw = entoreEl('en-toro-precio').value.trim().replace(',', '.');
+    const precio = precioRaw === '' ? null : Number(precioRaw);
+    if(precio !== null && (!Number.isFinite(precio) || precio < 0)){ toast('El precio de la dosis tiene que ser un número (ej. 12,5).'); return; }
+    toro = {nombre, edad: textoManejoSeguro(entoreEl('en-toro-edad').value, 30), raza: textoManejoSeguro(entoreEl('en-toro-raza').value, 60), precioDosisUSD: precio};
+  }
+  const fin = fechaFinEntore(e);
+  if(fin && entoreISO(fecha) > entoreISO(fin) && !confirm('La fecha es después del fin del entore. ¿Guardar igual?')) return;
+  const editando = entoreEditandoIngresoId;
+  const detalle = {id: editando || crypto.randomUUID(), entoreId: e.id, fecha, via,
+    categoria: entoreEl('en-ing-categoria').value || null, potrero: entoreEl('en-ing-potrero').value || null,
+    cantidad, caravanas, toro, obs: textoManejoSeguro(entoreEl('en-ing-obs').value, 500),
+    usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()};
+  emitirEntore(editando ? 'entore_ingreso_editado' : 'entore_ingreso', detalle, fecha);
+  entoreEditandoIngresoId = null;
+  entoreOcultarFormularios();
+  renderEntore();
+  toast(editando ? 'Ingreso corregido' : 'Vacas sumadas al entore');
+}
+function entoreBorrarIngreso(id){
+  const i = (estado.entoreIngresos||[]).find(x=>x.id===id && !x.eliminado); if(!i) return;
+  if(!confirm('¿Borrar el ingreso de ' + (i.caravanas.length || i.cantidad) + ' vacas del ' + i.fecha + '?')) return;
+  emitirEntore('entore_ingreso_eliminado', {id, entoreId: i.entoreId, ts: new Date().toISOString()}, fechaISOaDisplay(fechaISOHoy()));
+  renderEntore();
+}
+/* Tactos a mano */
+function entoreActualizarInfoTacto(){
+  const p = entoreEl('en-tac-info'); if(!p) return;
+  const r = entoreResumenActual();
+  if(!r){ p.textContent = ''; return; }
+  if(r.sinBaston){ p.textContent = 'Sin señal: no se puede ver qué leyó el bastón.'; return; }
+  const b = entoreEl('en-tac-clase').value === 'final' ? r.final : r.diagnostico;
+  p.textContent = 'El bastón ya leyó ' + (b.prenadasBaston + b.vaciasBaston) + ' vacas en esta clase. Cargá acá solo las que el bastón no leyó.';
+}
+function entoreAbrirFormTacto(t){
+  entoreEl('en-tac-fecha').value = t ? entoreISO(t.fecha) : fechaISOHoy();
+  entoreEl('en-tac-clase').value = t ? t.clase : 'diagnostico_iatf';
+  entoreLlenarCategorias('en-tac-categoria', t ? t.categoria : '');
+  entoreEl('en-tac-prenadas').value = t ? t.prenadas : 0;
+  entoreEl('en-tac-vacias').value = t ? t.vacias : 0;
+  entoreEl('en-tac-obs').value = t ? (t.obs || '') : '';
+  entoreEl('en-tac-guardar').textContent = t ? 'Guardar corrección' : 'Guardar tacto';
+  entoreMostrarForm('en-form-tacto');
+  entoreActualizarInfoTacto();
+}
+function entoreEditarTacto(id){
+  const t = (estado.entoreTactos||[]).find(x=>x.id===id && !x.eliminado); if(!t) return;
+  entoreEditandoTactoId = id;
+  entoreAbrirFormTacto(t);
+}
+function entoreGuardarTacto(){
+  const e = entoreVivoPorId(entoreSeleccionado); if(!e) return;
+  const iso = entoreEl('en-tac-fecha').value;
+  const clase = entoreEl('en-tac-clase').value;
+  if(!iso || !ENTORE_CLASES_TACTO.includes(clase)){ toast('Poné la fecha y el tipo de tacto.'); return; }
+  const rawP = entoreEl('en-tac-prenadas').value.trim(), rawV = entoreEl('en-tac-vacias').value.trim();
+  const P = rawP === '' ? 0 : Number(rawP), V = rawV === '' ? 0 : Number(rawV);
+  if(!Number.isInteger(P) || P < 0 || !Number.isInteger(V) || V < 0 || P + V === 0){
+    toast('Poné cuántas preñadas y cuántas vacías (números enteros, al menos uno mayor que cero).'); return;
+  }
+  const fecha = fechaISOaDisplay(iso);
+  const fin = fechaFinEntore(e);
+  if(clase === 'final' && fin && entoreISO(fecha) < entoreISO(fin) && !confirm('El tacto final suele ser después del fin del entore. ¿Guardar igual?')) return;
+  const editando = entoreEditandoTactoId;
+  const detalle = {id: editando || crypto.randomUUID(), entoreId: e.id, fecha, clase,
+    categoria: entoreEl('en-tac-categoria').value || null, prenadas: P, vacias: V,
+    obs: textoManejoSeguro(entoreEl('en-tac-obs').value, 500), usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()};
+  emitirEntore(editando ? 'entore_tacto_editado' : 'entore_tacto', detalle, fecha);
+  entoreEditandoTactoId = null;
+  entoreOcultarFormularios();
+  renderEntore();
+  toast(editando ? 'Tacto corregido' : 'Tacto guardado');
+}
+function entoreBorrarTacto(id){
+  const t = (estado.entoreTactos||[]).find(x=>x.id===id && !x.eliminado); if(!t) return;
+  if(!confirm('¿Borrar el tacto a mano del ' + t.fecha + '?')) return;
+  emitirEntore('entore_tacto_eliminado', {id, entoreId: t.entoreId, ts: new Date().toISOString()}, fechaISOaDisplay(fechaISOHoy()));
+  renderEntore();
+}
+if(entoreEl('btn-entore')){
+  entoreEl('btn-entore').style.display = CONFIG.entore ? '' : 'none';
+  if(CONFIG.entore){
+    entoreEl('btn-entore').addEventListener('click', ()=>abrirEntore());
+    entoreEl('en-cerrar-x').addEventListener('click', ()=>entoreEl('modal-entore').style.display = 'none');
+    entoreEl('en-lista').addEventListener('change', ()=>{ entoreSeleccionado = entoreEl('en-lista').value || null; entoreOcultarFormularios(); renderEntore(); });
+    entoreEl('en-nuevo').addEventListener('click', entoreAbrirFormNuevo);
+    entoreEl('en-tarea-fin').addEventListener('change', entoreActualizarWrapNueva);
+    entoreEl('en-guardar-entore').addEventListener('click', entoreGuardarNuevo);
+    entoreEl('en-cancelar-entore').addEventListener('click', entoreOcultarFormularios);
+    entoreEl('en-btn-sumar').addEventListener('click', ()=>{ entoreEditandoIngresoId = null; entoreAbrirFormIngreso(null); });
+    entoreEl('en-btn-tacto').addEventListener('click', ()=>{ entoreEditandoTactoId = null; entoreAbrirFormTacto(null); });
+    entoreEl('en-btn-fin').addEventListener('click', entoreAbrirFormFin);
+    entoreEl('en-btn-cerrar').addEventListener('click', entoreCerrar);
+    entoreEl('en-btn-borrar').addEventListener('click', entoreBorrar);
+    entoreEl('en-fin-tarea').addEventListener('change', entoreActualizarWrapFin);
+    entoreEl('en-fin-guardar').addEventListener('click', entoreGuardarFin);
+    entoreEl('en-fin-cancelar').addEventListener('click', entoreOcultarFormularios);
+    entoreEl('en-ing-via').addEventListener('change', entoreActualizarToro);
+    entoreEl('en-ing-guardar').addEventListener('click', entoreGuardarIngreso);
+    entoreEl('en-ing-cancelar').addEventListener('click', ()=>{ entoreEditandoIngresoId = null; entoreOcultarFormularios(); });
+    entoreEl('en-ing-caravanas').addEventListener('input', ()=>{ const n = normalizarCaravanasEntrada(entoreEl('en-ing-caravanas').value).length; if(n) entoreEl('en-ing-cantidad').value = n; });
+    entoreEl('en-ing-csv').addEventListener('change', e=>{
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const rd = new FileReader();
+      rd.onload = ()=>{
+        const x = leerCaravanasDeCsv(decodificarCsvDatamars(rd.result));
+        if(x.error){ toast(x.error); return; }
+        entoreEl('en-ing-caravanas').value = x.caravanas.join('\n');
+        entoreEl('en-ing-caravanas').dispatchEvent(new Event('input', {bubbles:true}));
+        entoreEl('en-ing-cantidad').value = x.caravanas.length;
+      };
+      rd.readAsArrayBuffer(f);
+    });
+    entoreEl('en-toro-nombre').addEventListener('change', entoreToroConocido);
+    entoreEl('en-toro-nombre').addEventListener('input', entoreToroConocido);
+    entoreEl('en-tac-clase').addEventListener('change', entoreActualizarInfoTacto);
+    entoreEl('en-tac-guardar').addEventListener('click', entoreGuardarTacto);
+    entoreEl('en-tac-cancelar').addEventListener('click', ()=>{ entoreEditandoTactoId = null; entoreOcultarFormularios(); });
+  }
+}
 let editandoTareaId=null;
 let accionesTareaPC=false;
 accionesTareaPC=true;
@@ -15587,6 +16371,7 @@ function calendarioDiasEntre(a,b){const x=calendarioOrdinal(a),y=calendarioOrdin
 function calendarioEntradas(){const entradas=[];for(const e of (estado.eventosManejo||[])){if(e.eliminado)continue;const fecha=calendarioFechaISO(e.fecha);entradas.push({clave:`evento:${e.id}`,id:String(e.id),clase:'evento',fecha,tema:textoManejoSeguro(e.tipo,60)||'Evento de manejo',titulo:`📋 ${textoManejoSeguro(e.tipo,60)||'Evento de manejo'}`,subtitulo:[e.potrero,e.categoria,e.cantidad?`${e.cantidad} animales`:null,e.obs].filter(Boolean).map(x=>textoManejoSeguro(String(x),160)).join(' · '),cumplida:false,registro:e});}
   for(const t of (estado.tareas||[])){if(t.eliminada||!t.tema)continue;const hecha=!!t.hecha,fecha=calendarioFechaISO(hecha?(t.fechaHecha||t.fechaPrevista):t.fechaPrevista);entradas.push({clave:`tarea:${t.id}`,id:String(t.id),clase:'tarea',fecha,tema:textoTareaSeguro(t.temaGrupo,60)||'Otras',titulo:`✅ ${textoTareaSeguro(t.tema,160)||'Tarea'}`,subtitulo:[t.puntoNombre||t.potrero,t.obs].filter(Boolean).map(x=>textoTareaSeguro(String(x),160)).join(' · '),cumplida:hecha,registro:t});}
   for(const r of (estado.reportes||[])){const programado=(estado.reportesProgramados||{})[r.id],hecho=!!r.resuelto,fecha=hecho?calendarioFechaISO(r.fechaResuelto||r.fecha):calendarioFechaISO(programado?.fechaPrevista);entradas.push({clave:`reporte:${r.id}`,id:String(r.id),clase:'reporte',fecha,tema:'Infraestructura',titulo:`🔧 ${textoTareaSeguro(r.subtipo,80)||'Reporte de infraestructura'}`,subtitulo:textoTareaSeguro(r.obs,180)||'',cumplida:hecho,registro:r});}
+  if(CONFIG.entore && typeof entoreEntradasCalendario==='function') entradas.push(...entoreEntradasCalendario());
   return entradas;}
 function calendarioFiltrar(entradas){const tipo=document.getElementById('cal-filtro-tipo')?.value||calendarioTipoFiltro,tema=document.getElementById('cal-filtro-tema')?.value||calendarioTemaFiltro;calendarioTipoFiltro=tipo;calendarioTemaFiltro=tema;return entradas.filter(e=>(tipo==='todo'||(tipo==='eventos'?e.clase==='evento':e.clase!=='evento'))&&(!tema||e.tema===tema));}
 function calendarioTextoEstado(e){if(e.cumplida)return{texto:'cumplida',clase:'cal-marca-cumplida'};if(e.clase==='evento')return{texto:'evento',clase:'cal-marca-evento'};if(!e.fecha)return{texto:'sin fecha',clase:'cal-marca-pendiente'};const n=calendarioDiasEntre(e.fecha,fechaISOHoy());return n<0?{texto:'vencida',clase:'cal-marca-vencida'}:n===0?{texto:'hoy',clase:'cal-marca-pendiente'}:{texto:`en ${n} días`,clase:'cal-marca-pendiente'};}
@@ -15597,7 +16382,7 @@ function calendarioMostrarMes(anio,mes){while(mes<1){mes+=12;anio--;}while(mes>1
 function renderCalendario(){if(!CONFIG.manejo)return;const titulo=document.getElementById('cal-mes-titulo'),grilla=document.getElementById('cal-grilla');if(calendarioAnio==null){const hoy=fechaISOHoy().split('-').map(Number);calendarioAnio=hoy[0];calendarioMes=hoy[1];}titulo.textContent=`${CALENDARIO_MESES[calendarioMes-1]} de ${calendarioAnio}`;const todas=calendarioEntradas();calendarioActualizarTemas(todas);const filtradas=calendarioFiltrar(todas),porDia=new Map();filtradas.filter(e=>e.fecha).forEach(e=>{if(!porDia.has(e.fecha))porDia.set(e.fecha,[]);porDia.get(e.fecha).push(e);});let html=CALENDARIO_DIAS.map(d=>`<div class="cal-dia-semana">${d}</div>`).join('');const hoy=fechaISOHoy();html+=calendarioGrilla(calendarioAnio,calendarioMes).map(iso=>{const p=calendarioISOaPartes(iso),items=porDia.get(iso)||[],claseMes=p.mes===calendarioMes?'':' otro-mes',claseHoy=iso===hoy?' hoy':'',seleccionado=iso===calendarioDiaSeleccionado?' seleccionado':'';return `<button class="cal-dia${claseMes}${claseHoy}${seleccionado}" data-cal-dia="${iso}" aria-label="${p.dia} de ${CALENDARIO_MESES[p.mes-1]} de ${p.anio}"><span class="cal-dia-numero">${p.dia}</span>${items.length?`<span class="cal-cantidad">${items.length}</span>`:''}${items.slice(0,3).map(e=>{const estado=calendarioTextoEstado(e);return `<span class="cal-marca ${estado.clase}" data-cal-tipo="${e.clase}" title="${esc(e.titulo)} · ${esc(estado.texto)}">${esc(e.titulo)} · ${esc(estado.texto)}</span>`;}).join('')}${items.length>3?`<span class="cal-marca">+${items.length-3} más</span>`:''}</button>`;}).join('');grilla.innerHTML=html;grilla.querySelectorAll('[data-cal-dia]').forEach(b=>b.addEventListener('click',()=>{calendarioDiaSeleccionado=b.dataset.calDia;renderCalendario();}));calendarioRenderDia(filtradas);calendarioRenderSinFecha(filtradas);}
 function abrirCalendario(){if(!CONFIG.manejo)return;const modal=document.getElementById('modal-calendario');if(!modal)return;if(calendarioAnio==null){const [y,m]=fechaISOHoy().split('-').map(Number);calendarioAnio=y;calendarioMes=m;}modal.style.display='flex';renderCalendario();}
 function calendarioScrollAtributo(attr,id){Array.from(document.querySelectorAll(`[${attr}]`)).find(x=>x.getAttribute(attr)===id)?.scrollIntoView({block:'center'});}
-function calendarioAbrirItem(clave){const sep=String(clave||'').indexOf(':'),clase=clave.slice(0,sep),id=clave.slice(sep+1);document.getElementById('modal-calendario').style.display='none';if(clase==='evento'){abrirEventosManejo();if(accionesEventoManejoPC)editarEventoManejo(id);else calendarioScrollAtributo('data-calendario-evento',id);return;}abrirTareas();if(clase==='tarea'&&accionesTareaPC){editarTarea(id);return;}const tarea=(estado.tareas||[]).find(t=>t.id===id),reporte=(estado.reportes||[]).find(r=>r.id===id);tareaEl('tarea-filtro-estado').value=clase==='tarea'?(tarea?.hecha?'hechas':'pendientes'):(reporte?.resuelto?'hechas':'pendientes');renderTareas();const attr=clase==='reporte'?'data-calendario-reporte':'data-calendario-tarea';calendarioScrollAtributo(attr,id);}
+function calendarioAbrirItem(clave){const sep=String(clave||'').indexOf(':'),clase=clave.slice(0,sep),id=clave.slice(sep+1);document.getElementById('modal-calendario').style.display='none';if(clase==='entore'){if(typeof abrirEntore==='function')abrirEntore(id.split('|')[0]);return;}if(clase==='evento'){abrirEventosManejo();if(accionesEventoManejoPC)editarEventoManejo(id);else calendarioScrollAtributo('data-calendario-evento',id);return;}abrirTareas();if(clase==='tarea'&&accionesTareaPC){editarTarea(id);return;}const tarea=(estado.tareas||[]).find(t=>t.id===id),reporte=(estado.reportes||[]).find(r=>r.id===id);tareaEl('tarea-filtro-estado').value=clase==='tarea'?(tarea?.hecha?'hechas':'pendientes'):(reporte?.resuelto?'hechas':'pendientes');renderTareas();const attr=clase==='reporte'?'data-calendario-reporte':'data-calendario-tarea';calendarioScrollAtributo(attr,id);}
 if(CONFIG.manejo){const cal=document.getElementById('modal-calendario');document.getElementById('btn-calendario').style.display='';document.getElementById('btn-calendario').addEventListener('click',abrirCalendario);document.getElementById('em-abrir-calendario').addEventListener('click',abrirCalendario);document.getElementById('tareas-abrir-calendario').addEventListener('click',abrirCalendario);document.getElementById('cal-mes-anterior').addEventListener('click',()=>calendarioMostrarMes(calendarioAnio,calendarioMes-1));document.getElementById('cal-mes-siguiente').addEventListener('click',()=>calendarioMostrarMes(calendarioAnio,calendarioMes+1));document.getElementById('cal-hoy').addEventListener('click',()=>{const [y,m,d]=fechaISOHoy().split('-');calendarioMostrarMes(+y,+m);calendarioDiaSeleccionado=`${y}-${m}-${d}`;renderCalendario();});['cal-filtro-tipo','cal-filtro-tema'].forEach(id=>document.getElementById(id).addEventListener('change',renderCalendario));const cerrar=()=>{cal.style.display='none';};document.getElementById('cal-cerrar-x').addEventListener('click',cerrar);document.getElementById('cal-cerrar').addEventListener('click',cerrar);cal.addEventListener('click',e=>{if(e.target===cal)cerrar();});}else{const rail=document.querySelector('#pc-rail [data-pc-seccion="calendario"]');if(rail)rail.style.display='none';}
 document.getElementById('btn-lluvias').addEventListener('click', ()=>{
   document.getElementById('ll-fecha').value = fechaISOHoy();

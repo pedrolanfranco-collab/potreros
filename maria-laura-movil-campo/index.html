@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-DfnWEjdqQhgboq1yjlS3T0I1IDtMQz/Oi5X6qZsvIUM=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-4GpY37KFzNzgI4LPLuzrcFHlhXeOr8Y1yosrgKUoEkY=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -513,6 +513,12 @@
   .cal-dia-panel h4{margin:0 0 8px;}
   .cal-dia-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid #eee6cd;font-size:12px;}
   .cal-dia-fila button{flex:none;}
+  .entore-bloque{background:#fbf7ea;border:1px solid #eee6cd;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;}
+  .entore-bloque h5{margin:0 0 4px;font-size:13px;}
+  .entore-bloque p{margin:4px 0;}
+  .entore-bloque ul{margin:4px 0;padding-left:18px;}
+  .entore-cat td{padding:2px 8px 2px 0;}
+  .entore-sesion{padding:4px 0;border-bottom:1px solid #eee6cd;}
   .cal-sin-fecha{margin-top:10px;}
   .cal-sin-fecha-lista{font-size:12px;}
   @media(max-width:600px){
@@ -694,7 +700,7 @@
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">v2.12</div>
+        <div class="sub">v2.13</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -1169,7 +1175,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.13","versionMovil":"4.12","manejo":true,"simpleHabilitado":true,"versionMovilSimple":"2.12","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"caravanasHabilitado":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.14","versionMovil":"4.13","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"2.13","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"caravanasHabilitado":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -1682,7 +1688,7 @@ function estadoInicial(){
     };
   });
   return {
-    potreros, ugCoef: {...UG_DEFAULT}, puntos: [], reportes: [], reportesProgramados: {}, pendientesPotrero: {}, transacciones: [], lluvias: [], limpiezas: [], eventosClima: [], eventosManejo: [], tareas: [], abortos: [], senaladas: [], esquilas: [], proximosConfirmados: [], config: {...CONFIG_DEFAULT},
+    potreros, ugCoef: {...UG_DEFAULT}, puntos: [], reportes: [], reportesProgramados: {}, pendientesPotrero: {}, transacciones: [], lluvias: [], limpiezas: [], eventosClima: [], eventosManejo: [], entores: [], entoreIngresos: [], entoreTactos: [], tareas: [], abortos: [], senaladas: [], esquilas: [], proximosConfirmados: [], config: {...CONFIG_DEFAULT},
     colaSync: [], colaSanidad: [], colaStock: [], historialSanidad: [], ultimaSincronizacion: null,
     maestros: {comprador: [], comisionista: [], contraparte: []}, colaMaestros: [],
     vacasPrenadasTemporada: CONFIG.vacasPrenadasTemporada || 0,
@@ -1729,6 +1735,9 @@ function cargarEstado(){
       if(!parsed.lluvias) parsed.lluvias = [];
       if(!Array.isArray(parsed.limpiezas)) parsed.limpiezas = [];
       if(!Array.isArray(parsed.eventosManejo)) parsed.eventosManejo = [];
+      if(!Array.isArray(parsed.entores)) parsed.entores = [];
+      if(!Array.isArray(parsed.entoreIngresos)) parsed.entoreIngresos = [];
+      if(!Array.isArray(parsed.entoreTactos)) parsed.entoreTactos = [];
       if(!Array.isArray(parsed.tareas)) parsed.tareas = [];
       if(!parsed.reportesProgramados || typeof parsed.reportesProgramados!=='object') parsed.reportesProgramados = {};
       if(!parsed.config) parsed.config = {...CONFIG_DEFAULT};
@@ -1965,7 +1974,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'campo-2.12';
+const VERSION_APP = 'campo-2.13';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = !!CONFIG.padronOffline && !!CONFIG.caravanasHabilitado;
@@ -2374,6 +2383,7 @@ const TIPOS_EVENTO_CONOCIDOS = new Set([
   'envio_campo_ajeno', 'retorno_campo_ajeno', 'traslado_salida', 'traslado_entrada', 'movimiento_guia',
   'lluvia', 'lluvia_editada', 'lluvia_eliminada', 'evento_clima', 'evento_clima_editado', 'evento_clima_eliminado',
   'evento_manejo', 'evento_manejo_editado', 'evento_manejo_eliminado',
+  'entore', 'entore_editado', 'entore_eliminado', 'entore_ingreso', 'entore_ingreso_editado', 'entore_ingreso_eliminado', 'entore_tacto', 'entore_tacto_editado', 'entore_tacto_eliminado',
   'limpieza_punto', 'limpieza_punto_editada', 'limpieza_punto_eliminada',
   'tarea_creada', 'tarea_editada', 'tarea_hecha', 'tarea_eliminada', 'reporte_programado',
   'aborto', 'aborto_editado', 'aborto_eliminado', 'senalada', 'senalada_editada', 'senalada_eliminada', 'esquila', 'esquila_editada', 'esquila_eliminada',
@@ -2633,6 +2643,213 @@ function aplicarEventoManejoRemoto(row, d){
     Object.assign(previo, base, {_ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
   }else estado.eventosManejo.push({...base, _ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
 }
+/* 29/11/2026: entore de bovinos (pedido de Pedro). Tres familias de eventos, cada una con alta / _editado (snapshot por id)
+   / _eliminado (tombstone), mismo reloj lógico que aplicarEventoManejoRemoto: (detalle.ts, event_id). Ninguna toca el stock.
+   El fin del entore NO se guarda acá: es la fecha de la tarea "Fin de entore" enlazada (tareaFinId). Ver docs/eventos.md. */
+const ENTORE_VIAS = ['IATF','Monta natural'];
+const ENTORE_CLASES_TACTO = ['diagnostico_iatf','final'];
+const ENTORE_CLASES_SESION = ['diagnostico_iatf','final','ignorar'];
+function entoreNumero(v, min, max){ const n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n >= min && n <= max) ? n : null; }
+function entoreEntero(v){ const n = entoreNumero(v, 0, 100000); return n === null ? 0 : Math.round(n); }
+function normalizarEntore(d, row){
+  const id = textoManejoSeguro(d.id,80); if(!id) return null;
+  const sesiones = {}; let cuantas = 0;
+  if(d.sesionesBaston && typeof d.sesionesBaston === 'object' && !Array.isArray(d.sesionesBaston)){
+    for(const k of Object.keys(d.sesionesBaston)){
+      if(cuantas >= 200) break;
+      const clave = textoManejoSeguro(k,120), clase = d.sesionesBaston[k];
+      if(clave && ENTORE_CLASES_SESION.includes(clase)){ sesiones[clave] = clase; cuantas++; }
+    }
+  }
+  return {id, nombre: textoManejoSeguro(d.nombre,80)||'Entore', fechaInicio: fechaDisplayManejo(d.fechaInicio,row), tareaFinId: textoManejoSeguro(d.tareaFinId,120), sesionesBaston: sesiones, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function normalizarEntoreIngreso(d, row){
+  const entoreId = textoManejoSeguro(d.entoreId,80);
+  if(!entoreId) return null;
+  const via = ENTORE_VIAS.includes(d.via) ? d.via : 'Monta natural';
+  const categoria = textoManejoSeguro(d.categoria,80), potrero = textoManejoSeguro(d.potrero,80);
+  const caravanas = normalizarCaravanasManejo(d.caravanas);
+  let cantidad = entoreEntero(d.cantidad);
+  if(cantidad === 0 && caravanas.length) cantidad = caravanas.length;
+  let toro = null;
+  if(via === 'IATF' && d.toro && typeof d.toro === 'object'){
+    toro = {nombre: textoManejoSeguro(d.toro.nombre,80), edad: textoManejoSeguro(d.toro.edad,30), raza: textoManejoSeguro(d.toro.raza,60), precioDosisUSD: entoreNumero(d.toro.precioDosisUSD,0,100000)};
+  }
+  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), via,
+    categoria: CATEGORIAS.includes(categoria) ? categoria : null,
+    potrero: POTREROS_GEO.some(p=>p.nombre===potrero) ? potrero : null,
+    caravanas, cantidad, toro, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function normalizarEntoreTacto(d, row){
+  const entoreId = textoManejoSeguro(d.entoreId,80);
+  if(!entoreId || !ENTORE_CLASES_TACTO.includes(d.clase)) return null;
+  const categoria = textoManejoSeguro(d.categoria,80);
+  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), clase: d.clase,
+    categoria: CATEGORIAS.includes(categoria) ? categoria : null,
+    prenadas: entoreEntero(d.prenadas), vacias: entoreEntero(d.vacias),
+    obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function aplicarEntoreRemoto(row, d){
+  const tipo = String(row.tipo || '');
+  const clave = /^entore_ingreso/.test(tipo) ? 'entoreIngresos' : /^entore_tacto/.test(tipo) ? 'entoreTactos' : 'entores';
+  estado[clave] = Array.isArray(estado[clave]) ? estado[clave] : [];
+  const lista = estado[clave];
+  const id = textoManejoSeguro(d.id,80); if(!id) return;
+  const previo = lista.find(x=>x.id===id);
+  const marca = fechaOrdenManejo(row,d);
+  const ordenId = String(row.event_id||'');
+  let base;
+  if(/_eliminado$/.test(tipo)){
+    base = {id, eliminado:true};
+    if(previo && previo.entoreId) base.entoreId = previo.entoreId;
+  } else {
+    const normalizar = clave === 'entores' ? normalizarEntore : clave === 'entoreIngresos' ? normalizarEntoreIngreso : normalizarEntoreTacto;
+    base = normalizar(d,row);
+    if(!base) return;
+    base.eliminado = false; base.dispositivo = row.dispositivo || null;
+  }
+  // Mismo reloj que aplicarEventoManejoRemoto: (ts, event_id). Un alta vieja no revive un borrado nuevo.
+  if(previo){
+    const anterior = String(previo._ts||previo._creadoEn||'');
+    if(anterior > marca || (anterior === marca && String(previo._ordenId||'') >= ordenId)) return;
+    Object.assign(previo, base, {_ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
+  } else lista.push({...base, _ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
+}
+/* Cuentas del entore (funciones puras sobre estado; no tocan stock ni pantalla). */
+function entoreISO(f){
+  const s = String(f == null ? '' : f).trim();
+  let m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  return m ? m[1]+'-'+m[2]+'-'+m[3] : '';
+}
+function entoreSumarDias(fechaDMY, dias){
+  const iso = entoreISO(fechaDMY); if(!iso) return null;
+  const [a, me, di] = iso.split('-').map(Number);
+  const f = new Date(Date.UTC(a, me-1, di + dias));
+  const dos = n => String(n).padStart(2,'0');
+  return dos(f.getUTCDate())+'/'+dos(f.getUTCMonth()+1)+'/'+f.getUTCFullYear();
+}
+function tareaFinDeEntore(entore){
+  if(!entore || !entore.tareaFinId) return null;
+  return (estado.tareas||[]).find(t=>t.id===entore.tareaFinId && !t.eliminada) || null;
+}
+function fechaFinEntore(entore){
+  const t = tareaFinDeEntore(entore);
+  if(!t) return null;
+  return (t.hecha ? (t.fechaHecha || t.fechaPrevista) : t.fechaPrevista) || null;
+}
+function entoreCerrado(entore){ const t = tareaFinDeEntore(entore); return !!(t && t.hecha); }
+function contarVacasEntore(ingresos){
+  const caravanas = new Set(); let repetidas = 0, sinCaravana = 0;
+  (ingresos||[]).forEach(ing=>{
+    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    if(lista.length){
+      lista.forEach(c=>{ if(caravanas.has(c)) repetidas++; else caravanas.add(c); });
+    } else sinCaravana += Number(ing.cantidad) || 0;
+  });
+  return {total: caravanas.size + sinCaravana, caravanas, repetidas, sinCaravana};
+}
+function resumenEntore(entoreId, tactosBaston){
+  const entore = (estado.entores||[]).find(e=>e.id===entoreId && !e.eliminado);
+  if(!entore) return null;
+  const vivos = lista => (lista||[]).filter(x=>x && !x.eliminado && x.entoreId===entoreId);
+  const ingresos = vivos(estado.entoreIngresos).sort((a,b)=>entoreISO(a.fecha).localeCompare(entoreISO(b.fecha)));
+  const tactosMano = vivos(estado.entoreTactos);
+  const fin = fechaFinEntore(entore), cerrado = entoreCerrado(entore);
+  const finISO = entoreISO(fin), iniISO = entoreISO(entore.fechaInicio);
+  const entoradas = contarVacasEntore(ingresos);
+  const iatf = ingresos.filter(i=>i.via === 'IATF');
+  const montaNat = contarVacasEntore(ingresos.filter(i=>i.via === 'Monta natural'));
+  const inseminadas = contarVacasEntore(iatf);
+  const repasadas = [...inseminadas.caravanas].filter(c=>montaNat.caravanas.has(c)).length;
+  // Cada caravana cuenta una vez, con la categoría del primer ingreso donde aparece.
+  const porCategoria = {}, vistas = new Set();
+  ingresos.forEach(ing=>{
+    const cat = ing.categoria || 'Sin categoría';
+    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    if(lista.length){
+      lista.forEach(c=>{ if(!vistas.has(c)){ vistas.add(c); porCategoria[cat] = (porCategoria[cat]||0) + 1; } });
+    } else porCategoria[cat] = (porCategoria[cat]||0) + (Number(ing.cantidad)||0);
+  });
+  // Sesiones del bastón: tactos de vacas entoradas, desde el inicio del entore, agrupados por fecha + sesión.
+  const grupos = {};
+  if(Array.isArray(tactosBaston)){
+    tactosBaston.forEach(t=>{
+      if(!t || !entoradas.caravanas.has(t.id8)) return;
+      const fISO = entoreISO(t.f);
+      if(!fISO || fISO < iniISO) return;
+      const clave = t.f + '|' + (t.s||'');
+      if(!grupos[clave]) grupos[clave] = {clave, f: t.f, s: t.s||null, fISO, n: 0, tactos: []};
+      grupos[clave].n++;
+      grupos[clave].tactos.push(t);
+    });
+  }
+  const sesiones = Object.values(grupos).map(g=>{
+    const propia = Object.prototype.hasOwnProperty.call(entore.sesionesBaston||{}, g.clave) ? entore.sesionesBaston[g.clave] : null;
+    g.clase = propia || (finISO && g.fISO > finISO ? 'final' : 'diagnostico_iatf');
+    return g;
+  }).sort((a,b)=>a.fISO.localeCompare(b.fISO) || a.clave.localeCompare(b.clave));
+  const bastonClasificado = [];
+  sesiones.forEach(g=>g.tactos.forEach(t=>bastonClasificado.push({t, fISO: g.fISO, clase: g.clase})));
+  // Último tacto (por fecha) de cada caravana, solo de sesiones de la clase pedida.
+  function ultimoPorCaravana(clase, caravanas){
+    const mapa = new Map();
+    bastonClasificado.forEach(b=>{
+      if(b.clase !== clase || !caravanas.has(b.t.id8)) return;
+      const previo = mapa.get(b.t.id8);
+      if(!previo || b.fISO >= previo.fISO) mapa.set(b.t.id8, b);
+    });
+    return mapa;
+  }
+  function bloque(base, caravanas, clase){
+    let pB = 0, vB = 0;
+    ultimoPorCaravana(clase, caravanas).forEach(b=>{
+      const r = String(b.t.r||'');
+      if(r.startsWith('PRENEZ')) pB++; else if(r === 'VACIA') vB++;
+    });
+    let pM = 0, vM = 0;
+    tactosMano.forEach(t=>{ if(t.clase === clase){ pM += t.prenadas||0; vM += t.vacias||0; } });
+    const prenadas = pB + pM, vacias = vB + vM;
+    return {base, prenadasBaston: pB, vaciasBaston: vB, prenadasMano: pM, vaciasMano: vM, prenadas, vacias,
+      sinTactar: Math.max(0, base - prenadas - vacias), pct: base ? prenadas*100/base : null};
+  }
+  const diagnostico = bloque(inseminadas.total, inseminadas.caravanas, 'diagnostico_iatf');
+  const final = bloque(entoradas.total, entoradas.caravanas, 'final');
+  // Toros: agrupados por nombre (sin distinguir mayúsculas). El diagnóstico IATF no entra en el procreo.
+  const toros = {};
+  iatf.forEach(ing=>{
+    const t = ing.toro || {};
+    const nombreTrim = String(t.nombre||'').trim();
+    const clave = nombreTrim.toLowerCase() || 'sin nombre';
+    if(!toros[clave]) toros[clave] = {nombre: nombreTrim || 'Sin nombre', edad: null, raza: null, precioDosisUSD: null, ingresos: []};
+    const g = toros[clave];
+    if(!g.edad && t.edad) g.edad = t.edad;
+    if(!g.raza && t.raza) g.raza = t.raza;
+    if(t.precioDosisUSD != null) g.precioDosisUSD = t.precioDosisUSD;
+    g.ingresos.push(ing);
+  });
+  const listaToros = Object.values(toros).map(g=>{
+    const cv = contarVacasEntore(g.ingresos);
+    let prenadas = 0;
+    ultimoPorCaravana('diagnostico_iatf', cv.caravanas).forEach(b=>{ if(String(b.t.r||'').startsWith('PRENEZ')) prenadas++; });
+    return {nombre: g.nombre, edad: g.edad, raza: g.raza, precioDosisUSD: g.precioDosisUSD, inseminadas: cv.total,
+      costoUSD: g.precioDosisUSD == null ? null : cv.total * g.precioDosisUSD, prenadas, conCaravana: cv.sinCaravana === 0};
+  });
+  const costos = listaToros.map(x=>x.costoUSD).filter(x=>x != null);
+  const costoSemenUSD = costos.length ? costos.reduce((a,b)=>a+b,0) : null;
+  const avisos = [];
+  if(diagnostico.prenadas + diagnostico.vacias > diagnostico.base) avisos.push('Diagnóstico: hay más resultados que vacas inseminadas.');
+  if(final.prenadas + final.vacias > final.base) avisos.push('Final: hay más resultados que vacas entoradas.');
+  if(finISO && ingresos.some(i=>entoreISO(i.fecha) > finISO)) avisos.push('Hay ingresos con fecha posterior al fin del entore.');
+  if(finISO && tactosMano.some(t=>t.clase === 'final' && entoreISO(t.fecha) < finISO)) avisos.push('Hay tactos finales con fecha anterior al fin del entore.');
+  if(entoradas.repetidas > 0) avisos.push(entoradas.repetidas + ' caravanas repetidas: se cuentan una sola vez.');
+  return {entore, fin, cerrado, ingresos, tactosMano,
+    entoradas: {total: entoradas.total, repetidas: entoradas.repetidas},
+    inseminadas: {total: inseminadas.total}, natural: {total: montaNat.total}, repasadas, porCategoria,
+    sesiones: sesiones.map(({clave, f, s, clase, n})=>({clave, f, s, clase, n})),
+    diagnostico, final, toros: listaToros, costoSemenUSD, avisos, sinBaston: !Array.isArray(tactosBaston)};
+}
 /* 15/11/2026: limpieza de bebederos y tanques. Una limpieza es {id, puntoId, puntoNombre, puntoSubtipo,
    fecha 'dd/mm/aaaa', quien, obs, usuario, dispositivo}. `quien` es quién limpió (se escribe a mano);
    `usuario` es quién lo anotó en el equipo (en móvil enviarEvento() lo pisa con el usuario del equipo,
@@ -2664,6 +2881,10 @@ function aplicarEventoRemoto(row, potrerosSucios){
   if(typeof d !== 'object' || !detalleNumericoValido(d)) return; // evento con números que no son números: se descarta
   if(['evento_manejo','evento_manejo_editado','evento_manejo_eliminado'].includes(row.tipo)){
     aplicarEventoManejoRemoto(row,d);
+    return;
+  }
+  if(typeof row.tipo === 'string' && /^entore(_ingreso|_tacto)?(_editado|_eliminado)?$/.test(row.tipo)){
+    aplicarEntoreRemoto(row,d);
     return;
   }
   if(['tarea_creada','tarea_editada','tarea_hecha','tarea_eliminada','reporte_programado'].includes(row.tipo)){
