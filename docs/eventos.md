@@ -110,6 +110,15 @@ Registros del establecimiento (no tocan el stock):
 | `evento_manejo` | `{id, ts?, tipo, potrero?, categoria?, cantidad?, caravanas?, obs?, usuario}`; fecha en `fecha_cliente`; alta idempotente por id; no modifica stock |
 | `evento_manejo_editado` | snapshot `{id, ts?, fecha, tipo, potrero?, categoria?, cantidad?, caravanas?, obs?}`; reemplaza el registro por id; no modifica stock |
 | `evento_manejo_eliminado` | `{id, ts?}`; conserva tombstone por id para impedir que una alta tardía lo reviva |
+| `entore` | `{id, ts?, nombre, fechaInicio, tareaFinId?, sesionesBaston?, obs?, usuario}`; período de servicio; `fechaInicio` en dd/mm/aaaa; `tareaFinId` apunta a la tarea "Fin de entore" (su fecha es el fin del entore); `sesionesBaston` = clase por sesión del bastón (`diagnostico_iatf`, `final` o `ignorar`); alta idempotente por id; no modifica stock |
+| `entore_editado` | snapshot igual a `entore`; reemplaza los datos por id |
+| `entore_eliminado` | `{id, ts?}`; conserva tombstone por id para impedir que una alta tardía lo reviva |
+| `entore_ingreso` | `{id, ts?, entoreId, fecha, via, categoria?, potrero?, caravanas?, cantidad?, toro?, obs?, usuario}`; `via` = `IATF` o `Monta natural`; `toro` solo con IATF; con caravanas la cantidad se completa con ese total; una caravana cuenta una sola vez; no modifica stock |
+| `entore_ingreso_editado` | snapshot igual a `entore_ingreso`; reemplaza el ingreso por id |
+| `entore_ingreso_eliminado` | `{id, ts?}`; tombstone por id |
+| `entore_tacto` | `{id, ts?, entoreId, fecha, clase, categoria?, prenadas, vacias, obs?, usuario}`; `clase` = `diagnostico_iatf` o `final` (otra clase se descarta); tacto a mano; no modifica stock |
+| `entore_tacto_editado` | snapshot igual a `entore_tacto`; reemplaza el tacto por id |
+| `entore_tacto_eliminado` | `{id, ts?}`; tombstone por id |
 | `tarea_creada` | `{id, ts, temaGrupo, tema, tipo, fechaPrevista, potrero?, puntoId?, puntoNombre?, cadaDias?, obs?, usuario?}`; crea una tarea pendiente |
 | `tarea_editada` | snapshot igual a `tarea_creada`; reemplaza los datos por id; solo la PC puede editar o deshacer una tarea hecha (`fechaHecha:null`) |
 | `tarea_hecha` | `{id, ts, fechaHecha, siguiente?:{id, serieId, serieN, fechaPrevista}, usuario?}`; marca la tarea hecha; entre acciones concurrentes gana la primera por `(ts, event_id)` |
@@ -154,6 +163,11 @@ Correcciones:
 |---|---|
 | `correccion` | `{tipoOriginal, accion, fechaOriginal, …}`: ver la sección siguiente |
 <!-- tipos:end -->
+
+El entore (período de servicio de bovinos: IATF y monta natural) se registra con `entore`, `entore_ingreso` y `entore_tacto`.
+El fin del entore no se guarda en el evento: sale de la fecha de la tarea "Fin de entore" enlazada por `tareaFinId`.
+Una caravana cuenta una sola vez aunque aparezca en varios ingresos. El diagnóstico IATF no entra en el procreo (el final
+cuenta solo sus propios tactos). Ningún evento de entore toca el stock.
 
 `evento_manejo` es el mismo registro para lote y animal: sin `caravanas` se carga por lote (la cantidad es opcional);
 con `caravanas` lleva hasta 1000 valores únicos `id8` de ocho dígitos y la cantidad se completa con ese total,

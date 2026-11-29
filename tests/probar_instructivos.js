@@ -63,11 +63,11 @@ const PAGINAS = [
     variante: c => c + '-movil',
     encabezado: v => `· v${v}</div>`,
     excepciones: SOLO_PC,
-    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial', 'btn-voz': 'siempre', 'btn-insumos': 'insumos', 'btn-bano': 'bano', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo' },
+    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial', 'btn-voz': 'siempre', 'btn-insumos': 'insumos', 'btn-bano': 'bano', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo', 'btn-entore': 'entore' },
     esperado: {
-      'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, manejo: true, completarCsvBaston: true, caravanasHabilitado: true,  duenoLabel: 'Firma',  duenoObligatorio: false, guiasHabilitado: true,  dicoseHabilitado: true,  trasladoHabilitado: true,  pesadasHistorial: true,  usaExcelBridge: true,  mapLabels: false, padronOffline: true },
-      'maria-laura': { claveCampo: true, insumos: true,  bano: true, manejo: true, completarCsvBaston: false, caravanasHabilitado: true,  duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: true,  dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, usaExcelBridge: false, mapLabels: true, padronOffline: true },
-      'pone-chico':  { claveCampo: true, insumos: false, bano: false, manejo: false, completarCsvBaston: false, caravanasHabilitado: false, duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: false, dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, usaExcelBridge: false, mapLabels: true, padronOffline: false },
+      'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, manejo: true, entore: true, completarCsvBaston: true, caravanasHabilitado: true,  duenoLabel: 'Firma',  duenoObligatorio: false, guiasHabilitado: true,  dicoseHabilitado: true,  trasladoHabilitado: true,  pesadasHistorial: true,  usaExcelBridge: true,  mapLabels: false, padronOffline: true },
+      'maria-laura': { claveCampo: true, insumos: true,  bano: true, manejo: true, entore: true, completarCsvBaston: false, caravanasHabilitado: true,  duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: true,  dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, usaExcelBridge: false, mapLabels: true, padronOffline: true },
+      'pone-chico':  { claveCampo: true, insumos: false, bano: false, manejo: false, entore: false, completarCsvBaston: false, caravanasHabilitado: false, duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: false, dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, usaExcelBridge: false, mapLabels: true, padronOffline: false },
     },
   },
   {
@@ -79,12 +79,12 @@ const PAGINAS = [
     },
     ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial',
       'btn-faltantes': 'datosFaltantes', 'btn-reproduccion': 'reproduccion', 'btn-lecturas-stock': 'lecturaStock', 'btn-csv-baston': 'completarCsvBaston', 'btn-voz': 'siempre', 'btn-insumos': 'insumos', 'btn-bano': 'bano',
-      'vs-csv': 'siempre', 'df-csv': 'datosFaltantes', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo',
+      'vs-csv': 'siempre', 'df-csv': 'datosFaltantes', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo', 'btn-entore': 'entore',
       'btn-snig-sin-lectura': 'propietarioSnig', 'btn-ranking-pasto': 'ipasto' },
     esperado: {
-      'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, manejo: true, caravanasHabilitado: true,  duenoLabel: 'Firma',  duenoObligatorio: false, guiasHabilitado: true,  dicoseHabilitado: true,  trasladoHabilitado: true,  pesadasHistorial: true,  datosFaltantes: true,  completarCsvBaston: true,  usaExcelBridge: true,  mapLabels: false, puntosSeed: true, lecturaStock: true },
-      'maria-laura': { claveCampo: true, insumos: true,  bano: true, manejo: true, caravanasHabilitado: true,  duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: true,  dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, datosFaltantes: false, completarCsvBaston: false, usaExcelBridge: false, mapLabels: true,  puntosSeed: false, lecturaStock: true },
-      'pone-chico':  { claveCampo: true, insumos: false, bano: false, manejo: false, caravanasHabilitado: false, duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: false, dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, datosFaltantes: false, completarCsvBaston: false, usaExcelBridge: false, mapLabels: true,  puntosSeed: false, lecturaStock: false },
+      'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, manejo: true, entore: true, caravanasHabilitado: true,  duenoLabel: 'Firma',  duenoObligatorio: false, guiasHabilitado: true,  dicoseHabilitado: true,  trasladoHabilitado: true,  pesadasHistorial: true,  datosFaltantes: true,  completarCsvBaston: true,  usaExcelBridge: true,  mapLabels: false, puntosSeed: true, lecturaStock: true },
+      'maria-laura': { claveCampo: true, insumos: true,  bano: true, manejo: true, entore: true, caravanasHabilitado: true,  duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: true,  dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, datosFaltantes: false, completarCsvBaston: false, usaExcelBridge: false, mapLabels: true,  puntosSeed: false, lecturaStock: true },
+      'pone-chico':  { claveCampo: true, insumos: false, bano: false, manejo: false, entore: false, caravanasHabilitado: false, duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: false, dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, datosFaltantes: false, completarCsvBaston: false, usaExcelBridge: false, mapLabels: true,  puntosSeed: false, lecturaStock: false },
     },
   },
 ];

@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-7l/M8ORqt7Id4uPw92tFAoSStyuCiAxTwnTA+XgGP10=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-dgCYLYGtHhcWcBAxcbz0Fc6+hi999Qh9sPZbaheOYFs=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -593,6 +593,12 @@
   .cal-dia-panel h4{margin:0 0 8px;}
   .cal-dia-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid #eee6cd;font-size:12px;}
   .cal-dia-fila button{flex:none;}
+  .entore-bloque{background:#fbf7ea;border:1px solid #eee6cd;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;}
+  .entore-bloque h5{margin:0 0 4px;font-size:13px;}
+  .entore-bloque p{margin:4px 0;}
+  .entore-bloque ul{margin:4px 0;padding-left:18px;}
+  .entore-cat td{padding:2px 8px 2px 0;}
+  .entore-sesion{padding:4px 0;border-bottom:1px solid #eee6cd;}
   .cal-sin-fecha{margin-top:10px;}
   .cal-sin-fecha-lista{font-size:12px;}
   @media(max-width:600px){
@@ -708,14 +714,14 @@
   <button data-pc-seccion="puntos" title="Puntos y reportes"><span aria-hidden="true">📍</span> <span class="pr-txt">Puntos y reportes</span></button>
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v4.14 (completa)</div>
+  <div class="pr-pie">v4.15 (completa)</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v4.14 (completa)</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v4.15 (completa)</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -799,6 +805,7 @@
             <button class="btn btn-json" id="btn-esquila">✂️ Esquila y limpieza</button>
             <button class="btn btn-json" id="btn-limpiezas">🧽 Limpiezas</button>
             <button class="btn btn-json" id="btn-eventos-manejo" style="display:none;">📋 Eventos de manejo</button>
+            <button class="btn btn-json" id="btn-entore" style="display:none;">🐂 Entore</button>
             <button class="btn btn-json" id="btn-tareas" style="display:none;">✅ Tareas</button>
             <button class="btn btn-json" id="btn-calendario" style="display:none;">📅 Calendario</button>
             <button class="btn btn-json" id="btn-guias" style="display:none;">📑 Movimientos DICOSE</button>
@@ -1193,6 +1200,64 @@
       <div class="form-row"><label for="em-filtro-potrero">Filtrar por potrero</label><select id="em-filtro-potrero"><option value="">Todos</option></select></div>
       <div id="eventos-manejo-lista"></div>
     </details>
+  </div>
+</div>
+<div id="modal-entore" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🐂 Entore</h3>
+    <button class="btn-cerrar-x" id="en-cerrar-x" aria-label="Cerrar">✕</button>
+    <div class="form-row"><label for="en-lista">Entore</label><select id="en-lista"></select></div>
+    <button class="btn btn-secundario" id="en-nuevo">＋ Nuevo entore</button>
+    <div id="en-form-nuevo" style="display:none;">
+      <div class="form-row"><label for="en-nombre">Nombre</label><input id="en-nombre" maxlength="80"></div>
+      <div class="form-row"><label for="en-inicio">Fecha de inicio</label><input id="en-inicio" type="date"></div>
+      <div class="form-row"><label for="en-tarea-fin">Fin del entore (tarea)</label><select id="en-tarea-fin"></select></div>
+      <div class="form-row" id="en-fin-nueva-wrap" style="display:none;"><label for="en-fin-nueva">Fecha prevista del fin</label><input id="en-fin-nueva" type="date"></div>
+      <div class="form-row"><label for="en-obs">Observaciones (opcional)</label><input id="en-obs" maxlength="500"></div>
+      <div class="form-botones"><button id="en-guardar-entore" class="btn btn-agregar">Guardar entore</button><button id="en-cancelar-entore" class="btn btn-secundario">Cancelar</button></div>
+    </div>
+    <div id="en-resumen"></div>
+    <div class="form-botones">
+      <button class="btn btn-secundario" id="en-btn-sumar">＋ Sumar vacas</button>
+      <button class="btn btn-secundario" id="en-btn-tacto">＋ Tacto a mano</button>
+      <button class="btn btn-secundario" id="en-btn-fin">📅 Elegir fin</button>
+      <button class="btn btn-secundario" id="en-btn-cerrar">Cerrar entore</button>
+      <button class="btn btn-secundario" id="en-btn-borrar">🗑 Borrar entore</button>
+    </div>
+    <div id="en-form-fin" style="display:none;">
+      <div class="form-row"><label for="en-fin-tarea">Fin del entore (tarea)</label><select id="en-fin-tarea"></select></div>
+      <div class="form-row" id="en-fin-wrap2" style="display:none;"><label for="en-fin-fecha2">Fecha prevista del fin</label><input id="en-fin-fecha2" type="date"></div>
+      <div class="form-botones"><button id="en-fin-guardar" class="btn btn-agregar">Guardar fin</button><button id="en-fin-cancelar" class="btn btn-secundario">Cancelar</button></div>
+    </div>
+    <div id="en-form-ingreso" style="display:none;">
+      <div class="form-row"><label for="en-ing-fecha">Fecha</label><input id="en-ing-fecha" type="date"></div>
+      <div class="form-row"><label for="en-ing-via">Vía</label><select id="en-ing-via"><option value="IATF">IATF</option><option value="Monta natural">Monta natural</option></select></div>
+      <div class="form-row"><label for="en-ing-categoria">Categoría (opcional)</label><select id="en-ing-categoria"><option value="">— Sin categoría —</option></select></div>
+      <div class="form-row"><label for="en-ing-potrero">Potrero (opcional)</label><select id="en-ing-potrero"><option value="">— Sin potrero —</option></select></div>
+      <div class="form-row"><label for="en-ing-cantidad">Cantidad (si no cargás caravanas)</label><input id="en-ing-cantidad" type="number" min="1" step="1"></div>
+      <div class="form-row"><label for="en-ing-caravanas">Caravanas (una por línea o separadas por coma/espacio)</label><textarea id="en-ing-caravanas" rows="3"></textarea></div>
+      <div class="form-row"><label for="en-ing-csv">Leer CSV Datamars</label><input id="en-ing-csv" type="file" accept=".csv,text/csv"></div>
+      <div id="en-toro-wrap">
+        <div class="form-row"><label for="en-toro-nombre">Toro (nombre)</label><input id="en-toro-nombre" list="en-toros-lista" maxlength="80"><datalist id="en-toros-lista"></datalist></div>
+        <div class="form-row"><label for="en-toro-edad">Edad del toro</label><input id="en-toro-edad" maxlength="30" placeholder="ej. 4 años"></div>
+        <div class="form-row"><label for="en-toro-raza">Raza</label><input id="en-toro-raza" maxlength="60"></div>
+        <div class="form-row"><label for="en-toro-precio">Precio de la dosis de semen (USD)</label><input id="en-toro-precio" maxlength="12" placeholder="ej. 12,5"></div>
+      </div>
+      <div class="form-row"><label for="en-ing-obs">Observaciones (opcional)</label><input id="en-ing-obs" maxlength="500"></div>
+      <div class="form-botones"><button id="en-ing-guardar" class="btn btn-agregar">Sumar al entore</button><button id="en-ing-cancelar" class="btn btn-secundario">Cancelar</button></div>
+      <p class="modal-info">Una caravana se cuenta una sola vez aunque entre por IATF y después al toro.</p>
+    </div>
+    <div id="en-form-tacto" style="display:none;">
+      <div class="form-row"><label for="en-tac-fecha">Fecha del tacto</label><input id="en-tac-fecha" type="date"></div>
+      <div class="form-row"><label for="en-tac-clase">Tipo de tacto</label><select id="en-tac-clase"><option value="diagnostico_iatf">Diagnóstico IATF</option><option value="final">Tacto final</option></select></div>
+      <div class="form-row"><label for="en-tac-categoria">Categoría (opcional)</label><select id="en-tac-categoria"><option value="">— Sin categoría —</option></select></div>
+      <div class="form-row"><label for="en-tac-prenadas">Preñadas</label><input id="en-tac-prenadas" type="number" min="0" step="1" value="0"></div>
+      <div class="form-row"><label for="en-tac-vacias">Vacías</label><input id="en-tac-vacias" type="number" min="0" step="1" value="0"></div>
+      <div class="form-row"><label for="en-tac-obs">Observaciones (opcional)</label><input id="en-tac-obs" maxlength="500"></div>
+      <p id="en-tac-info" class="modal-info"></p>
+      <div class="form-botones"><button id="en-tac-guardar" class="btn btn-agregar">Guardar tacto</button><button id="en-tac-cancelar" class="btn btn-secundario">Cancelar</button></div>
+    </div>
+    <details class="historial-det historial-det-lista" id="en-historial"><summary>Historial</summary><div id="en-historial-lista"></div></details>
   </div>
 </div>
 <div id="modal-tareas" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
@@ -1886,7 +1951,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.14","versionMovil":"4.12","manejo":true,"simpleHabilitado":true,"versionMovilSimple":"2.12","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"caravanasHabilitado":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.15","versionMovil":"4.13","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"2.13","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"caravanasHabilitado":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2408,7 +2473,7 @@ function estadoInicial(){
     };
   });
   return {
-    potreros, ugCoef: {...UG_DEFAULT}, puntos: [], reportes: [], reportesProgramados: {}, pendientesPotrero: {}, transacciones: [], lluvias: [], limpiezas: [], eventosClima: [], eventosManejo: [], tareas: [], abortos: [], senaladas: [], esquilas: [], proximosConfirmados: [], config: {...CONFIG_DEFAULT},
+    potreros, ugCoef: {...UG_DEFAULT}, puntos: [], reportes: [], reportesProgramados: {}, pendientesPotrero: {}, transacciones: [], lluvias: [], limpiezas: [], eventosClima: [], eventosManejo: [], entores: [], entoreIngresos: [], entoreTactos: [], tareas: [], abortos: [], senaladas: [], esquilas: [], proximosConfirmados: [], config: {...CONFIG_DEFAULT},
     colaSync: [], colaSanidad: [], colaStock: [], historialSanidad: [], ultimaSincronizacion: null,
     maestros: {comprador: [], comisionista: [], contraparte: []}, colaMaestros: [],
     vacasPrenadasTemporada: CONFIG.vacasPrenadasTemporada || 0,
@@ -2455,6 +2520,9 @@ function cargarEstado(){
       if(!parsed.lluvias) parsed.lluvias = [];
       if(!Array.isArray(parsed.limpiezas)) parsed.limpiezas = [];
       if(!Array.isArray(parsed.eventosManejo)) parsed.eventosManejo = [];
+      if(!Array.isArray(parsed.entores)) parsed.entores = [];
+      if(!Array.isArray(parsed.entoreIngresos)) parsed.entoreIngresos = [];
+      if(!Array.isArray(parsed.entoreTactos)) parsed.entoreTactos = [];
       if(!Array.isArray(parsed.tareas)) parsed.tareas = [];
       if(!parsed.reportesProgramados || typeof parsed.reportesProgramados!=='object') parsed.reportesProgramados = {};
       if(!parsed.config) parsed.config = {...CONFIG_DEFAULT};
@@ -2692,7 +2760,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-4.14';
+const VERSION_APP = 'pc-4.15';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -3101,6 +3169,7 @@ const TIPOS_EVENTO_CONOCIDOS = new Set([
   'envio_campo_ajeno', 'retorno_campo_ajeno', 'traslado_salida', 'traslado_entrada', 'movimiento_guia',
   'lluvia', 'lluvia_editada', 'lluvia_eliminada', 'evento_clima', 'evento_clima_editado', 'evento_clima_eliminado',
   'evento_manejo', 'evento_manejo_editado', 'evento_manejo_eliminado',
+  'entore', 'entore_editado', 'entore_eliminado', 'entore_ingreso', 'entore_ingreso_editado', 'entore_ingreso_eliminado', 'entore_tacto', 'entore_tacto_editado', 'entore_tacto_eliminado',
   'limpieza_punto', 'limpieza_punto_editada', 'limpieza_punto_eliminada',
   'tarea_creada', 'tarea_editada', 'tarea_hecha', 'tarea_eliminada', 'reporte_programado',
   'aborto', 'aborto_editado', 'aborto_eliminado', 'senalada', 'senalada_editada', 'senalada_eliminada', 'esquila', 'esquila_editada', 'esquila_eliminada',
@@ -3359,6 +3428,213 @@ function aplicarEventoManejoRemoto(row, d){
     Object.assign(previo, base, {_ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
   }else estado.eventosManejo.push({...base, _ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
 }
+/* 29/11/2026: entore de bovinos (pedido de Pedro). Tres familias de eventos, cada una con alta / _editado (snapshot por id)
+   / _eliminado (tombstone), mismo reloj lógico que aplicarEventoManejoRemoto: (detalle.ts, event_id). Ninguna toca el stock.
+   El fin del entore NO se guarda acá: es la fecha de la tarea "Fin de entore" enlazada (tareaFinId). Ver docs/eventos.md. */
+const ENTORE_VIAS = ['IATF','Monta natural'];
+const ENTORE_CLASES_TACTO = ['diagnostico_iatf','final'];
+const ENTORE_CLASES_SESION = ['diagnostico_iatf','final','ignorar'];
+function entoreNumero(v, min, max){ const n = Number(v); return (v !== null && v !== '' && Number.isFinite(n) && n >= min && n <= max) ? n : null; }
+function entoreEntero(v){ const n = entoreNumero(v, 0, 100000); return n === null ? 0 : Math.round(n); }
+function normalizarEntore(d, row){
+  const id = textoManejoSeguro(d.id,80); if(!id) return null;
+  const sesiones = {}; let cuantas = 0;
+  if(d.sesionesBaston && typeof d.sesionesBaston === 'object' && !Array.isArray(d.sesionesBaston)){
+    for(const k of Object.keys(d.sesionesBaston)){
+      if(cuantas >= 200) break;
+      const clave = textoManejoSeguro(k,120), clase = d.sesionesBaston[k];
+      if(clave && ENTORE_CLASES_SESION.includes(clase)){ sesiones[clave] = clase; cuantas++; }
+    }
+  }
+  return {id, nombre: textoManejoSeguro(d.nombre,80)||'Entore', fechaInicio: fechaDisplayManejo(d.fechaInicio,row), tareaFinId: textoManejoSeguro(d.tareaFinId,120), sesionesBaston: sesiones, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function normalizarEntoreIngreso(d, row){
+  const entoreId = textoManejoSeguro(d.entoreId,80);
+  if(!entoreId) return null;
+  const via = ENTORE_VIAS.includes(d.via) ? d.via : 'Monta natural';
+  const categoria = textoManejoSeguro(d.categoria,80), potrero = textoManejoSeguro(d.potrero,80);
+  const caravanas = normalizarCaravanasManejo(d.caravanas);
+  let cantidad = entoreEntero(d.cantidad);
+  if(cantidad === 0 && caravanas.length) cantidad = caravanas.length;
+  let toro = null;
+  if(via === 'IATF' && d.toro && typeof d.toro === 'object'){
+    toro = {nombre: textoManejoSeguro(d.toro.nombre,80), edad: textoManejoSeguro(d.toro.edad,30), raza: textoManejoSeguro(d.toro.raza,60), precioDosisUSD: entoreNumero(d.toro.precioDosisUSD,0,100000)};
+  }
+  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), via,
+    categoria: CATEGORIAS.includes(categoria) ? categoria : null,
+    potrero: POTREROS_GEO.some(p=>p.nombre===potrero) ? potrero : null,
+    caravanas, cantidad, toro, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function normalizarEntoreTacto(d, row){
+  const entoreId = textoManejoSeguro(d.entoreId,80);
+  if(!entoreId || !ENTORE_CLASES_TACTO.includes(d.clase)) return null;
+  const categoria = textoManejoSeguro(d.categoria,80);
+  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), clase: d.clase,
+    categoria: CATEGORIAS.includes(categoria) ? categoria : null,
+    prenadas: entoreEntero(d.prenadas), vacias: entoreEntero(d.vacias),
+    obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+}
+function aplicarEntoreRemoto(row, d){
+  const tipo = String(row.tipo || '');
+  const clave = /^entore_ingreso/.test(tipo) ? 'entoreIngresos' : /^entore_tacto/.test(tipo) ? 'entoreTactos' : 'entores';
+  estado[clave] = Array.isArray(estado[clave]) ? estado[clave] : [];
+  const lista = estado[clave];
+  const id = textoManejoSeguro(d.id,80); if(!id) return;
+  const previo = lista.find(x=>x.id===id);
+  const marca = fechaOrdenManejo(row,d);
+  const ordenId = String(row.event_id||'');
+  let base;
+  if(/_eliminado$/.test(tipo)){
+    base = {id, eliminado:true};
+    if(previo && previo.entoreId) base.entoreId = previo.entoreId;
+  } else {
+    const normalizar = clave === 'entores' ? normalizarEntore : clave === 'entoreIngresos' ? normalizarEntoreIngreso : normalizarEntoreTacto;
+    base = normalizar(d,row);
+    if(!base) return;
+    base.eliminado = false; base.dispositivo = row.dispositivo || null;
+  }
+  // Mismo reloj que aplicarEventoManejoRemoto: (ts, event_id). Un alta vieja no revive un borrado nuevo.
+  if(previo){
+    const anterior = String(previo._ts||previo._creadoEn||'');
+    if(anterior > marca || (anterior === marca && String(previo._ordenId||'') >= ordenId)) return;
+    Object.assign(previo, base, {_ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
+  } else lista.push({...base, _ts:marca, _creadoEn:String(row.creado_en||''), _ordenId:ordenId});
+}
+/* Cuentas del entore (funciones puras sobre estado; no tocan stock ni pantalla). */
+function entoreISO(f){
+  const s = String(f == null ? '' : f).trim();
+  let m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+  if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  return m ? m[1]+'-'+m[2]+'-'+m[3] : '';
+}
+function entoreSumarDias(fechaDMY, dias){
+  const iso = entoreISO(fechaDMY); if(!iso) return null;
+  const [a, me, di] = iso.split('-').map(Number);
+  const f = new Date(Date.UTC(a, me-1, di + dias));
+  const dos = n => String(n).padStart(2,'0');
+  return dos(f.getUTCDate())+'/'+dos(f.getUTCMonth()+1)+'/'+f.getUTCFullYear();
+}
+function tareaFinDeEntore(entore){
+  if(!entore || !entore.tareaFinId) return null;
+  return (estado.tareas||[]).find(t=>t.id===entore.tareaFinId && !t.eliminada) || null;
+}
+function fechaFinEntore(entore){
+  const t = tareaFinDeEntore(entore);
+  if(!t) return null;
+  return (t.hecha ? (t.fechaHecha || t.fechaPrevista) : t.fechaPrevista) || null;
+}
+function entoreCerrado(entore){ const t = tareaFinDeEntore(entore); return !!(t && t.hecha); }
+function contarVacasEntore(ingresos){
+  const caravanas = new Set(); let repetidas = 0, sinCaravana = 0;
+  (ingresos||[]).forEach(ing=>{
+    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    if(lista.length){
+      lista.forEach(c=>{ if(caravanas.has(c)) repetidas++; else caravanas.add(c); });
+    } else sinCaravana += Number(ing.cantidad) || 0;
+  });
+  return {total: caravanas.size + sinCaravana, caravanas, repetidas, sinCaravana};
+}
+function resumenEntore(entoreId, tactosBaston){
+  const entore = (estado.entores||[]).find(e=>e.id===entoreId && !e.eliminado);
+  if(!entore) return null;
+  const vivos = lista => (lista||[]).filter(x=>x && !x.eliminado && x.entoreId===entoreId);
+  const ingresos = vivos(estado.entoreIngresos).sort((a,b)=>entoreISO(a.fecha).localeCompare(entoreISO(b.fecha)));
+  const tactosMano = vivos(estado.entoreTactos);
+  const fin = fechaFinEntore(entore), cerrado = entoreCerrado(entore);
+  const finISO = entoreISO(fin), iniISO = entoreISO(entore.fechaInicio);
+  const entoradas = contarVacasEntore(ingresos);
+  const iatf = ingresos.filter(i=>i.via === 'IATF');
+  const montaNat = contarVacasEntore(ingresos.filter(i=>i.via === 'Monta natural'));
+  const inseminadas = contarVacasEntore(iatf);
+  const repasadas = [...inseminadas.caravanas].filter(c=>montaNat.caravanas.has(c)).length;
+  // Cada caravana cuenta una vez, con la categoría del primer ingreso donde aparece.
+  const porCategoria = {}, vistas = new Set();
+  ingresos.forEach(ing=>{
+    const cat = ing.categoria || 'Sin categoría';
+    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    if(lista.length){
+      lista.forEach(c=>{ if(!vistas.has(c)){ vistas.add(c); porCategoria[cat] = (porCategoria[cat]||0) + 1; } });
+    } else porCategoria[cat] = (porCategoria[cat]||0) + (Number(ing.cantidad)||0);
+  });
+  // Sesiones del bastón: tactos de vacas entoradas, desde el inicio del entore, agrupados por fecha + sesión.
+  const grupos = {};
+  if(Array.isArray(tactosBaston)){
+    tactosBaston.forEach(t=>{
+      if(!t || !entoradas.caravanas.has(t.id8)) return;
+      const fISO = entoreISO(t.f);
+      if(!fISO || fISO < iniISO) return;
+      const clave = t.f + '|' + (t.s||'');
+      if(!grupos[clave]) grupos[clave] = {clave, f: t.f, s: t.s||null, fISO, n: 0, tactos: []};
+      grupos[clave].n++;
+      grupos[clave].tactos.push(t);
+    });
+  }
+  const sesiones = Object.values(grupos).map(g=>{
+    const propia = Object.prototype.hasOwnProperty.call(entore.sesionesBaston||{}, g.clave) ? entore.sesionesBaston[g.clave] : null;
+    g.clase = propia || (finISO && g.fISO > finISO ? 'final' : 'diagnostico_iatf');
+    return g;
+  }).sort((a,b)=>a.fISO.localeCompare(b.fISO) || a.clave.localeCompare(b.clave));
+  const bastonClasificado = [];
+  sesiones.forEach(g=>g.tactos.forEach(t=>bastonClasificado.push({t, fISO: g.fISO, clase: g.clase})));
+  // Último tacto (por fecha) de cada caravana, solo de sesiones de la clase pedida.
+  function ultimoPorCaravana(clase, caravanas){
+    const mapa = new Map();
+    bastonClasificado.forEach(b=>{
+      if(b.clase !== clase || !caravanas.has(b.t.id8)) return;
+      const previo = mapa.get(b.t.id8);
+      if(!previo || b.fISO >= previo.fISO) mapa.set(b.t.id8, b);
+    });
+    return mapa;
+  }
+  function bloque(base, caravanas, clase){
+    let pB = 0, vB = 0;
+    ultimoPorCaravana(clase, caravanas).forEach(b=>{
+      const r = String(b.t.r||'');
+      if(r.startsWith('PRENEZ')) pB++; else if(r === 'VACIA') vB++;
+    });
+    let pM = 0, vM = 0;
+    tactosMano.forEach(t=>{ if(t.clase === clase){ pM += t.prenadas||0; vM += t.vacias||0; } });
+    const prenadas = pB + pM, vacias = vB + vM;
+    return {base, prenadasBaston: pB, vaciasBaston: vB, prenadasMano: pM, vaciasMano: vM, prenadas, vacias,
+      sinTactar: Math.max(0, base - prenadas - vacias), pct: base ? prenadas*100/base : null};
+  }
+  const diagnostico = bloque(inseminadas.total, inseminadas.caravanas, 'diagnostico_iatf');
+  const final = bloque(entoradas.total, entoradas.caravanas, 'final');
+  // Toros: agrupados por nombre (sin distinguir mayúsculas). El diagnóstico IATF no entra en el procreo.
+  const toros = {};
+  iatf.forEach(ing=>{
+    const t = ing.toro || {};
+    const nombreTrim = String(t.nombre||'').trim();
+    const clave = nombreTrim.toLowerCase() || 'sin nombre';
+    if(!toros[clave]) toros[clave] = {nombre: nombreTrim || 'Sin nombre', edad: null, raza: null, precioDosisUSD: null, ingresos: []};
+    const g = toros[clave];
+    if(!g.edad && t.edad) g.edad = t.edad;
+    if(!g.raza && t.raza) g.raza = t.raza;
+    if(t.precioDosisUSD != null) g.precioDosisUSD = t.precioDosisUSD;
+    g.ingresos.push(ing);
+  });
+  const listaToros = Object.values(toros).map(g=>{
+    const cv = contarVacasEntore(g.ingresos);
+    let prenadas = 0;
+    ultimoPorCaravana('diagnostico_iatf', cv.caravanas).forEach(b=>{ if(String(b.t.r||'').startsWith('PRENEZ')) prenadas++; });
+    return {nombre: g.nombre, edad: g.edad, raza: g.raza, precioDosisUSD: g.precioDosisUSD, inseminadas: cv.total,
+      costoUSD: g.precioDosisUSD == null ? null : cv.total * g.precioDosisUSD, prenadas, conCaravana: cv.sinCaravana === 0};
+  });
+  const costos = listaToros.map(x=>x.costoUSD).filter(x=>x != null);
+  const costoSemenUSD = costos.length ? costos.reduce((a,b)=>a+b,0) : null;
+  const avisos = [];
+  if(diagnostico.prenadas + diagnostico.vacias > diagnostico.base) avisos.push('Diagnóstico: hay más resultados que vacas inseminadas.');
+  if(final.prenadas + final.vacias > final.base) avisos.push('Final: hay más resultados que vacas entoradas.');
+  if(finISO && ingresos.some(i=>entoreISO(i.fecha) > finISO)) avisos.push('Hay ingresos con fecha posterior al fin del entore.');
+  if(finISO && tactosMano.some(t=>t.clase === 'final' && entoreISO(t.fecha) < finISO)) avisos.push('Hay tactos finales con fecha anterior al fin del entore.');
+  if(entoradas.repetidas > 0) avisos.push(entoradas.repetidas + ' caravanas repetidas: se cuentan una sola vez.');
+  return {entore, fin, cerrado, ingresos, tactosMano,
+    entoradas: {total: entoradas.total, repetidas: entoradas.repetidas},
+    inseminadas: {total: inseminadas.total}, natural: {total: montaNat.total}, repasadas, porCategoria,
+    sesiones: sesiones.map(({clave, f, s, clase, n})=>({clave, f, s, clase, n})),
+    diagnostico, final, toros: listaToros, costoSemenUSD, avisos, sinBaston: !Array.isArray(tactosBaston)};
+}
 /* 15/11/2026: limpieza de bebederos y tanques. Una limpieza es {id, puntoId, puntoNombre, puntoSubtipo,
    fecha 'dd/mm/aaaa', quien, obs, usuario, dispositivo}. `quien` es quién limpió (se escribe a mano);
    `usuario` es quién lo anotó en el equipo (en móvil enviarEvento() lo pisa con el usuario del equipo,
@@ -3390,6 +3666,10 @@ function aplicarEventoRemoto(row, potrerosSucios){
   if(typeof d !== 'object' || !detalleNumericoValido(d)) return; // evento con números que no son números: se descarta
   if(['evento_manejo','evento_manejo_editado','evento_manejo_eliminado'].includes(row.tipo)){
     aplicarEventoManejoRemoto(row,d);
+    return;
+  }
+  if(typeof row.tipo === 'string' && /^entore(_ingreso|_tacto)?(_editado|_eliminado)?$/.test(row.tipo)){
+    aplicarEntoreRemoto(row,d);
     return;
   }
   if(['tarea_creada','tarea_editada','tarea_hecha','tarea_eliminada','reporte_programado'].includes(row.tipo)){
@@ -15590,6 +15870,510 @@ if(emEl('btn-eventos-manejo')){
   emEl('em-caravanas').addEventListener('input',()=>{const n=normalizarCaravanasEntrada(emEl('em-caravanas').value).length;if(n)emEl('em-cantidad').value=n;});
   emEl('em-csv').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const x=leerCaravanasDeCsv(decodificarCsvDatamars(r.result));if(x.error){toast(x.error);return;}emEl('em-caravanas').value=x.caravanas.join('\n');emEl('em-caravanas').dispatchEvent(new Event('input',{bubbles:true}));emEl('em-cantidad').value=x.caravanas.length;};r.readAsArrayBuffer(f);});
 }
+/* 29/11/2026: pantalla del entore (pedido de Pedro). Las cuentas son resumenEntore() (tramo A); acá se pinta y se
+   emiten los eventos entore* con emitirEntore(). Todo dato que llega a la pantalla pasa por esc(). */
+let accionesEntorePC=false;
+accionesEntorePC=true;
+let ENTORE_BASTON = null, entoreBastonMsg = '';
+let entoreSeleccionado = null, entoreEditandoIngresoId = null, entoreEditandoTactoId = null;
+const entoreEl = id => document.getElementById(id);
+const ENTORE_LABEL_CLASE = {diagnostico_iatf:'Diagnóstico IATF', final:'Tacto final', ignorar:'Ignorar'};
+function entoresVivos(){ return (estado.entores||[]).filter(e=>e && !e.eliminado); }
+function entoreVivoPorId(id){ return id ? (entoresVivos().find(e=>e.id===id) || null) : null; }
+function entoreUSD(n){ return n==null ? 'sin precio' : 'USD ' + Number(n).toFixed(2).replace('.',','); }
+function entorePct(p){ return p==null ? '—' : Number(p).toFixed(1).replace('.',',') + ' %'; }
+function entoreMostrarForm(id){
+  ['en-form-nuevo','en-form-fin','en-form-ingreso','en-form-tacto'].forEach(x=>{ const el=entoreEl(x); if(el) el.style.display = x===id ? '' : 'none'; });
+}
+function entoreOcultarFormularios(){ entoreMostrarForm(null); }
+function entoreResumenActual(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  return e ? resumenEntore(e.id, ENTORE_BASTON) : null;
+}
+// Lee los tactos del bastón de este establecimiento (paginado de a 1000, como cargarReproduccion).
+async function entoreCargarBaston(){
+  const client = clienteSupabase();
+  if(!client || !navigator.onLine){
+    ENTORE_BASTON = null;
+    entoreBastonMsg = 'Sin señal: no se pudieron leer los tactos del bastón. Se muestra solo lo cargado a mano.';
+    return;
+  }
+  const filas = [];
+  try{
+    for(let desde = 0; ; desde += 1000){
+      const res = await client.from(TABLA_CARAVANAS).select('id8,repro')
+        .eq('establecimiento', ESTABLECIMIENTO).not('repro','is',null).order('id8')
+        .range(desde, desde + 999);
+      if(res.error){
+        ENTORE_BASTON = null;
+        entoreBastonMsg = 'No se pudieron leer los tactos del bastón (' + (res.error.message || 'error de consulta') + ').';
+        return;
+      }
+      const lote = limpiarTextoRemoto(res.data || []);
+      filas.push(...lote);
+      if(lote.length < 1000) break;
+    }
+  }catch(e){
+    ENTORE_BASTON = null;
+    entoreBastonMsg = 'No se pudieron leer los tactos del bastón (' + ((e && e.message) || 'sin señal') + ').';
+    return;
+  }
+  const tactos = [];
+  filas.forEach(f=>{
+    (Array.isArray(f.repro) ? f.repro : []).forEach(x=>{
+      if(x && typeof x === 'object' && x.t === 'TACTO' && x.f) tactos.push({id8: String(f.id8||''), f: String(x.f), r: String(x.r||''), s: String(x.s||'')});
+    });
+  });
+  ENTORE_BASTON = tactos;
+  entoreBastonMsg = '';
+}
+function entoreLlenarLista(preferido){
+  const sel = entoreEl('en-lista'); if(!sel) return;
+  const vivos = entoresVivos().slice().sort((a,b)=> (entoreCerrado(a)-entoreCerrado(b)) || entoreISO(b.fechaInicio).localeCompare(entoreISO(a.fechaInicio)));
+  sel.innerHTML = '';
+  vivos.forEach(e=>sel.add(new Option(e.nombre + ' · inicio ' + e.fechaInicio + (entoreCerrado(e) ? ' · cerrado' : ''), e.id)));
+  if(preferido && vivos.some(e=>e.id===preferido)) entoreSeleccionado = preferido;
+  else {
+    const abierto = vivos.find(e=>!entoreCerrado(e));
+    entoreSeleccionado = abierto ? abierto.id : (vivos[0] ? vivos[0].id : null);
+  }
+  if(entoreSeleccionado) sel.value = entoreSeleccionado;
+}
+async function abrirEntore(id){
+  if(!CONFIG.entore) return;
+  const modal = entoreEl('modal-entore'); if(!modal) return;
+  entoreLlenarLista(id);
+  entoreOcultarFormularios();
+  modal.style.display = 'flex';
+  ENTORE_BASTON = null; entoreBastonMsg = 'Leyendo los tactos del bastón…';
+  renderEntore();
+  await entoreCargarBaston();
+  renderEntore();
+}
+function entoreCandidatasFin(){
+  const usadas = new Set(entoresVivos().map(e=>e.tareaFinId).filter(Boolean));
+  return (estado.tareas||[]).filter(t=>t && !t.eliminada && !t.hecha && t.tipo === 'Fin de entore' && !usadas.has(t.id));
+}
+function entoreLlenarSelectFin(sel, preelegido){
+  const cand = entoreCandidatasFin();
+  sel.innerHTML = '';
+  cand.forEach(t=>sel.add(new Option('Fin de entore · ' + (t.fechaPrevista || 'sin fecha'), t.id)));
+  sel.add(new Option('— Crear la tarea Fin de entore —', '__nueva__'));
+  sel.add(new Option('— Todavía no —', ''));
+  sel.value = preelegido !== undefined ? preelegido : (cand.length === 1 ? cand[0].id : '');
+}
+function entoreActualizarWrapNueva(){
+  const w = entoreEl('en-fin-nueva-wrap'); if(w) w.style.display = entoreEl('en-tarea-fin').value === '__nueva__' ? '' : 'none';
+}
+function entoreActualizarWrapFin(){
+  const w = entoreEl('en-fin-wrap2'); if(w) w.style.display = entoreEl('en-fin-tarea').value === '__nueva__' ? '' : 'none';
+}
+// Devuelve el id de la tarea de fin, null si todavía no se elige, o undefined si falta un dato (ya avisado).
+function entoreResolverTareaFin(valor, fechaISO, nombre){
+  if(valor === '__nueva__'){
+    const fechaPrevista = fechaISOaDisplay(fechaISO);
+    if(!fechaPrevista){ toast('Poné la fecha prevista del fin del entore.'); return undefined; }
+    const id = crypto.randomUUID();
+    emitirEventoTarea('tarea_creada', {id, ts: new Date().toISOString(), temaGrupo:'Ganado', tipo:'Fin de entore', tema:'Fin de entore',
+      fechaPrevista, potrero:null, puntoId:null, puntoNombre:null, cadaDias:null, serieN:0, obs:'Entore ' + nombre,
+      usuario: textoTareaSeguro(usuarioActual(),80)}, fechaPrevista);
+    renderTareas();
+    return id;
+  }
+  return valor || null;
+}
+function entoreSnapshot(e, cambios){
+  return Object.assign({id: e.id, nombre: e.nombre, fechaInicio: e.fechaInicio, tareaFinId: e.tareaFinId || null,
+    sesionesBaston: Object.assign({}, e.sesionesBaston || {}), obs: e.obs || null,
+    usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()}, cambios || {});
+}
+// Único punto de salida de la pantalla: aplica el evento acá (igual que los de manejo) y lo manda a eventos_sync.
+// Un if por tipo, con el nombre escrito a mano, para que la prueba de contrato lo vea.
+function emitirEntore(tipo, detalle, fechaDisplay){
+  const eventId = crypto.randomUUID();
+  const fecha = fechaDisplay || fechaISOaDisplay(fechaISOHoy());
+  aplicarEntoreRemoto({tipo, detalle, fecha_cliente: fecha, creado_en: new Date().toISOString(), event_id: eventId, dispositivo: idDispositivo()}, detalle);
+  guardarEstado();
+  if(tipo === 'entore') enviarEvento('entore', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_editado') enviarEvento('entore_editado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_eliminado') enviarEvento('entore_eliminado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_ingreso') enviarEvento('entore_ingreso', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_ingreso_editado') enviarEvento('entore_ingreso_editado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_ingreso_eliminado') enviarEvento('entore_ingreso_eliminado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_tacto') enviarEvento('entore_tacto', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_tacto_editado') enviarEvento('entore_tacto_editado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  else if(tipo === 'entore_tacto_eliminado') enviarEvento('entore_tacto_eliminado', ESTABLECIMIENTO, detalle, fecha, {eventId});
+}
+function entoreCambiarSesion(clave, valor){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  if(!e || !ENTORE_CLASES_SESION.includes(valor)) return;
+  const sesiones = Object.assign({}, e.sesionesBaston || {});
+  sesiones[clave] = valor;
+  emitirEntore('entore_editado', entoreSnapshot(e, {sesionesBaston: sesiones}), fechaISOaDisplay(fechaISOHoy()));
+  renderEntore();
+}
+/* 30/11/2026: entradas del entore para el calendario (pedido de Pedro). Claves entore:<entoreId>|...;
+   calendarioAbrirItem() abre el entore con abrirEntore(). Los "previstos" son fechas calculadas, no datos cargados. */
+function entoreEntradasCalendario(){
+  const salida = [];
+  entoresVivos().forEach(e=>{
+    const nombre = textoManejoSeguro(e.nombre, 80) || 'Entore';
+    const add = (suf, fecha, titulo, clase) => salida.push({clave:'entore:'+e.id+'|'+suf, id:e.id+'|'+suf, clase, fecha, tema:'Entore',
+      titulo, subtitulo:nombre, cumplida:false, registro:e});
+    const r = resumenEntore(e.id, ENTORE_BASTON);
+    const ingresos = (estado.entoreIngresos||[]).filter(i=>i && !i.eliminado && i.entoreId===e.id);
+    const tactos = (estado.entoreTactos||[]).filter(t=>t && !t.eliminado && t.entoreId===e.id);
+    add('inicio', calendarioFechaISO(e.fechaInicio), '🐂 Inicio de entore', 'evento');
+    ingresos.forEach(i=>{
+      const n = contarVacasEntore([i]).total;
+      const titulo = i.via === 'IATF'
+        ? '🐂 IATF · ' + ((i.toro && textoManejoSeguro(i.toro.nombre, 80)) || 'Sin nombre') + ' · ' + n + (n === 1 ? ' vaca' : ' vacas')
+        : '🐂 Monta natural · ' + n + (n === 1 ? ' vaca' : ' vacas');
+      add('ing:'+i.id, calendarioFechaISO(i.fecha), titulo, 'evento');
+    });
+    tactos.forEach(t=>{
+      const titulo = (t.clase === 'final' ? '🐂 Tacto final' : '🐂 Diagnóstico IATF') + ' · ' + t.prenadas + (t.prenadas === 1 ? ' preñada · ' : ' preñadas · ') + t.vacias + (t.vacias === 1 ? ' vacía' : ' vacías');
+      add('tac:'+t.id, calendarioFechaISO(t.fecha), titulo, 'evento');
+    });
+    if(r && !r.sinBaston) r.sesiones.filter(s=>s.clase !== 'ignorar').forEach(s=>{
+      const tipo = s.clase === 'final' ? 'Tacto final (bastón)' : 'Diagnóstico IATF (bastón)';
+      add('ses:'+s.clave, calendarioFechaISO(s.f), '🐂 ' + tipo + ' · ' + s.n + (s.n === 1 ? ' vaca' : ' vacas'), 'evento');
+    });
+    // Diagnóstico previsto: 30 días después de cada IATF, salvo que ya haya un diagnóstico igual o posterior.
+    const fechasDiag = tactos.filter(t=>t.clase === 'diagnostico_iatf').map(t=>entoreISO(t.fecha))
+      .concat(r && !r.sinBaston ? r.sesiones.filter(s=>s.clase === 'diagnostico_iatf').map(s=>entoreISO(s.f)) : []);
+    const fechasIATF = [...new Set(ingresos.filter(i=>i.via === 'IATF').map(i=>entoreISO(i.fecha)).filter(Boolean))];
+    fechasIATF.forEach(iso=>{
+      if(fechasDiag.some(f=>f && f >= iso)) return;
+      const previsto = entoreSumarDias(iso, 30);
+      if(previsto) add('dxp:'+iso, calendarioFechaISO(previsto), '🐂 Diagnóstico IATF previsto', 'entore_previsto');
+    });
+    // Tacto final previsto: fin del entore + 30 días, salvo que ya haya un tacto final (a mano o bastón).
+    const fin = r ? r.fin : null;
+    const hayFinal = tactos.some(t=>t.clase === 'final') || (!!r && !r.sinBaston && r.sesiones.some(s=>s.clase === 'final'));
+    if(fin && !hayFinal){
+      const previsto = entoreSumarDias(fin, 30);
+      if(previsto) add('tfp', calendarioFechaISO(previsto), '🐂 Tacto final previsto', 'entore_previsto');
+    }
+  });
+  return salida;
+}
+// 30/11/2026: mismo camino que "✎ Editar vacas preñadas" (vacasPrenadasTemporada sigue guardándose solo en este equipo).
+function entoreUsarPrenadas(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  const r = e ? resumenEntore(e.id, ENTORE_BASTON) : null;
+  if(!r || !(r.final.prenadas > 0)) return;
+  const viejo = estado.vacasPrenadasTemporada || 0, nuevo = r.final.prenadas;
+  if(!confirm('Vacas preñadas de la temporada: ' + viejo + ' → ' + nuevo + '. Es la base del % de nacimientos. ¿Cambiar?')) return;
+  estado.vacasPrenadasTemporada = nuevo;
+  guardarEstado();
+  toast('Vacas preñadas de la temporada: ' + nuevo);
+  if(typeof actualizarPanelTemporada === 'function') actualizarPanelTemporada();
+  renderEntore();
+}
+function renderEntore(){
+  const resumen = entoreEl('en-resumen'); if(!resumen) return;
+  const e = entoreVivoPorId(entoreSeleccionado);
+  const r = e ? resumenEntore(e.id, ENTORE_BASTON) : null;
+  const tarea = r ? tareaFinDeEntore(e) : null;
+  const ver = (id, on) => { const b = entoreEl(id); if(b) b.style.display = on ? '' : 'none'; };
+  ver('en-btn-sumar', !!r); ver('en-btn-tacto', !!r);
+  ver('en-btn-fin', !!r && !tarea);
+  ver('en-btn-cerrar', !!r && !!tarea && !r.cerrado);
+  ver('en-btn-borrar', !!r && accionesEntorePC);
+  if(!r){
+    resumen.innerHTML = '<p class="modal-info">Todavía no hay entores. Tocá ＋ Nuevo entore.</p>';
+    const h = entoreEl('en-historial-lista'); if(h) h.innerHTML = '';
+    return;
+  }
+  const d = r.diagnostico, f = r.final;
+  const titulo = `<h4>${esc(r.entore.nombre)} · Inicio ${esc(r.entore.fechaInicio)} · ${r.fin ? 'Fin ' + esc(r.fin) + ' (tarea Fin de entore)' : 'Fin: sin elegir'}${r.cerrado ? ' · Cerrado' : ''}</h4>`;
+  const toros = r.toros.length
+    ? '<ul>' + r.toros.map(t=>`<li>${esc(t.nombre)}${(t.edad || t.raza) ? ' (' + esc([t.edad, t.raza].filter(Boolean).join(' · ')) + ')' : ''} · inseminadas ${t.inseminadas} · precio dosis ${esc(entoreUSD(t.precioDosisUSD))} · costo ${esc(entoreUSD(t.costoUSD))} · preñadas del bastón ${t.conCaravana ? t.prenadas : 'sin dato por toro'}</li>`).join('') + '</ul>'
+    : '<p class="modal-info">Sin toros cargados.</p>';
+  const bloqueIATF = `<div class="entore-bloque"><h5>Diagnóstico IATF</h5>
+    <p>Inseminadas ${d.base} · Preñadas ${d.prenadas} · Vacías ${d.vacias} · Sin tactar ${d.sinTactar} · % preñez IATF ${(d.prenadas + d.vacias) ? entorePct(d.pct) : '— (falta el diagnóstico)'}</p>
+    ${toros}
+    <p>Costo de semen: ${esc(entoreUSD(r.costoSemenUSD))}</p></div>`;
+  const bloqueProcreo = `<div class="entore-bloque"><h5>Procreo (tacto final)</h5>
+    <p>Entoradas ${r.entoradas.total} (IATF ${r.inseminadas.total} · Monta natural ${r.natural.total} · repasadas ${r.repasadas})</p>
+    <p>Preñadas ${f.prenadas} · Vacías ${f.vacias} · Sin tactar ${f.sinTactar} · % procreo ${(f.prenadas + f.vacias) ? entorePct(f.pct) : '— (falta el tacto final)'}</p>
+    <p class="modal-info">El diagnóstico IATF no entra en el procreo.</p>
+    <button type="button" class="btn btn-secundario" id="en-btn-usar-prenadas"${f.prenadas > 0 ? '' : ' disabled'}>Usar como vacas preñadas de la próxima temporada</button>${f.prenadas > 0 ? '' : '<p class="modal-info">Se habilita con el tacto final.</p>'}</div>`;
+  const cats = Object.entries(r.porCategoria).sort((a,b)=>b[1]-a[1]);
+  const tablaCat = cats.length
+    ? '<table class="entore-cat">' + cats.map(([c,n])=>`<tr><td>${esc(c)}</td><td>${n}</td></tr>`).join('') + '</table>'
+    : '<p class="modal-info">Sin vacas cargadas.</p>';
+  let sesionesHTML;
+  if(r.sinBaston) sesionesHTML = `<p class="modal-info">${esc(entoreBastonMsg)}</p>`;
+  else if(!r.sesiones.length) sesionesHTML = '<p class="modal-info">El bastón todavía no tiene tactos de estas vacas.</p>';
+  else sesionesHTML = r.sesiones.map(s=>`<div class="entore-sesion">${esc(s.f)} · ${s.s ? esc(s.s) : 'sin sesión'} · ${s.n} ${s.n === 1 ? 'vaca' : 'vacas'} · <select data-en-sesion="${esc(s.clave)}">${[['diagnostico_iatf','Diagnóstico IATF'],['final','Tacto final'],['ignorar','Ignorar']].map(([v,t])=>`<option value="${v}"${s.clase===v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('');
+  const bloqueSesiones = `<div class="entore-bloque"><h5>Sesiones del bastón</h5>${sesionesHTML}</div>`;
+  const avisos = r.avisos.map(a=>`<p class="entore-aviso" style="color:var(--rojo-hacienda);">${esc(a)}</p>`).join('');
+  resumen.innerHTML = titulo + bloqueIATF + bloqueProcreo +
+    `<div class="entore-bloque"><h5>Por categoría</h5>${tablaCat}</div>` + bloqueSesiones + avisos;
+  resumen.querySelectorAll('select[data-en-sesion]').forEach(sel=>sel.addEventListener('change', ()=>entoreCambiarSesion(sel.dataset.enSesion, sel.value)));
+  const btnPren = entoreEl('en-btn-usar-prenadas'); if(btnPren) btnPren.addEventListener('click', entoreUsarPrenadas);
+  const acc = (tipo, id) => accionesEntorePC ? `<button data-en-${tipo}-editar="${esc(id)}" title="Editar" aria-label="Editar">✏️</button><button data-en-${tipo}-borrar="${esc(id)}" title="Borrar" aria-label="Borrar">🗑</button>` : '';
+  const hist = [
+    ...r.ingresos.map(i=>({f: entoreISO(i.fecha), html: `<article class="hist-item"><strong>Ingreso · ${esc(i.via)}</strong> · ${esc(i.fecha)} · ${i.caravanas.length || i.cantidad} vacas${i.categoria ? ' · ' + esc(i.categoria) : ''}${i.potrero ? ' · ' + esc(i.potrero) : ''}${i.toro ? ' · toro ' + esc(i.toro.nombre || 'Sin nombre') : ''}${i.caravanas.length ? `<details><summary>${i.caravanas.length} caravanas</summary>${esc(i.caravanas.join(', '))}</details>` : ''}${i.obs ? `<div>${esc(i.obs)}</div>` : ''}${acc('ing', i.id)}</article>`})),
+    ...r.tactosMano.map(t=>({f: entoreISO(t.fecha), html: `<article class="hist-item"><strong>Tacto a mano · ${esc(ENTORE_LABEL_CLASE[t.clase] || t.clase)}</strong> · ${esc(t.fecha)} · ${t.prenadas} preñadas · ${t.vacias} vacías${t.categoria ? ' · ' + esc(t.categoria) : ''}${t.obs ? `<div>${esc(t.obs)}</div>` : ''}${acc('tac', t.id)}</article>`}))
+  ].sort((a,b)=>b.f.localeCompare(a.f));
+  const hl = entoreEl('en-historial-lista');
+  if(hl) hl.innerHTML = hist.length ? hist.map(h=>h.html).join('') : '<p>Sin ingresos ni tactos a mano.</p>';
+  if(hl){
+    hl.querySelectorAll('[data-en-ing-editar]').forEach(b=>b.addEventListener('click',()=>entoreEditarIngreso(b.dataset.enIngEditar)));
+    hl.querySelectorAll('[data-en-ing-borrar]').forEach(b=>b.addEventListener('click',()=>entoreBorrarIngreso(b.dataset.enIngBorrar)));
+    hl.querySelectorAll('[data-en-tac-editar]').forEach(b=>b.addEventListener('click',()=>entoreEditarTacto(b.dataset.enTacEditar)));
+    hl.querySelectorAll('[data-en-tac-borrar]').forEach(b=>b.addEventListener('click',()=>entoreBorrarTacto(b.dataset.enTacBorrar)));
+  }
+}
+/* Nuevo entore y elegir fin */
+function entoreAbrirFormNuevo(){
+  entoreEl('en-nombre').value = 'Entore ' + new Date().getFullYear();
+  entoreEl('en-inicio').value = fechaISOHoy();
+  entoreEl('en-obs').value = '';
+  entoreEl('en-fin-nueva').value = '';
+  entoreLlenarSelectFin(entoreEl('en-tarea-fin'));
+  entoreActualizarWrapNueva();
+  entoreMostrarForm('en-form-nuevo');
+}
+function entoreGuardarNuevo(){
+  const nombre = textoManejoSeguro(entoreEl('en-nombre').value, 80);
+  const iso = entoreEl('en-inicio').value;
+  if(!nombre || !iso){ toast('Poné el nombre y la fecha de inicio del entore.'); return; }
+  const tareaFinId = entoreResolverTareaFin(entoreEl('en-tarea-fin').value, entoreEl('en-fin-nueva').value, nombre);
+  if(tareaFinId === undefined) return;
+  const id = crypto.randomUUID();
+  const fechaInicio = fechaISOaDisplay(iso);
+  emitirEntore('entore', {id, nombre, fechaInicio, tareaFinId, sesionesBaston: {}, obs: textoManejoSeguro(entoreEl('en-obs').value,500),
+    usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()}, fechaInicio);
+  entoreSeleccionado = id;
+  entoreOcultarFormularios();
+  entoreLlenarLista(id);
+  renderEntore();
+  toast('Entore guardado');
+}
+function entoreAbrirFormFin(){
+  entoreLlenarSelectFin(entoreEl('en-fin-tarea'));
+  entoreEl('en-fin-fecha2').value = '';
+  entoreActualizarWrapFin();
+  entoreMostrarForm('en-form-fin');
+}
+function entoreGuardarFin(){
+  const e = entoreVivoPorId(entoreSeleccionado); if(!e) return;
+  const tareaFinId = entoreResolverTareaFin(entoreEl('en-fin-tarea').value, entoreEl('en-fin-fecha2').value, e.nombre);
+  if(tareaFinId === undefined) return;
+  emitirEntore('entore_editado', entoreSnapshot(e, {tareaFinId}), fechaISOaDisplay(fechaISOHoy()));
+  entoreOcultarFormularios();
+  renderEntore();
+}
+function entoreCerrar(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  const t = e ? tareaFinDeEntore(e) : null;
+  if(!t) return;
+  if(!confirm('¿Cerrar el entore? Se marca cumplida la tarea Fin de entore.')) return;
+  marcarTareaHecha(t.id);
+  renderEntore();
+}
+function entoreBorrar(){
+  const e = entoreVivoPorId(entoreSeleccionado);
+  if(!e || !accionesEntorePC) return;
+  if(!confirm('¿Borrar el entore ' + e.nombre + '? Sus ingresos y tactos dejan de verse.')) return;
+  emitirEntore('entore_eliminado', {id: e.id, ts: new Date().toISOString()}, fechaISOaDisplay(fechaISOHoy()));
+  entoreSeleccionado = null;
+  entoreOcultarFormularios();
+  entoreLlenarLista(null);
+  renderEntore();
+}
+/* Vacas que entran al entore */
+function entoreLlenarCategorias(id, valor){
+  const s = entoreEl(id); if(!s) return;
+  s.innerHTML = ''; s.add(new Option('— Sin categoría —', ''));
+  CATEGORIAS.forEach(c=>s.add(new Option(c, c)));
+  s.value = valor && CATEGORIAS.includes(valor) ? valor : '';
+}
+function entoreLlenarPotreros(id, valor){
+  const s = entoreEl(id); if(!s) return;
+  s.innerHTML = ''; s.add(new Option('— Sin potrero —', ''));
+  POTREROS_GEO.forEach(p=>s.add(new Option(p.nombre, p.nombre)));
+  s.value = valor && POTREROS_GEO.some(p=>p.nombre===valor) ? valor : '';
+}
+function entoreActualizarToro(){
+  const w = entoreEl('en-toro-wrap'); if(w) w.style.display = entoreEl('en-ing-via').value === 'IATF' ? '' : 'none';
+}
+function entoreLlenarToros(){
+  const dl = entoreEl('en-toros-lista'); if(!dl) return;
+  const nombres = [...new Set((estado.entoreIngresos||[]).filter(i=>i && !i.eliminado && i.via === 'IATF' && i.toro && i.toro.nombre).map(i=>i.toro.nombre))].sort((a,b)=>a.localeCompare(b,'es'));
+  dl.innerHTML = nombres.map(n=>`<option value="${esc(n)}"></option>`).join('');
+}
+// Toro ya usado: si el nombre coincide con uno anterior, llena edad, raza y precio (solo lo que esté vacío).
+function entoreToroConocido(){
+  const nombre = entoreEl('en-toro-nombre').value.trim().toLowerCase(); if(!nombre) return;
+  const previos = (estado.entoreIngresos||[]).filter(i=>i && !i.eliminado && i.via === 'IATF' && i.toro && String(i.toro.nombre||'').trim().toLowerCase() === nombre)
+    .sort((a,b)=> entoreISO(a.fecha).localeCompare(entoreISO(b.fecha)) || String(a._ts||'').localeCompare(String(b._ts||'')));
+  if(!previos.length) return;
+  const t = previos[previos.length-1].toro;
+  if(!entoreEl('en-toro-edad').value.trim() && t.edad) entoreEl('en-toro-edad').value = t.edad;
+  if(!entoreEl('en-toro-raza').value.trim() && t.raza) entoreEl('en-toro-raza').value = t.raza;
+  if(!entoreEl('en-toro-precio').value.trim() && t.precioDosisUSD != null) entoreEl('en-toro-precio').value = String(t.precioDosisUSD).replace('.',',');
+}
+function entoreAbrirFormIngreso(i){
+  entoreLlenarToros();
+  entoreEl('en-ing-fecha').value = i ? entoreISO(i.fecha) : fechaISOHoy();
+  entoreEl('en-ing-via').value = i ? i.via : 'IATF';
+  entoreLlenarCategorias('en-ing-categoria', i ? i.categoria : (CATEGORIAS.includes('Vacas') ? 'Vacas' : ''));
+  entoreLlenarPotreros('en-ing-potrero', i ? i.potrero : '');
+  entoreEl('en-ing-cantidad').value = i ? (i.cantidad || '') : '';
+  entoreEl('en-ing-caravanas').value = i ? i.caravanas.join('\n') : '';
+  entoreEl('en-toro-nombre').value = i && i.toro ? (i.toro.nombre || '') : '';
+  entoreEl('en-toro-edad').value = i && i.toro ? (i.toro.edad || '') : '';
+  entoreEl('en-toro-raza').value = i && i.toro ? (i.toro.raza || '') : '';
+  entoreEl('en-toro-precio').value = i && i.toro && i.toro.precioDosisUSD != null ? String(i.toro.precioDosisUSD).replace('.',',') : '';
+  entoreEl('en-ing-obs').value = i ? (i.obs || '') : '';
+  entoreEl('en-ing-guardar').textContent = i ? 'Guardar corrección' : 'Sumar al entore';
+  entoreActualizarToro();
+  entoreMostrarForm('en-form-ingreso');
+}
+function entoreEditarIngreso(id){
+  const i = (estado.entoreIngresos||[]).find(x=>x.id===id && !x.eliminado); if(!i) return;
+  entoreEditandoIngresoId = id;
+  entoreAbrirFormIngreso(i);
+}
+function entoreGuardarIngreso(){
+  const e = entoreVivoPorId(entoreSeleccionado); if(!e) return;
+  const iso = entoreEl('en-ing-fecha').value;
+  if(!iso){ toast('Poné la fecha.'); return; }
+  const fecha = fechaISOaDisplay(iso);
+  const via = entoreEl('en-ing-via').value === 'IATF' ? 'IATF' : 'Monta natural';
+  const caravanas = normalizarCaravanasEntrada(entoreEl('en-ing-caravanas').value);
+  const raw = entoreEl('en-ing-cantidad').value.trim();
+  if(raw && (!Number.isInteger(Number(raw)) || Number(raw) < 1)){ toast('La cantidad tiene que ser un número entero mayor que cero.'); return; }
+  if(!raw && !caravanas.length){ toast('Poné la cantidad o al menos una caravana.'); return; }
+  const cantidad = raw ? Number(raw) : caravanas.length;
+  let toro = null;
+  if(via === 'IATF'){
+    const nombre = textoManejoSeguro(entoreEl('en-toro-nombre').value, 80);
+    if(!nombre){ toast('Poné el nombre del toro.'); return; }
+    const precioRaw = entoreEl('en-toro-precio').value.trim().replace(',', '.');
+    const precio = precioRaw === '' ? null : Number(precioRaw);
+    if(precio !== null && (!Number.isFinite(precio) || precio < 0)){ toast('El precio de la dosis tiene que ser un número (ej. 12,5).'); return; }
+    toro = {nombre, edad: textoManejoSeguro(entoreEl('en-toro-edad').value, 30), raza: textoManejoSeguro(entoreEl('en-toro-raza').value, 60), precioDosisUSD: precio};
+  }
+  const fin = fechaFinEntore(e);
+  if(fin && entoreISO(fecha) > entoreISO(fin) && !confirm('La fecha es después del fin del entore. ¿Guardar igual?')) return;
+  const editando = entoreEditandoIngresoId;
+  const detalle = {id: editando || crypto.randomUUID(), entoreId: e.id, fecha, via,
+    categoria: entoreEl('en-ing-categoria').value || null, potrero: entoreEl('en-ing-potrero').value || null,
+    cantidad, caravanas, toro, obs: textoManejoSeguro(entoreEl('en-ing-obs').value, 500),
+    usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()};
+  emitirEntore(editando ? 'entore_ingreso_editado' : 'entore_ingreso', detalle, fecha);
+  entoreEditandoIngresoId = null;
+  entoreOcultarFormularios();
+  renderEntore();
+  toast(editando ? 'Ingreso corregido' : 'Vacas sumadas al entore');
+}
+function entoreBorrarIngreso(id){
+  const i = (estado.entoreIngresos||[]).find(x=>x.id===id && !x.eliminado); if(!i) return;
+  if(!confirm('¿Borrar el ingreso de ' + (i.caravanas.length || i.cantidad) + ' vacas del ' + i.fecha + '?')) return;
+  emitirEntore('entore_ingreso_eliminado', {id, entoreId: i.entoreId, ts: new Date().toISOString()}, fechaISOaDisplay(fechaISOHoy()));
+  renderEntore();
+}
+/* Tactos a mano */
+function entoreActualizarInfoTacto(){
+  const p = entoreEl('en-tac-info'); if(!p) return;
+  const r = entoreResumenActual();
+  if(!r){ p.textContent = ''; return; }
+  if(r.sinBaston){ p.textContent = 'Sin señal: no se puede ver qué leyó el bastón.'; return; }
+  const b = entoreEl('en-tac-clase').value === 'final' ? r.final : r.diagnostico;
+  p.textContent = 'El bastón ya leyó ' + (b.prenadasBaston + b.vaciasBaston) + ' vacas en esta clase. Cargá acá solo las que el bastón no leyó.';
+}
+function entoreAbrirFormTacto(t){
+  entoreEl('en-tac-fecha').value = t ? entoreISO(t.fecha) : fechaISOHoy();
+  entoreEl('en-tac-clase').value = t ? t.clase : 'diagnostico_iatf';
+  entoreLlenarCategorias('en-tac-categoria', t ? t.categoria : '');
+  entoreEl('en-tac-prenadas').value = t ? t.prenadas : 0;
+  entoreEl('en-tac-vacias').value = t ? t.vacias : 0;
+  entoreEl('en-tac-obs').value = t ? (t.obs || '') : '';
+  entoreEl('en-tac-guardar').textContent = t ? 'Guardar corrección' : 'Guardar tacto';
+  entoreMostrarForm('en-form-tacto');
+  entoreActualizarInfoTacto();
+}
+function entoreEditarTacto(id){
+  const t = (estado.entoreTactos||[]).find(x=>x.id===id && !x.eliminado); if(!t) return;
+  entoreEditandoTactoId = id;
+  entoreAbrirFormTacto(t);
+}
+function entoreGuardarTacto(){
+  const e = entoreVivoPorId(entoreSeleccionado); if(!e) return;
+  const iso = entoreEl('en-tac-fecha').value;
+  const clase = entoreEl('en-tac-clase').value;
+  if(!iso || !ENTORE_CLASES_TACTO.includes(clase)){ toast('Poné la fecha y el tipo de tacto.'); return; }
+  const rawP = entoreEl('en-tac-prenadas').value.trim(), rawV = entoreEl('en-tac-vacias').value.trim();
+  const P = rawP === '' ? 0 : Number(rawP), V = rawV === '' ? 0 : Number(rawV);
+  if(!Number.isInteger(P) || P < 0 || !Number.isInteger(V) || V < 0 || P + V === 0){
+    toast('Poné cuántas preñadas y cuántas vacías (números enteros, al menos uno mayor que cero).'); return;
+  }
+  const fecha = fechaISOaDisplay(iso);
+  const fin = fechaFinEntore(e);
+  if(clase === 'final' && fin && entoreISO(fecha) < entoreISO(fin) && !confirm('El tacto final suele ser después del fin del entore. ¿Guardar igual?')) return;
+  const editando = entoreEditandoTactoId;
+  const detalle = {id: editando || crypto.randomUUID(), entoreId: e.id, fecha, clase,
+    categoria: entoreEl('en-tac-categoria').value || null, prenadas: P, vacias: V,
+    obs: textoManejoSeguro(entoreEl('en-tac-obs').value, 500), usuario: textoManejoSeguro(usuarioActual(),80), ts: new Date().toISOString()};
+  emitirEntore(editando ? 'entore_tacto_editado' : 'entore_tacto', detalle, fecha);
+  entoreEditandoTactoId = null;
+  entoreOcultarFormularios();
+  renderEntore();
+  toast(editando ? 'Tacto corregido' : 'Tacto guardado');
+}
+function entoreBorrarTacto(id){
+  const t = (estado.entoreTactos||[]).find(x=>x.id===id && !x.eliminado); if(!t) return;
+  if(!confirm('¿Borrar el tacto a mano del ' + t.fecha + '?')) return;
+  emitirEntore('entore_tacto_eliminado', {id, entoreId: t.entoreId, ts: new Date().toISOString()}, fechaISOaDisplay(fechaISOHoy()));
+  renderEntore();
+}
+if(entoreEl('btn-entore')){
+  entoreEl('btn-entore').style.display = CONFIG.entore ? '' : 'none';
+  if(CONFIG.entore){
+    entoreEl('btn-entore').addEventListener('click', ()=>abrirEntore());
+    entoreEl('en-cerrar-x').addEventListener('click', ()=>entoreEl('modal-entore').style.display = 'none');
+    entoreEl('en-lista').addEventListener('change', ()=>{ entoreSeleccionado = entoreEl('en-lista').value || null; entoreOcultarFormularios(); renderEntore(); });
+    entoreEl('en-nuevo').addEventListener('click', entoreAbrirFormNuevo);
+    entoreEl('en-tarea-fin').addEventListener('change', entoreActualizarWrapNueva);
+    entoreEl('en-guardar-entore').addEventListener('click', entoreGuardarNuevo);
+    entoreEl('en-cancelar-entore').addEventListener('click', entoreOcultarFormularios);
+    entoreEl('en-btn-sumar').addEventListener('click', ()=>{ entoreEditandoIngresoId = null; entoreAbrirFormIngreso(null); });
+    entoreEl('en-btn-tacto').addEventListener('click', ()=>{ entoreEditandoTactoId = null; entoreAbrirFormTacto(null); });
+    entoreEl('en-btn-fin').addEventListener('click', entoreAbrirFormFin);
+    entoreEl('en-btn-cerrar').addEventListener('click', entoreCerrar);
+    entoreEl('en-btn-borrar').addEventListener('click', entoreBorrar);
+    entoreEl('en-fin-tarea').addEventListener('change', entoreActualizarWrapFin);
+    entoreEl('en-fin-guardar').addEventListener('click', entoreGuardarFin);
+    entoreEl('en-fin-cancelar').addEventListener('click', entoreOcultarFormularios);
+    entoreEl('en-ing-via').addEventListener('change', entoreActualizarToro);
+    entoreEl('en-ing-guardar').addEventListener('click', entoreGuardarIngreso);
+    entoreEl('en-ing-cancelar').addEventListener('click', ()=>{ entoreEditandoIngresoId = null; entoreOcultarFormularios(); });
+    entoreEl('en-ing-caravanas').addEventListener('input', ()=>{ const n = normalizarCaravanasEntrada(entoreEl('en-ing-caravanas').value).length; if(n) entoreEl('en-ing-cantidad').value = n; });
+    entoreEl('en-ing-csv').addEventListener('change', e=>{
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const rd = new FileReader();
+      rd.onload = ()=>{
+        const x = leerCaravanasDeCsv(decodificarCsvDatamars(rd.result));
+        if(x.error){ toast(x.error); return; }
+        entoreEl('en-ing-caravanas').value = x.caravanas.join('\n');
+        entoreEl('en-ing-caravanas').dispatchEvent(new Event('input', {bubbles:true}));
+        entoreEl('en-ing-cantidad').value = x.caravanas.length;
+      };
+      rd.readAsArrayBuffer(f);
+    });
+    entoreEl('en-toro-nombre').addEventListener('change', entoreToroConocido);
+    entoreEl('en-toro-nombre').addEventListener('input', entoreToroConocido);
+    entoreEl('en-tac-clase').addEventListener('change', entoreActualizarInfoTacto);
+    entoreEl('en-tac-guardar').addEventListener('click', entoreGuardarTacto);
+    entoreEl('en-tac-cancelar').addEventListener('click', ()=>{ entoreEditandoTactoId = null; entoreOcultarFormularios(); });
+  }
+}
 let editandoTareaId=null;
 let accionesTareaPC=false;
 accionesTareaPC=true;
@@ -15689,6 +16473,7 @@ function calendarioDiasEntre(a,b){const x=calendarioOrdinal(a),y=calendarioOrdin
 function calendarioEntradas(){const entradas=[];for(const e of (estado.eventosManejo||[])){if(e.eliminado)continue;const fecha=calendarioFechaISO(e.fecha);entradas.push({clave:`evento:${e.id}`,id:String(e.id),clase:'evento',fecha,tema:textoManejoSeguro(e.tipo,60)||'Evento de manejo',titulo:`📋 ${textoManejoSeguro(e.tipo,60)||'Evento de manejo'}`,subtitulo:[e.potrero,e.categoria,e.cantidad?`${e.cantidad} animales`:null,e.obs].filter(Boolean).map(x=>textoManejoSeguro(String(x),160)).join(' · '),cumplida:false,registro:e});}
   for(const t of (estado.tareas||[])){if(t.eliminada||!t.tema)continue;const hecha=!!t.hecha,fecha=calendarioFechaISO(hecha?(t.fechaHecha||t.fechaPrevista):t.fechaPrevista);entradas.push({clave:`tarea:${t.id}`,id:String(t.id),clase:'tarea',fecha,tema:textoTareaSeguro(t.temaGrupo,60)||'Otras',titulo:`✅ ${textoTareaSeguro(t.tema,160)||'Tarea'}`,subtitulo:[t.puntoNombre||t.potrero,t.obs].filter(Boolean).map(x=>textoTareaSeguro(String(x),160)).join(' · '),cumplida:hecha,registro:t});}
   for(const r of (estado.reportes||[])){const programado=(estado.reportesProgramados||{})[r.id],hecho=!!r.resuelto,fecha=hecho?calendarioFechaISO(r.fechaResuelto||r.fecha):calendarioFechaISO(programado?.fechaPrevista);entradas.push({clave:`reporte:${r.id}`,id:String(r.id),clase:'reporte',fecha,tema:'Infraestructura',titulo:`🔧 ${textoTareaSeguro(r.subtipo,80)||'Reporte de infraestructura'}`,subtitulo:textoTareaSeguro(r.obs,180)||'',cumplida:hecho,registro:r});}
+  if(CONFIG.entore && typeof entoreEntradasCalendario==='function') entradas.push(...entoreEntradasCalendario());
   return entradas;}
 function calendarioFiltrar(entradas){const tipo=document.getElementById('cal-filtro-tipo')?.value||calendarioTipoFiltro,tema=document.getElementById('cal-filtro-tema')?.value||calendarioTemaFiltro;calendarioTipoFiltro=tipo;calendarioTemaFiltro=tema;return entradas.filter(e=>(tipo==='todo'||(tipo==='eventos'?e.clase==='evento':e.clase!=='evento'))&&(!tema||e.tema===tema));}
 function calendarioTextoEstado(e){if(e.cumplida)return{texto:'cumplida',clase:'cal-marca-cumplida'};if(e.clase==='evento')return{texto:'evento',clase:'cal-marca-evento'};if(!e.fecha)return{texto:'sin fecha',clase:'cal-marca-pendiente'};const n=calendarioDiasEntre(e.fecha,fechaISOHoy());return n<0?{texto:'vencida',clase:'cal-marca-vencida'}:n===0?{texto:'hoy',clase:'cal-marca-pendiente'}:{texto:`en ${n} días`,clase:'cal-marca-pendiente'};}
@@ -15699,7 +16484,7 @@ function calendarioMostrarMes(anio,mes){while(mes<1){mes+=12;anio--;}while(mes>1
 function renderCalendario(){if(!CONFIG.manejo)return;const titulo=document.getElementById('cal-mes-titulo'),grilla=document.getElementById('cal-grilla');if(calendarioAnio==null){const hoy=fechaISOHoy().split('-').map(Number);calendarioAnio=hoy[0];calendarioMes=hoy[1];}titulo.textContent=`${CALENDARIO_MESES[calendarioMes-1]} de ${calendarioAnio}`;const todas=calendarioEntradas();calendarioActualizarTemas(todas);const filtradas=calendarioFiltrar(todas),porDia=new Map();filtradas.filter(e=>e.fecha).forEach(e=>{if(!porDia.has(e.fecha))porDia.set(e.fecha,[]);porDia.get(e.fecha).push(e);});let html=CALENDARIO_DIAS.map(d=>`<div class="cal-dia-semana">${d}</div>`).join('');const hoy=fechaISOHoy();html+=calendarioGrilla(calendarioAnio,calendarioMes).map(iso=>{const p=calendarioISOaPartes(iso),items=porDia.get(iso)||[],claseMes=p.mes===calendarioMes?'':' otro-mes',claseHoy=iso===hoy?' hoy':'',seleccionado=iso===calendarioDiaSeleccionado?' seleccionado':'';return `<button class="cal-dia${claseMes}${claseHoy}${seleccionado}" data-cal-dia="${iso}" aria-label="${p.dia} de ${CALENDARIO_MESES[p.mes-1]} de ${p.anio}"><span class="cal-dia-numero">${p.dia}</span>${items.length?`<span class="cal-cantidad">${items.length}</span>`:''}${items.slice(0,3).map(e=>{const estado=calendarioTextoEstado(e);return `<span class="cal-marca ${estado.clase}" data-cal-tipo="${e.clase}" title="${esc(e.titulo)} · ${esc(estado.texto)}">${esc(e.titulo)} · ${esc(estado.texto)}</span>`;}).join('')}${items.length>3?`<span class="cal-marca">+${items.length-3} más</span>`:''}</button>`;}).join('');grilla.innerHTML=html;grilla.querySelectorAll('[data-cal-dia]').forEach(b=>b.addEventListener('click',()=>{calendarioDiaSeleccionado=b.dataset.calDia;renderCalendario();}));calendarioRenderDia(filtradas);calendarioRenderSinFecha(filtradas);}
 function abrirCalendario(){if(!CONFIG.manejo)return;const modal=document.getElementById('modal-calendario');if(!modal)return;if(calendarioAnio==null){const [y,m]=fechaISOHoy().split('-').map(Number);calendarioAnio=y;calendarioMes=m;}modal.style.display='flex';renderCalendario();}
 function calendarioScrollAtributo(attr,id){Array.from(document.querySelectorAll(`[${attr}]`)).find(x=>x.getAttribute(attr)===id)?.scrollIntoView({block:'center'});}
-function calendarioAbrirItem(clave){const sep=String(clave||'').indexOf(':'),clase=clave.slice(0,sep),id=clave.slice(sep+1);document.getElementById('modal-calendario').style.display='none';if(clase==='evento'){abrirEventosManejo();if(accionesEventoManejoPC)editarEventoManejo(id);else calendarioScrollAtributo('data-calendario-evento',id);return;}abrirTareas();if(clase==='tarea'&&accionesTareaPC){editarTarea(id);return;}const tarea=(estado.tareas||[]).find(t=>t.id===id),reporte=(estado.reportes||[]).find(r=>r.id===id);tareaEl('tarea-filtro-estado').value=clase==='tarea'?(tarea?.hecha?'hechas':'pendientes'):(reporte?.resuelto?'hechas':'pendientes');renderTareas();const attr=clase==='reporte'?'data-calendario-reporte':'data-calendario-tarea';calendarioScrollAtributo(attr,id);}
+function calendarioAbrirItem(clave){const sep=String(clave||'').indexOf(':'),clase=clave.slice(0,sep),id=clave.slice(sep+1);document.getElementById('modal-calendario').style.display='none';if(clase==='entore'){if(typeof abrirEntore==='function')abrirEntore(id.split('|')[0]);return;}if(clase==='evento'){abrirEventosManejo();if(accionesEventoManejoPC)editarEventoManejo(id);else calendarioScrollAtributo('data-calendario-evento',id);return;}abrirTareas();if(clase==='tarea'&&accionesTareaPC){editarTarea(id);return;}const tarea=(estado.tareas||[]).find(t=>t.id===id),reporte=(estado.reportes||[]).find(r=>r.id===id);tareaEl('tarea-filtro-estado').value=clase==='tarea'?(tarea?.hecha?'hechas':'pendientes'):(reporte?.resuelto?'hechas':'pendientes');renderTareas();const attr=clase==='reporte'?'data-calendario-reporte':'data-calendario-tarea';calendarioScrollAtributo(attr,id);}
 if(CONFIG.manejo){const cal=document.getElementById('modal-calendario');document.getElementById('btn-calendario').style.display='';document.getElementById('btn-calendario').addEventListener('click',abrirCalendario);document.getElementById('em-abrir-calendario').addEventListener('click',abrirCalendario);document.getElementById('tareas-abrir-calendario').addEventListener('click',abrirCalendario);document.getElementById('cal-mes-anterior').addEventListener('click',()=>calendarioMostrarMes(calendarioAnio,calendarioMes-1));document.getElementById('cal-mes-siguiente').addEventListener('click',()=>calendarioMostrarMes(calendarioAnio,calendarioMes+1));document.getElementById('cal-hoy').addEventListener('click',()=>{const [y,m,d]=fechaISOHoy().split('-');calendarioMostrarMes(+y,+m);calendarioDiaSeleccionado=`${y}-${m}-${d}`;renderCalendario();});['cal-filtro-tipo','cal-filtro-tema'].forEach(id=>document.getElementById(id).addEventListener('change',renderCalendario));const cerrar=()=>{cal.style.display='none';};document.getElementById('cal-cerrar-x').addEventListener('click',cerrar);document.getElementById('cal-cerrar').addEventListener('click',cerrar);cal.addEventListener('click',e=>{if(e.target===cal)cerrar();});}else{const rail=document.querySelector('#pc-rail [data-pc-seccion="calendario"]');if(rail)rail.style.display='none';}
 document.getElementById('btn-lluvias').addEventListener('click', ()=>{
   document.getElementById('ll-fecha').value = fechaISOHoy();
