@@ -97,6 +97,18 @@
   #mapa-leyenda span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
   #mapa-leyenda i{display:inline-block;width:12px;height:12px;border:1px solid rgba(36,31,22,.35);border-radius:3px;flex:none;}
   @media (max-width:600px){#mapa-pintar-control{top:48px;right:8px;font-size:11px;}#mapa-pintar-control select{padding:5px;}#mapa-leyenda{left:8px;right:8px;bottom:8px;max-width:none;gap:4px 7px;font-size:10px;}}
+  /* 29/11/2026: ocultar el panel derecho y arrastrar animales entre potreros en el mapa (solo PC) */
+  /* oculto = sin la columna de la lista. #detalle (la ficha del potrero, ventana fija) y las ventanas que viven dentro de
+     #sidebar siguen andando: tocar un potrero o soltar animales abre la ficha igual y el panel queda oculto. */
+  #main.panel-oculto #sidebar{flex:0 0 0;width:0;min-width:0;border:none;}
+  #main.panel-oculto #sidebar > :not(#detalle):not(.modal-overlay){display:none;}
+  #btn-panel{position:absolute;top:50%;right:0;transform:translateY(-50%);z-index:800;background:var(--verde-monte);color:#fff;border:none;border-radius:10px 0 0 10px;padding:12px 7px;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.3);}
+  #main.panel-oculto #btn-panel{padding:12px 10px;}
+  #btn-panel:focus-visible,#btn-modo-arrastrar:focus-visible{outline:3px solid var(--ocre);outline-offset:1px;}
+  #btn-modo-arrastrar{position:absolute;top:98px;right:14px;z-index:800;background:rgba(250,246,234,.96);color:var(--texto);border:1px solid var(--linea);border-radius:8px;padding:7px 10px;font-family:'Inter',sans-serif;font-weight:600;font-size:12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+  #btn-modo-arrastrar[aria-pressed="true"]{background:#c77b2e;color:#fff;border-color:#c77b2e;}
+  #map.modo-arrastrar,#map.modo-arrastrar .leaflet-interactive{cursor:grab !important;}
+  #map.modo-arrastrar.arrastrando,#map.modo-arrastrar.arrastrando .leaflet-interactive{cursor:grabbing !important;}
 <!-- @pc:end -->
   /* pantallas muy angostas (≤345 px): no entran entre el zoom y Satelital, van debajo del zoom */
   @media (max-width:345px){ .capas-puntos{top:84px;left:10px;} }
@@ -845,6 +857,8 @@
         </select>
       </div>
       <div id="mapa-leyenda" aria-live="polite"></div>
+      <button id="btn-modo-arrastrar" type="button" aria-pressed="false" title="Arrastrar animales de un potrero a otro con el mouse">🐄 Arrastrar animales</button>
+      <button id="btn-panel" type="button" aria-expanded="true" title="Ocultar el panel de potreros">⟩</button>
 <!-- @pc:end -->
 <!-- @movil:start -->
       <button id="btn-gps" style="position:absolute;top:58px;right:14px;z-index:800;background:#2a6bd6;color:#fff;border:none;border-radius:20px;padding:8px 14px;font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);">📍 Mi ubicación</button>
@@ -6792,6 +6806,9 @@ function dibujarPotrero(p){
     if(modoColocarReporte){ L.DomEvent.stopPropagation(e); colocarReporteEn(e.latlng); return; }
     if(modoColocarMuerte){ L.DomEvent.stopPropagation(e); colocarUbicMuerteEn(e.latlng); return; }
     if(modoDibujarPotrero){ L.DomEvent.stopPropagation(e); agregarVerticeDibujo(e.latlng); return; }
+// @pc:start
+    if(modoArrastrarAnimales){ L.DomEvent.stopPropagation(e); return; }
+// @pc:end
     // @mapLabels:start
     poly.setPopupContent(popupContenidoPotrero(p.nombre));
     poly.openPopup(e.latlng);
@@ -6800,6 +6817,20 @@ function dibujarPotrero(p){
   });
 // @pc:start
   poly.bindTooltip(()=>tooltipPotreroPC(p.nombre), {sticky:true});
+  // Arrastrar animales (29/11/2026): apretar acá empieza, el mouseover dice sobre qué potrero se suelta
+  poly.on('mousedown', (e)=>{
+    if(!modoArrastrarAnimales || modoColocarPunto || modoColocarReporte || modoColocarMuerte || modoDibujarPotrero) return;
+    if(e.originalEvent) L.DomEvent.preventDefault(e.originalEvent);
+    empezarArrastre(parteTapada(p.nombre) || p.nombre, e.latlng);
+  });
+  poly.on('mouseover', ()=>{
+    potreroBajoCursor = parteTapada(p.nombre) || p.nombre;
+    if(arrastreOrigen && potreroBajoCursor !== arrastreOrigen.nombre) poly.setStyle({weight:4, color:'#c77b2e'});
+  });
+  poly.on('mouseout', ()=>{
+    if(potreroBajoCursor === (parteTapada(p.nombre) || p.nombre)) potreroBajoCursor = null;
+    if(arrastreOrigen) refrescarColoresMapa();
+  });
 // @pc:end
 // @movil:start
   poly.bindTooltip(esc(p.nombre), {sticky:true});
@@ -7663,6 +7694,9 @@ function ocultarAvisoDibujo(){
   if(avisoDibujo){ avisoDibujo.remove(); avisoDibujo = null; }
 }
 function iniciarDibujoPotrero(nombre){
+// @pc:start
+  if(modoArrastrarAnimales) salirModoArrastrar();
+// @pc:end
   modoDibujarPotrero = {nombre};
   limpiarCapasDibujo();
   map.doubleClickZoom.disable();
@@ -7705,6 +7739,112 @@ function terminarDibujoPotrero(){
 map.on('dblclick', ()=>{
   if(modoDibujarPotrero) terminarDibujoPotrero();
 });
+// @pc:start
+/* ======================= OCULTAR EL PANEL Y ARRASTRAR ANIMALES (solo PC, 29/11/2026) =======================
+   Pedro: "la ventana derecha de los potreros la pueda ocultar y poder con el mouse arrastrar los animales de
+   un potrero a otro". El panel (#sidebar) se oculta con #btn-panel y se recuerda en esta PC (localStorage; no
+   va a `estado` ni a Supabase). Con el modo "🐄 Arrastrar animales" prendido el mapa no se corre: se aprieta en
+   un potrero con animales, se suelta en otro y se abre el formulario "Mover" de siempre con ese destino. No hay
+   evento nuevo: guardado, historial y sincronización son los de "⇄ Mover una categoría".
+   Los eventos reales del mouse de Leaflet no corren en jsdom: esto se prueba a mano en el navegador. */
+const CLAVE_PANEL_OCULTO = 'potreros_panel_oculto_' + ESTABLECIMIENTO;
+function panelOculto(){ return document.getElementById('main').classList.contains('panel-oculto'); }
+function ponerPanelOculto(ocultar, guardar){
+  document.getElementById('main').classList.toggle('panel-oculto', !!ocultar);
+  const b = document.getElementById('btn-panel');
+  if(b){
+    b.textContent = ocultar ? '⟨ Potreros' : '⟩';
+    b.title = ocultar ? 'Mostrar el panel de potreros' : 'Ocultar el panel de potreros';
+    b.setAttribute('aria-expanded', ocultar ? 'false' : 'true');
+  }
+  if(guardar !== false){ try{ localStorage.setItem(CLAVE_PANEL_OCULTO, ocultar ? '1' : '0'); }catch(e){} }
+  try{ map.invalidateSize(); }catch(e){}
+}
+document.getElementById('btn-panel').addEventListener('click', ()=> ponerPanelOculto(!panelOculto()));
+try{ if(localStorage.getItem(CLAVE_PANEL_OCULTO) === '1') ponerPanelOculto(true, false); }catch(e){}
+
+let modoArrastrarAnimales = false;
+let arrastreOrigen = null;      // {nombre, latlng} mientras se tiene apretado el mouse
+let arrastreLinea = null;       // línea punteada del origen al mouse
+let potreroBajoCursor = null;   // lo pone el mouseover de cada potrero (dibujarPotrero)
+let avisoArrastre = null;
+function activarModoArrastrar(){
+  if(modoDibujarPotrero) cancelarDibujoPotrero();
+  modoArrastrarAnimales = true;
+  map.dragging.disable();
+  const b = document.getElementById('btn-modo-arrastrar');
+  b.setAttribute('aria-pressed', 'true');
+  b.textContent = '🐄 Arrastrando: ON';
+  document.getElementById('map').classList.add('modo-arrastrar');
+  if(avisoArrastre) avisoArrastre.remove();
+  avisoArrastre = document.createElement('div');
+  avisoArrastre.className = 'dibujo-controles arrastre-aviso';
+  avisoArrastre.innerHTML = `<span>🐄 Apretá en un potrero con animales y soltá en otro · Esc para salir</span><button class="db-cancelar" type="button">✕ Salir</button>`;
+  document.body.appendChild(avisoArrastre);
+  avisoArrastre.querySelector('button').addEventListener('click', salirModoArrastrar);
+}
+function salirModoArrastrar(){
+  modoArrastrarAnimales = false;
+  cancelarArrastreEnCurso();
+  map.dragging.enable();
+  const b = document.getElementById('btn-modo-arrastrar');
+  b.setAttribute('aria-pressed', 'false');
+  b.textContent = '🐄 Arrastrar animales';
+  document.getElementById('map').classList.remove('modo-arrastrar');
+  if(avisoArrastre){ avisoArrastre.remove(); avisoArrastre = null; }
+}
+function empezarArrastre(nombre, latlng){
+  if(!modoArrastrarAnimales || !nombre || !estado.potreros[nombre]) return false;
+  if(totalPotrero(nombre) <= 0){ toast(`No hay animales en ${nombre} para mover`); return false; }
+  arrastreOrigen = {nombre, latlng: latlng || null};
+  document.getElementById('map').classList.add('arrastrando');
+  return true;
+}
+function moverLineaArrastre(latlng){
+  if(!arrastreOrigen || !arrastreOrigen.latlng || !latlng) return;
+  if(arrastreLinea) arrastreLinea.setLatLngs([arrastreOrigen.latlng, latlng]);
+  else arrastreLinea = L.polyline([arrastreOrigen.latlng, latlng], {color:'#c77b2e', weight:3, dashArray:'8,6', interactive:false}).addTo(map);
+}
+function cancelarArrastreEnCurso(){
+  const habia = !!arrastreOrigen;
+  arrastreOrigen = null;
+  if(arrastreLinea){ map.removeLayer(arrastreLinea); arrastreLinea = null; }
+  document.getElementById('map').classList.remove('arrastrando');
+  if(habia) refrescarColoresMapa();   // saca el resaltado del potrero de destino
+}
+function terminarArrastre(destino){
+  if(!modoArrastrarAnimales || !arrastreOrigen){ cancelarArrastreEnCurso(); return false; }
+  const origen = arrastreOrigen.nombre;
+  cancelarArrastreEnCurso();
+  if(!destino || destino === origen) return false;
+  return soltarAnimales(origen, destino);
+}
+/* Abre el formulario "Mover" de siempre desde `origen` con `destino` ya elegido. Devuelve true si lo abrió. */
+function soltarAnimales(origen, destino){
+  if(!origen || !destino || origen === destino) return false;
+  if(!estado.potreros[origen] || !estado.potreros[destino]) return false;
+  if(totalPotrero(origen) <= 0){ toast(`No hay animales en ${origen} para mover`); return false; }
+  // con el panel oculto la ficha (#detalle) se ve igual: es una ventana aparte, el panel queda como lo dejó Pedro
+  seleccionActual = origen;
+  refrescarColoresMapa();
+  renderLista(document.getElementById('buscador').value);
+  renderDetalle(origen);
+  mostrarFormulario(origen, 'mover');
+  const sel = document.getElementById('f-destino');
+  if(!sel) return false;
+  if(Array.from(sel.options).some(o => o.value === destino)) sel.value = destino;
+  else toast(`${destino} no está en la lista de destinos: elegilo a mano`);
+  return true;
+}
+document.getElementById('btn-modo-arrastrar').addEventListener('click', ()=>{
+  if(modoArrastrarAnimales) salirModoArrastrar(); else activarModoArrastrar();
+});
+map.on('mousemove', e => { if(arrastreOrigen) moverLineaArrastre(e.latlng); });
+map.on('mouseup', () => { if(arrastreOrigen) terminarArrastre(potreroBajoCursor); });
+// soltó fuera del mapa: se cancela (el mouseup del mapa, si lo hubo, ya corrió)
+document.addEventListener('mouseup', () => { setTimeout(() => { if(arrastreOrigen) cancelarArrastreEnCurso(); }, 0); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && modoArrastrarAnimales) salirModoArrastrar(); });
+// @pc:end
 
 /* Un doble vacío no se dibuja (se pisaría con sus partes): se saca del mapa y se vuelve a poner cuando tiene animales. */
 function mostrarPoligono(item, visible){
