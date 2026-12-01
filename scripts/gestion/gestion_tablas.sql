@@ -169,6 +169,7 @@ grant select, insert, update on table public.gestion_parametros, public.gestion_
 grant select on table public.gestion_caja, public.gestion_rubros to authenticated;
 grant select, insert, update, delete on table public.gestion_usuarios, public.gestion_parametros, public.gestion_tramo_manual,
   public.gestion_existencias, public.gestion_caja, public.gestion_rubros to service_role;
+grant usage, select on sequence public.gestion_caja_id_seq to service_role;
 -- Lectura de lo operativo: authenticated hoy no tiene ningún permiso en public (verificado el 1/12/2026).
 grant select on table public.eventos_sync, public.stock_potreros, public.animales_caravana, public.movimientos_dicose to authenticated;
 grant select on public.movimientos_dicose_vigentes to authenticated;
