@@ -15,12 +15,10 @@ queda marcada **[decisión]** para que Pedro la confirme o la cambie.
   corregido en julio quedaría contado en el ejercicio anterior.
 - **Propio**: la clave `categoría||dueño` cuyo dueño está en la lista de propios del campo (`diseno.md` §1), **no** el
   criterio de la app (`esDuenoAjeno`). Todo lo demás es ajeno. `""` (sin firma) es propio.
-- **Dos cálculos en paralelo** (porque la app resta con piso 0 por celda, ver `efectos.md` §5):
-  - **Hechos**: lo que pasó de verdad. Ventas, muertes y consumo por su `cantidad`. Es lo que usa la Carpeta
-    **[decisión, pregunta 8 de `diseno.md`]**.
-  - **Réplica de la app**: se aplican los eventos por potrero y clave, en orden de `creado_en` y con el mismo piso que
-    la app. Sirve para el cuadre y para la carga mensual.
-  - La diferencia entre los dos son los animales que "faltaban en la app" y se muestra en Pendientes.
+- **Hechos, sin piso** (la app resta con piso 0 por celda, ver `efectos.md` §5): el motor cuenta lo que pasó de verdad
+  (ventas, muertes y consumo por su `cantidad`) y no corta en 0. Una celda potrero × categoría × dueño que da
+  negativa es un animal que **faltaba en la app**, y va a Pendientes **[decisión, pregunta 8 de `diseno.md`]**. No se
+  replica el piso de la app (ver `motor.md`).
 - **Especies**: bovino y ovino entran en producción y resultados. Los equinos cuentan solo en la carga (UG) y, si se
   venden, como venta **[decisión]**.
 - **SP** = superficie de pastoreo en ha (`gestion_parametros`). Todos los "por ha" dividen por SP.
@@ -55,8 +53,8 @@ N_fin(c) = N_ini(c)
   ajeno o al revés.
 - **Carga inicial**: es el seed del config (20/08/2026) más los `ingreso` que Pedro marque como carga (`diseno.md`
   §3). No cuenta como entrada.
-- **Cuadre**: la réplica de la app al cierre contra la reconstrucción de "Verificar stock", que incluye potreros,
-  vecinos y campo ajeno. No se cuadra contra `stock_potreros`, que solo tiene potreros.
+- **Cuadre**: las existencias por potrero contra `stock_potreros` (la app) a la misma fecha. Las diferencias son las
+  celdas donde la app cortó en 0. Vecinos y campo ajeno no están en `stock_potreros`: se muestran aparte.
 - La regla exacta de cada `tipo` y de cada corrección está en `efectos.md`.
 
 ## 2. Kilos producidos (por especie)
@@ -107,7 +105,8 @@ Dotación = promedio de UG_m de los meses con datos ÷ SP
   equina, total, y de eso cuánto es ajeno.
 - Los propios que están en el vecino o en un campo ajeno **no cuentan en la carga**, porque no comen pasto de este
   campo, pero sí en la existencia.
-- Sale de la réplica de la app, por potrero, porque la regla de la vaca con ternero es por potrero.
+- Sale de las existencias por potrero (no del total), porque la regla de la vaca con ternero es por potrero. Las celdas
+  negativas cuentan como 0 para la carga.
 - **Meses antes del arranque** (2026-27: julio y agosto) se calculan por campo, no por potrero, con la existencia al
   1/jul más el tramo manual. Los ajenos de esos meses se toman iguales a los del arranque, marcados como estimados.
 
