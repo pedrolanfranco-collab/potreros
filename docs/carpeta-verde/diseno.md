@@ -130,7 +130,7 @@ Regla:
 | Señalada ovina | `senalada` (+ `_editada` / `_eliminada`) | Existe |
 | Esquila y lana | `esquila` (+ `_editada` / `_eliminada`) | Existe desde el 15/11/2026 |
 | Lluvias | `lluvia` (+ `_editada` / `_eliminada`) | Existe |
-| Superficie | `potrerosGeo[].area` del config (texto, en ha) | La Vuelta 810 ha físicas (`haFisicas()`; 838 contando dos veces 1+2 y 19+20). María Laura 256 ha + 3 potreros sin área. El polígono no sirve: algunos dan 3–4 veces lo declarado |
+| Superficie | La app: `potrerosGeo[].area` del config; si falta, el área del polígono (`calcAreaHa`), como hace la app (decisión de Pedro, 1/12/2026) | **La Vuelta: 810 ha de pastoreo** (`haFisicas()`, sin contar dos veces 1+2 y 19+20): **654 propias y 156 en pastoreo en zona forestal**. **María Laura: ~410 ha, todo en pastoreo por ahora**: Tajamar 105 y Uno 151 declaradas; Casco 5,8, Rincón 129,7 y Manantial 18,2 por polígono (en Tajamar y Uno el polígono da casi lo declarado, así que es confiable). En La Vuelta los polígonos de 1, 2, 3, 5 y 6 dan 3–4 veces lo declarado: ahí manda lo declarado |
 | Coeficientes UG | `ESPECIES` / `estado.ugCoef`, `coefUG()` por mes | Existe. `stock_potreros.ug` es foto de hoy con `UG_DEFAULT`: no sirve para la carga anual |
 | Caja | Zureo | **No está en Supabase** (§8) |
 | Precios para valorar el ganado (inicio y cierre) | — | **No existe**: lo carga Pedro (§5) |
@@ -280,7 +280,7 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
 
 1. María Laura: ¿qué querés ver en su carpeta? ¿Tiene contabilidad propia en Zureo, cuentas separadas o va por fuera?
    ¿Los otros dueños pagan pastoreo?
-2. Superficie de pastoreo de cada campo, y el área de los 3 potreros de María Laura que no la tienen.
+2. ~~Superficie~~ Resuelto: sale de la app. La Vuelta 810 ha (654 propias + 156 en pastoreo forestal); María Laura ~410 ha, en pastoreo. Lo que se pague por el pastoreo forestal o por María Laura va como **renta** (resta en el Ingreso Neto, no en el costo de producción).
 3. Clasificación de los gastos: ¿qué códigos son de la casa o la familia (no entran en el costo de producción)?
 4. Precios para valorar el ganado al inicio y al cierre: ¿de dónde los tomamos (ACG/INAC, tus propias ventas, un
    valor fijo)?
