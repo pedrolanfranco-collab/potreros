@@ -1,7 +1,8 @@
-# Gestión del ejercicio ("Carpeta Verde" propia) — diseño, borrador 2
+# Gestión del ejercicio ("Carpeta Verde" propia) — diseño, borrador 3
 
 Estado: **borrador para revisar con Pedro** (1/12/2026). No hay código ni SQL todavía.
 - Borrador 2: incorpora la revisión del borrador 1 (balance completo, arranque del registro, seguridad, escrituras).
+- Borrador 3: decisiones de Pedro del 1/12/2026 (se empieza de cero, login, tramo julio–agosto a mano).
 
 Objetivo: dejar de llevar la Carpeta Verde en Excel y tener los resultados del ejercicio (1/jul–30/jun) en una
 página propia que usa Supabase y lo que ya registran las apps. Uso personal: no hace falta generar el `.xlsm` del
@@ -41,11 +42,14 @@ Plan Agropecuario; se toma su método para que los números sean comparables con
 
 ## 2. Indicadores (por hectárea de superficie de pastoreo, por ejercicio)
 
-Las fórmulas exactas se **copian de la Carpeta 2025-26 de La Vuelta** en la Fase 0, antes de programar: factor de la
-lana, cómo se valora la diferencia de inventario y qué entra en el costo.
+**Se empieza de cero** (decisión de Pedro, 1/12/2026): la Carpeta 2025-26 casi no tiene datos, así que no se copian
+fórmulas de un Excel. Las fórmulas se escriben en `formulas.md` (Fase 0), con el método del Plan Agropecuario
+(Ingreso de Capital = Producto Bruto − costos de producción; Ingreso Neto = Ingreso de Capital − renta − intereses).
+Cada una queda escrita y probada con un ejemplo a mano antes de programarla. Los parámetros discutibles (factor de la
+lana, precios de valoración) quedan en `gestion_parametros`, a la vista y editables.
 
 Las referencias son de una presentación externa: Plan Agropecuario, "Resultados de Carpetas Verdes 2024-25",
-criadores del Norte, Litoral Norte y Centro Norte. Se verifican en la Fase 0 antes de dejarlas fijas en pantalla.
+criadores del Norte, Litoral Norte y Centro Norte. Se muestran como referencia, con la fuente, no como meta.
 
 | Indicador | Cálculo | Ref. criadores Norte 2024-25 |
 |---|---|---|
@@ -69,8 +73,9 @@ ejemplo, la UG/ha de María Laura queda bloqueada mientras falte el área de 3 p
 
 ## 3. Arranque del registro: el ejercicio 2026-27 es de transición
 
-Los eventos empiezan el **22/08/2026 (La Vuelta)** y el **31/08/2026 (María Laura)**. La existencia al 30/06/2026
-está solo en la Carpeta 2025-26, y lo que pasó entre el 1/jul y el arranque no está en la base. Además, la carga
+Los eventos empiezan el **22/08/2026 (La Vuelta)** y el **31/08/2026 (María Laura)**. No hay existencia al
+30/06/2026 en ningún sistema propio (la Carpeta 2025-26 casi no tiene datos), y lo que pasó entre el 1/jul y el
+arranque no está en la base. Además, la carga
 inicial entró como `ingreso` (La Vuelta por `cargaInicialSeed`; María Laura con 21 ingresos y 443 cabezas): si se
 sumara como entrada, se contaría dos veces.
 
@@ -79,10 +84,12 @@ Regla:
   balance.
 - **Existencia de arranque** = stock reconstruido justo después de la carga inicial. Es el punto de partida de los
   eventos.
-- **Tramo del 1/jul al arranque**: se carga a mano en `gestion_tramo_manual` (compras, ventas, muertes, consumo y
-  nacimientos por categoría), sacado de la Carpeta 2026-27 en Excel si Pedro la llevó hasta agosto, o de DICOSE.
-- **Control**: existencia Carpeta al 30/6 + tramo manual = existencia de arranque. La diferencia se muestra; no se
-  esconde.
+- **Tramo del 1/jul al arranque**: **se carga a mano** (decisión de Pedro, 1/12/2026) en `gestion_tramo_manual`:
+  compras, ventas, muertes, consumo y nacimientos por categoría, con kilos e importe cuando los haya.
+- **Existencia al 1/jul/2026** = existencia de arranque − entradas del tramo + salidas del tramo, por categoría. Se
+  calcula hacia atrás; no hay que cargarla.
+- **Control**: compararla con la declaración jurada DICOSE al 30/06/2026, si Pedro la tiene. La diferencia se
+  muestra; no se esconde.
 - Desde 2027-28 todo sale de eventos: la existencia inicial es la de cierre guardada por "Cerrar ejercicio".
 
 ## 4. De dónde sale cada dato
@@ -119,21 +126,28 @@ Todo en un único `scripts/gestion/gestion_tablas.sql`, idempotente y aditivo, c
 Toda escritura desde la página confirma con `.select('id')`, porque una RLS que bloquea contesta 200 con lista vacía
 (regla 12). Ningún agente con navegador prueba `gestion/` contra el Supabase real (regla 17).
 
-### Seguridad: hace falta un login, no otra clave compartida
+### Seguridad: login con mail y contraseña (decidido)
 
-La caja y los resultados **no** pueden abrirse con la clave del campo, porque la tienen los empleados.
+**Decisión de Pedro (1/12/2026):** Supabase Auth con mail y contraseña, por ahora solo para Pedro. Más adelante
+quizás Felipe, con su propio usuario. Los usuarios se crean a mano desde el panel de Supabase; la página no tiene
+"registrarse". Las políticas permiten solo a los `auth.uid()` de una lista (`gestion_usuarios`), así que sumar o sacar
+a alguien es agregar o borrar una fila.
 
-Se evaluó una "clave de gestión" con el mismo mecanismo `x-clave-campo`. Funciona, pero tiene estas debilidades:
-- **Fuerza bruta.** Solo `verificar_clave` demora 0,5 s; un GET directo a la tabla, no.
-- **Robo de la clave.** Se guardaría en el `localStorage` del mismo origen que las 9 apps y los tableros.
-- **Control.** No se puede revocar por persona ni queda registro de quién leyó.
-
-**Propuesta: Supabase Auth** solo para Pedro (y quien él diga).
-- Las tablas `gestion_*` dan permiso al rol `authenticated` con políticas por `auth.uid()`, y nada a `anon`.
+Cómo:
+- Las tablas `gestion_*` dan permiso al rol `authenticated` con políticas por `auth.uid()` en `gestion_usuarios`, y
+  nada a `anon`.
+- **Registro público apagado** en Supabase Auth: si no, cualquiera crea una cuenta y obtiene el rol `authenticated`.
+  Antes de activar Auth se revisa que **ninguna política existente** dé permisos a `authenticated` en general.
 - La página pide login y, aparte, la clave de cada campo para leer `eventos_sync`.
 - Cuidar que `'gestion'` no quede en `establecimientos_permitidos()` ni en `campos_abiertos`, y que ninguna política
   existente acepte "cualquier clave válida".
 - Se diseña con la guía 11 antes de crear nada.
+
+Por qué no otra clave compartida (la caja no puede abrirse con la clave del campo, que tienen los empleados, y una
+"clave de gestión" con el mismo mecanismo `x-clave-campo` tiene estas debilidades):
+- **Fuerza bruta.** Solo `verificar_clave` demora 0,5 s; un GET directo a la tabla, no.
+- **Robo de la clave.** Se guardaría en el `localStorage` del mismo origen que las 9 apps y los tableros.
+- **Control.** No se puede revocar por persona ni queda registro de quién leyó.
 
 ## 6. Cálculo: cómo se lee y cómo se reconstruye
 
@@ -225,25 +239,26 @@ Se reusa la extracción de la skill `zureo-carpeta-verde` (`cargar_zureo.py`) y 
 
 | Fase | Qué | Necesita |
 |---|---|---|
-| 0 | Leer la Carpeta 2025-26: fórmulas de resultados, existencia al 30/6, códigos de caja. Verificar las referencias | El `.xlsm` |
-| 1 | Motor de cálculo y tabla de efectos con pruebas (sin pantalla ni SQL) | Fase 0 |
-| 2 | SQL + login + página: físico de La Vuelta 2026-27 (arranque, tramo manual, balance y cuadre, UG/ha, lluvias, muertes, nacimientos, señalada, esquila) | Decidir el login, superficie |
+| 0 | Escribir las fórmulas en `docs/carpeta-verde/formulas.md`, cada una con un ejemplo numérico hecho a mano, y la tabla de efectos de cada tipo de evento sacada del código que lo aplica | Nada de afuera |
+| 1 | Motor de cálculo (`gestion/calculo.js`, funciones puras) con pruebas en jsdom que usan los ejemplos de la Fase 0. Sin pantalla ni SQL | Fase 0 aprobada |
+| 2 | SQL + login + página: físico de La Vuelta 2026-27 (arranque, tramo manual, existencia al 1/jul, balance y cuadre, UG/ha, lluvias, muertes, nacimientos, señalada, esquila) | Usuario de Pedro creado, superficie |
 | 3 | Kilos y carne equivalente: pesos por categoría, kilos faltantes, medidos y estimados | Parámetros cargados |
 | 4 | Caja y resultados: importador de Zureo, clasificación de rubros, Producto Bruto, costo, Ingreso de Capital, Ingreso Neto | Clasificación confirmada |
 | 5 | María Laura y la Consolidada | Respuestas de abajo |
-| 6 | "Cerrar ejercicio" y serie histórica: cargar solo los resultados de las Carpetas N° 1–6 para comparar | — |
+| 6 | "Cerrar ejercicio" y, si las Carpetas N° 1–5 tienen datos, cargar solo sus resultados para comparar | — |
 
 ## 11. Preguntas abiertas para Pedro
 
-1. ~~María Laura: ¿quiénes son propios?~~ Resuelto: solo Silvia (1/12/2026).
-2. María Laura: ¿qué querés ver en su carpeta? ¿Tiene contabilidad propia en Zureo, cuentas separadas o va por fuera?
+Resueltas el 1/12/2026: en María Laura solo Silvia es propia; login con mail y contraseña (Pedro; quizás Felipe más
+adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la Carpeta 2025-26.
+
+1. María Laura: ¿qué querés ver en su carpeta? ¿Tiene contabilidad propia en Zureo, cuentas separadas o va por fuera?
    ¿Los otros dueños pagan pastoreo?
-3. Superficie de pastoreo de cada campo, y el área de los 3 potreros de María Laura que no la tienen.
-4. Clasificación de los gastos: ¿qué códigos son de la casa o la familia (no entran en el costo de producción)?
-5. Precios para valorar el ganado al inicio y al cierre: ¿de dónde los tomamos (ACG/INAC, tus propias ventas, un
+2. Superficie de pastoreo de cada campo, y el área de los 3 potreros de María Laura que no la tienen.
+3. Clasificación de los gastos: ¿qué códigos son de la casa o la familia (no entran en el costo de producción)?
+4. Precios para valorar el ganado al inicio y al cierre: ¿de dónde los tomamos (ACG/INAC, tus propias ventas, un
    valor fijo)?
-6. Marcación vacuna: ¿se agrega un registro de marcación (terneros marcados por sexo, como la señalada) o alcanza con
+5. Marcación vacuna: ¿se agrega un registro de marcación (terneros marcados por sexo, como la señalada) o alcanza con
    aproximarla con los nacimientos?
-7. Login: ¿te sirve entrar con un usuario (mail y contraseña) a la página de gestión? ¿Quién más debería tener acceso?
-8. Tramo del 1/jul al arranque de 2026-27: ¿lo tenés en la Carpeta 2026-27 de Excel o en DICOSE?
-9. Archivo `CARPETA VERDE 2025-2026.xlsm` (subirlo o conectar la carpeta de OneDrive).
+6. ¿Tenés la declaración jurada DICOSE al 30/06/2026? Sirve para controlar la existencia al 1/jul calculada hacia
+   atrás.
