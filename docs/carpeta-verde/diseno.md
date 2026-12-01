@@ -75,13 +75,20 @@ ejemplo, la UG/ha de María Laura queda bloqueada mientras falte el área de 3 p
 
 Los eventos empiezan el **22/08/2026 (La Vuelta)** y el **31/08/2026 (María Laura)**. No hay existencia al
 30/06/2026 en ningún sistema propio (la Carpeta 2025-26 casi no tiene datos), y lo que pasó entre el 1/jul y el
-arranque no está en la base. Además, la carga
-inicial entró como `ingreso` (La Vuelta por `cargaInicialSeed`; María Laura con 21 ingresos y 443 cabezas): si se
-sumara como entrada, se contaría dos veces.
+arranque no está en la base.
+
+Cómo arrancó el stock en la app (verificado el 1/12/2026, ver `efectos.md` §5):
+- La carga inicial **no es un evento**: es `CONFIG.cargaInicialSeed` del 20/08/2026. En La Vuelta son 827 cabezas en
+  13 potreros; en María Laura, 36 cabezas en 3 potreros.
+- Después hubo `ingreso` cargados a mano que **pueden ser la carga inicial de hecho**:
+  - María Laura: 21 ingresos, 443 cabezas, el 10 y 11/09/2026.
+  - La Vuelta: 12 ingresos, 140 cabezas, entre el 11/09 y el 1/10/2026.
+  - Si fueron animales que ya estaban en el campo y se contaran como entrada, se contarían dos veces. Lo confirma
+    Pedro (§11).
 
 Regla:
-- **Fecha de arranque por campo** (`gestion.fechaArranque` en el config). Los eventos de carga inicial no entran al
-  balance.
+- **Carga inicial por campo** = el seed más los ingresos que Pedro marque como carga (lista de `event_id` o fecha
+  tope en `gestion_parametros`). No entran al balance como entradas.
 - **Existencia de arranque** = stock reconstruido justo después de la carga inicial. Es el punto de partida de los
   eventos.
 - **Tramo del 1/jul al arranque**: **se carga a mano** (decisión de Pedro, 1/12/2026) en `gestion_tramo_manual`:
@@ -262,3 +269,7 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
    aproximarla con los nacimientos?
 6. ¿Tenés la declaración jurada DICOSE al 30/06/2026? Sirve para controlar la existencia al 1/jul calculada hacia
    atrás.
+7. Ingresos de septiembre: los 443 animales que se cargaron en María Laura el 10 y 11/09/2026, y los 140 de La Vuelta
+   entre el 11/09 y el 1/10/2026, ¿eran animales que ya estaban (carga inicial) o llegaron en esas fechas?
+8. Cuando la app no tenía el stock de lo que se vendió, murió o se consumió, ¿la Carpeta cuenta lo que pasó de verdad
+   (recomendado; la diferencia aparece en el cuadre como "faltaba en la app") o solo lo que la app pudo restar?

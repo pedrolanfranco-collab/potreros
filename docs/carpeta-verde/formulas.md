@@ -11,8 +11,16 @@ queda marcada **[decisión]** para que Pedro la confirme o la cambie.
 ## 0. Convenciones
 
 - **Ejercicio** `E` = del 1/jul del año `a` al 30/jun de `a+1`. Un evento cae en el ejercicio por su `fecha_cliente`.
-- **Propio**: la clave `categoría||dueño` cuyo dueño está en la lista de propios del campo (`diseno.md` §1). Todo lo
-  demás es ajeno.
+  Una corrección cae en el ejercicio del evento que corrige, no en el de su propia `fecha_cliente`. Si no, un error
+  corregido en julio quedaría contado en el ejercicio anterior.
+- **Propio**: la clave `categoría||dueño` cuyo dueño está en la lista de propios del campo (`diseno.md` §1), **no** el
+  criterio de la app (`esDuenoAjeno`). Todo lo demás es ajeno. `""` (sin firma) es propio.
+- **Dos cálculos en paralelo** (porque la app resta con piso 0 por celda, ver `efectos.md` §5):
+  - **Hechos**: lo que pasó de verdad. Ventas, muertes y consumo por su `cantidad`. Es lo que usa la Carpeta
+    **[decisión, pregunta 8 de `diseno.md`]**.
+  - **Réplica de la app**: se aplican los eventos por potrero y clave, en orden de `creado_en` y con el mismo piso que
+    la app. Sirve para el cuadre y para la carga mensual.
+  - La diferencia entre los dos son los animales que "faltaban en la app" y se muestra en Pendientes.
 - **Especies**: bovino y ovino entran en producción y resultados. Los equinos cuentan solo en la carga (UG) y, si se
   venden, como venta **[decisión]**.
 - **SP** = superficie de pastoreo en ha (`gestion_parametros`). Todos los "por ha" dividen por SP.
@@ -25,17 +33,31 @@ queda marcada **[decisión]** para que Pedro la confirme o la cambie.
 
 ```
 N_fin(c) = N_ini(c)
-         + nacimientos + compras + entradas (traslado_entrada, ingreso que no es carga inicial, encontrado)
+         + nacimientos + compras
+         + entradas (traslado_entrada, ingreso que no es carga inicial, encontrado, vecino_aparecido)
          + llega a la categoría (cambio de categoría) + pasa de ajeno a propio
-         − ventas − muertes − consumo − salidas (traslado_salida, egreso, desaparecido, vecino_perdida)
+         − ventas − muertes (muerte, vecino_muerte) − consumo
+         − salidas (traslado_salida, desaparecido, vecino_perdida)
          − deja la categoría (cambio de categoría) − pasa de propio a ajeno
 ```
 
-- Los animales en un potrero "Vecino" o mandados a un campo ajeno **siguen siendo existencia propia**.
-- `muerte_desaparecido` cuenta como muerte pero no resta otra vez: ya restó el `desaparecido`.
-- **Cuadre**: `N_fin` calculado contra el stock real (`stock_potreros` + campo ajeno) a la misma fecha. La diferencia
-  se muestra por categoría.
-- La regla exacta de cada `tipo` está en la tabla de efectos (sale del código, ver `efectos.md`).
+- **No existe un evento `egreso`.** Las salidas son las de la fórmula.
+- **Siguen siendo existencia propia** los animales que pasaron al vecino (`vecino_paso`) o se mandaron a un campo
+  ajeno (`envio_campo_ajeno`). La app los guarda en un balde aparte (`estado.vecinos`, `estado.campoAjeno`), fuera
+  de los potreros.
+- **Casos de desaparecido.** `desaparecido` resta y abre el caso. Al cerrarlo:
+  - `encontrado` o `vecino_aparecido`: suman.
+  - `perdida`: no hace nada, porque ya restó el desaparecido.
+  - `muerte_desaparecido`: no resta otra vez, pero **cuenta como muerte**.
+- **`reclasificar`** de una muerte la saca del conteo de muertes, pero el stock ya había bajado: queda una baja sin
+  causa, que se muestra en Pendientes.
+- **Cambio de dueño** por `movimiento_multi` (`duenoDestino`) o `movimiento_guia` puede pasar animales de propio a
+  ajeno o al revés.
+- **Carga inicial**: es el seed del config (20/08/2026) más los `ingreso` que Pedro marque como carga (`diseno.md`
+  §3). No cuenta como entrada.
+- **Cuadre**: la réplica de la app al cierre contra la reconstrucción de "Verificar stock", que incluye potreros,
+  vecinos y campo ajeno. No se cuadra contra `stock_potreros`, que solo tiene potreros.
+- La regla exacta de cada `tipo` y de cada corrección está en `efectos.md`.
 
 ## 2. Kilos producidos (por especie)
 
@@ -51,7 +73,7 @@ Producción (kg) = kg vendidos − kg comprados
 
 - **kg vendidos / comprados**: `detalle.fin.kilos` en pie. Si la venta es a rendimiento (kilos de res), en pie =
   kilos de res ÷ rendimiento. Si falta, `N × P_med(c)`, marcado como estimado.
-- **kg de consumo** = `N × P_med(c)`.
+- **kg de consumo** = `cantidad × P_med(c)` (la cantidad real, aunque la app haya restado menos por `faltante`).
 - **Traslados** entre campos propios: se valoran a `P_med(c)`. En la Consolidada se anulan (las dos patas).
 - **Muertes y desaparecidos no se suman**: ya están en el stock final (son pérdida de producción).
 - **Ajenos**: no entran en ningún término.
@@ -81,8 +103,11 @@ Dotación = promedio de UG_m de los meses con datos ÷ SP
   - De octubre a marzo, las vacas con ternero al pie (tantas como Terneros haya en el potrero, hasta el total de Vacas)
     valen 1,2.
   - Coeficientes: `ESPECIES` / `estado.ugCoef`.
-- **Cuenta todo lo que pasta en el campo, propio y ajeno.** Se muestra separada: vacuna, ovina, equina, total, y de
-  eso cuánto es ajeno.
+- **Cuenta todo lo que está en los potreros del campo, propio y ajeno.** Se muestra separada: vacuna, ovina,
+  equina, total, y de eso cuánto es ajeno.
+- Los propios que están en el vecino o en un campo ajeno **no cuentan en la carga**, porque no comen pasto de este
+  campo, pero sí en la existencia.
+- Sale de la réplica de la app, por potrero, porque la regla de la vaca con ternero es por potrero.
 - **Meses antes del arranque** (2026-27: julio y agosto) se calculan por campo, no por potrero, con la existencia al
   1/jul más el tramo manual. Los ajenos de esos meses se toman iguales a los del arranque, marcados como estimados.
 
