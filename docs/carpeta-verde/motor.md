@@ -27,10 +27,10 @@ creado_en}`. Se ordenan por `creado_en` y después por `id`.
 | `establecimiento` | `la_vuelta` / `maria_laura` |
 | `nombreEstablecimiento` | El texto que la app pone en `potrero` para los eventos del establecimiento entero |
 | `seed` | `CONFIG.cargaInicialSeed`: `{potrero: {animales: {"cat||dueño" o "cat": n}}}`. Sin `||` = dueño `""` |
-| `fechaSeed` | `'2026-08-20'` |
+| `fechaSeed` | `'2026-08-20'`. Solo informativo: el seed se aplica siempre, como `estadoInicial()` en la app |
 | `duenosPropios` | Por ejemplo `['Pedro Lanfranco', 'Silvia Dutra', 'Fideicomiso', '']` |
 | `cargaHasta` | ISO. Los `ingreso` y los cambios de dueño con `fecha_cliente` ≤ esta fecha son carga inicial |
-| `especieDe` | Función o mapa categoría → `bovino` / `ovino` / `equino` (de `ESPECIES`) |
+| (no es opción) | La especie sale de `ESPECIES` (`especieDe(cat)`). `kilosProducidos` recibe `especie` aparte |
 
 ## 1. `parsearFecha(texto)` → `'AAAA-MM-DD'` o `null`
 
@@ -67,6 +67,19 @@ Un **hecho** tiene esta forma:
 Además, cuando corresponda: `kilos`, `kilosEstimado` (bool), `importe`, `esMuerte` (bool), `trasladoId`,
 `casoId`, `grupoTernero`.
 
+Banderas:
+
+- `propio`: el dueño está en `duenosPropios` (el dueño `''` cuenta como propio si la lista lo incluye). Sin lista, todo
+  es propio.
+- `principal`: el primer renglón de una compra o venta. Lleva kilos e importe del evento. Los demás items van con
+  `kilos: 0` e `importe: 0`, así no se duplican kilos ni se piden datos que `completar_datos` nunca podría cargar.
+- `anulado`: true en hechos anulados por parecido o por `casoId`. Quedan en la lista con su delta (ya neteado por la
+  reversión), pero no cuentan en kilos, muertes ni Pendientes. Los anulados por `eventIdOriginal` o por
+  `anular_traslado` se sacan de la lista.
+- `usado_anular`, `usado_completar`, `usado_reclasificar`: internas, por evento original. Cada corrección por parecido
+  toma un original que todavía no tenga su bandera. Así `completar_datos` sobre un gemelo no le quita a `eliminar` el
+  gemelo que le toca.
+
 **Qué hace cada `tipo`** (según `efectos.md` §1):
 
 - **`nacimiento`, `compra`, `ingreso`, `encontrado`, `traslado_entrada`:** +`cantidad` (o +cada item) en
@@ -87,8 +100,10 @@ Además, cuando corresponda: `kilos`, `kilosEstimado` (bool), `importe`, `esMuer
 - **`vecino_paso`:** −potrero y +`'vecino:<detalle.vecino>'`. **`vecino_retorno`:** al revés.
 - **`vecino_aparecido`:** +vecino. **`vecino_perdida`:** −vecino. **`vecino_muerte`:** −vecino con `esMuerte: true`.
 - **`muerte`:** `esMuerte: true`, y conserva `grupoTernero`.
-- **`potrero_eliminado`:** se guarda como hecho especial. El balance lo muestra en Pendientes si el potrero tenía
-  animales; no borra nada.
+- **`potrero_eliminado`:** hecho `clase: 'potrero_eliminado'`, sin delta. Desde esa fecha el potrero no tiene
+  existencias, igual que en la app, que borra lo que tenía sin evento de baja. Los eventos posteriores de ese potrero
+  van a Pendientes con `potrero_eliminado_descartado`. Ver `perdidasPorPotrero` (sección 5) y `kgPotreroEliminado`
+  (sección 6).
 - **Tipos que no tocan animales** (`efectos.md` §2): ningún hecho.
 - **Tipo desconocido:** va a `pendientes`, con `motivo: 'tipo_desconocido'`.
 
@@ -96,11 +111,13 @@ Además, cuando corresponda: `kilos`, `kilosEstimado` (bool), `importe`, `esMuer
 
 | Dato | Venta | Compra |
 |---|---|---|
-| kilos | `fin.kilosPie` → `fin.kilos` | `fin.kilosNeto` → `fin.kilosBrutos` |
+| kilos | `fin.kilosPie`. Si falta y es venta de res (trae `kilosRes`, `rendimiento` o `precioTipo` `2ª`): `kilosRes / rendimiento`. Si no es de res: `fin.kilos` | `fin.kilosNeto` → `fin.kilosBrutos` |
 | importe | `fin.importe` | `fin.importe` |
 
+- `fin.kilos` de una venta de res nunca se toma como kilos en pie (son kg de res).
 - Si no hay kilos: `kilos: null`, y va a `pendientes` con `motivo: 'sin_kilos'`.
 - Si no hay importe: `motivo: 'sin_importe'`.
+- Los items que no son el primero van con `kilos: 0` e `importe: 0` (ver `principal` en las banderas).
 
 **Correcciones** (`tipo: 'correccion'`):
 
@@ -116,21 +133,35 @@ Además, cuando corresponda: `kilos`, `kilosEstimado` (bool), `importe`, `esMuer
      - `envio_campo_ajeno_ajuste` / `retorno_campo_ajeno_ajuste` → el inverso entre el potrero y `campoAjeno`.
      - `vecino_ajuste` → `potreroDelta` y `vecinoDelta`.
      - `movimiento_guia_ajuste` → `desde` y `hacia` invertidos.
-  3. Además, si `tipoOriginal` es `compra`, `venta` o `muerte` y no hubo `eventIdOriginal`, se busca el original
-     **por parecido**: mismo `tipo`, `categoria`, `cantidad` y potrero, fecha igual a `fechaOriginal` (o a la
-     `fecha_cliente` de la corrección), anterior en `creado_en` y todavía no anulado. Se toma el más reciente y se le
-     sacan kilos, importe y `esMuerte`, dejando los deltas que ya puso la reversión.
+  3. Sin `eventIdOriginal`, si `tipoOriginal` está en `TIPOS_ANULABLES` (`compra`, `venta`, `muerte`, `vecino_muerte`,
+     `muerte_desaparecido`), el original se busca **por parecido**: mismo `tipo`, `categoria`, `cantidad`, dueño y
+     potrero, fecha igual a `fechaOriginal` (o a la `fecha_cliente` de la corrección), anterior en `creado_en` y sin
+     usar para anular. La clave sale de `det` o, si no está, de `det.reversar` (`items[0]` si es una lista). Se toma el
+     más reciente, se le sacan kilos, importe y `esMuerte`, y se marca `anulado`. Los deltas quedan neteados por la
+     reversión de arriba.
+  3b. **Cierre de desaparecido** (`perdida`, `muerte_desaparecido`) sin `eventIdOriginal`: la corrección real
+     (`datosCorreccionDeCaso` en el template) trae `reversar: null`, `casoId` y `cantidad`, sin categoría. Se busca el
+     cierre de ese `casoId` del mismo establecimiento, anterior en `creado_en` y sin usar; se toma el más reciente y
+     se le pone `esMuerte: false` y `anulado: true`. Deja de contar como muerte.
   4. Si no hay `reversar` ni original: va a `pendientes` con `motivo: 'correccion_sin_datos'`.
 - **`anular_traslado`:** descarta los hechos de la `traslado_entrada` con ese `trasladoId`.
 - **`reclasificar`:** al original (por `eventIdOriginal` o por parecido) se le pone `esMuerte: false`. El delta
   queda. Va a `pendientes` con `motivo: 'baja_sin_causa'`.
-- **`completar_datos`:** pone `fin.kilos` / `fin.importe` en el original por `eventIdOriginal`.
+- **`completar_datos`:** pone kilos (con la regla de la tabla de arriba) e importe solo en el hecho `principal` del
+  original. El original sale por `eventIdOriginal` o por parecido, con su propia bandera. Sin original:
+  `correccion_sin_datos`.
 - **`agregar_guia`, `agregar_caravana`:** ningún efecto.
 
 ## 4. `existencias(hechos, seed, hastaISO, filtro?)` → mapa
 
 El resultado es `{lugar: {"cat||dueño": n}}`: el seed más los deltas de los hechos con `fecha` ≤ `hastaISO`. Las
-celdas que dan negativas quedan negativas, porque son los faltantes.
+celdas que dan negativas quedan negativas, porque son los faltantes. El seed se aplica siempre (ver `fechaSeed`).
+Un potrero eliminado en o antes de `hastaISO` se descarta (ver `perdidasPorPotrero`).
+
+Funciones exportadas (`module.exports` o `window.Gestion`): `ESPECIES`, `UG_MESES_SIN`, `UG_DEFAULT`,
+`UG_VACA_CON_TERNERO`, `FACTOR_LANA_DEFAULT`, `parsearFecha`, `ejercicioDe`, `armarHechos`, `existencias`, `balance`,
+`pendientesDelPeriodo`, `perdidasPorPotrero`, `propiosPorCategoria`, `especieDe`, `kilosProducidos`,
+`carneEquivalente`, `valorInventario`, `lanaDelEjercicio`, `resultado`, `ugDelMes`, `marcacion`, `senalada`.
 
 ## 5. `balance(hechos, opciones, desdeISO, hastaISO, inicial)` → filas por categoría (solo propios)
 
@@ -145,6 +176,8 @@ Columnas, todas en cabezas:
 | Entradas | `nacimientos`, `compras`, `entradas` (`traslado_entrada`, `ingreso`, `encontrado`, `vecino_aparecido`) |
 | Salidas | `ventas`, `muertes` (`muerte`, `vecino_muerte`), `consumo`, `salidas` (`traslado_salida`, `desaparecido`, `vecino_perdida`) |
 | Cambios | `cambioCategoria` (neto), `pasaDeAjeno` (+), `pasaAAjeno` (−), `reversiones` (neto) |
+| Carga | `carga`: `ingreso` y `cambio_dueno_carga` que caen dentro del período (también en Pendientes) |
+| Potrero eliminado | `potreroEliminado`: propios que la app pierde al borrar un potrero (negativo) |
 | Cierre | `final` |
 
 Reglas:
@@ -154,23 +187,49 @@ Reglas:
   caen dentro del período, van en la columna `carga` y se avisan en Pendientes.
 - Debe cumplirse `final = inicial + Σ columnas`, y además coincidir con `existencias(...)` en `hastaISO` para los
   propios. La prueba lo verifica.
+- `potreroEliminado` usa `opciones.seed`: son las existencias propias de cada potrero eliminado en el período, justo
+  antes de su fecha.
+
+### `pendientesDelPeriodo(hechos, opciones, desdeISO, hastaISO)` → lista
+
+Pendientes que dependen del período y no de un evento solo:
+
+- `carga_en_periodo`: `carga` o `cambio_dueno_carga` que caen dentro del período. Una vez por evento.
+- `potrero_eliminado_con_animales`: potrero eliminado dentro del período con animales justo antes. Trae `propios` y
+  `ajenos` **por separado** (cantidades de animales, no kilos). Sin animales no se reporta.
+
+Los demás motivos salen de `armarHechos(...).pendientes`: `sin_kilos` y `sin_importe` (compra/venta sin dato),
+`tipo_desconocido`, `correccion_sin_datos` (corrección sin original ni `reversar`), `baja_sin_causa` (`reclasificar`).
+Además existen `fecha_invalida`, `cantidad_invalida`, `movimiento_sin_destino`, `vecino_sin_nombre`,
+`accion_desconocida`, `reversar_desconocido` y `potrero_eliminado_descartado`.
 
 ## 6. Kilos y resultado (formulas.md §2, §3, §6)
 
 - **`kilosProducidos({balance, hechos, pesos, especie})`**
   - `pesos` es `{categoria: {ini, fin}}`.
-  - Devuelve `{kgVendidos, kgComprados, kgTrasladoSalida, kgTrasladoEntrada, kgIni, kgFin, kgConsumo, produccion,
-    estimados: [...]}`.
+  - Devuelve `{kgVendidos, kgComprados, kgTrasladoSalida, kgTrasladoEntrada, kgIni, kgFin, kgConsumo,
+    kgPotreroEliminado, produccion, estimados}`.
+  - `produccion = vendidos − comprados + trasladoSalida − trasladoEntrada + (kgFin − kgIni) + consumo +
+    kgPotreroEliminado`.
+  - `kgPotreroEliminado` = Σ (animales propios perdidos al borrar un potrero × peso final de la categoría). Se suma de
+    vuelta para que la producción no baje por ellos: son un dato de error, no producción. Cada categoría queda en
+    `estimados` con `motivo: 'potrero_eliminado'`. El caso se reporta en Pendientes (`potrero_eliminado_con_animales`).
+  - Con el peso final la producción queda exactamente igual que si el potrero no se hubiera borrado: como si esos
+    animales siguieran en el campo (decisión del 1/12/2026).
 - **`lanaDelEjercicio(filas, ejercicio)`**
   - Suma `lana[].kg` de los `esquila` vigentes, aplicando `esquila_editada` y `esquila_eliminada` por `id`.
 - **`resultado({ventas, compras, trasladosSalida, trasladosEntrada, valorIni, valorFin, consumo, lana,
   otrosIngresos, costoProduccion, renta, intereses, superficie})`**
-  - Devuelve PB, costo, IK, IN, I/P y los "por ha", según `formulas.md` §6.
+  - Devuelve `{pb, costo, ingresoCapital, ingresoNeto, ip, diferenciaInventario, lana, porHa: {pb, costo,
+    ingresoCapital, ingresoNeto}}`, según `formulas.md` §6. `ingresoCapital` es IK (PB − costo) e `ingresoNeto` es IN
+    (IK − renta − intereses). `ip` es costo / PB, o `null` si la PB es 0.
 
 ## 7. Carga (formulas.md §4)
 
-- **`ugDelMes(existenciasMes, fechaFinDeMesISO, coef)`**
+- **`ugDelMes(existenciasMes, fechaFinDeMesISO, coef, duenosPropios)`**
   - `existenciasMes` = solo los potreros, sin vecinos ni campo ajeno. Incluye propios y ajenos.
+  - `duenosPropios` (4º parámetro): los dueños que no están en la lista cuentan como `ajena`. Sin lista, nada es ajeno.
+    El dueño `''` no cuenta como ajeno.
   - Usa la regla de la app: `UG_MESES_SIN`, vaca con ternero 1,2 de octubre a marzo, calculada **por potrero** con
     `min(Vacas, Terneros)`.
   - Devuelve `{total, ajena, porEspecie}`.
@@ -198,4 +257,18 @@ Reglas:
 8. `movimiento_multi` de un dueño propio a uno ajeno después de `cargaHasta`: aparece en `pasaAAjeno`. Antes de
    `cargaHasta`: `cambio_dueno_carga`, que no aparece.
 9. `anular_traslado`: la `traslado_entrada` no cuenta en el balance del campo destino.
+
+El archivo tiene además las pruebas 10 a 25 (identidad final, desaparecidos, cierres por `casoId`, dos ventas iguales,
+kilos de venta de res, potrero eliminado con propios y ajenos, y producción con el término `kgPotreroEliminado`).
+
+## Cambios respecto de la especificación original
+
+- Balance: columnas `carga` y `potreroEliminado`.
+- Nueva función `pendientesDelPeriodo`, con los motivos de la sección 5.
+- `ugDelMes` recibe `duenosPropios` como 4º parámetro.
+- `resultado` devuelve `ingresoCapital` e `ingresoNeto`, no IK/IN.
+- Kilos: `kilosPie`, rendimiento de la venta de res, items no principales con kilos 0.
+- Banderas `anulado` y `usado_*`.
+- `fechaSeed` es informativo: el seed se aplica siempre.
+- Correcciones: cierre de desaparecido por `casoId` (3b). `potrero_eliminado`: `kgPotreroEliminado` en la producción.
 10. `final = inicial + Σ columnas` en todos los casos anteriores.

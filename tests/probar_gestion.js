@@ -415,16 +415,31 @@ console.log('Prueba 15: vecino_muerte y muerte_desaparecido dejan de contar al b
   ], {}, {});
   chequear('vecino_muerte con id: muertosTemporada 0', G.marcacion(conId.hechos, 2026, 10).muertosTemporada === 0);
 
+  // Forma real de la corrección de un cierre de caso (datosCorreccionDeCaso): reversar null, casoId y cantidad,
+  // sin categoría arriba y sin eventIdOriginal. El original se busca por casoId.
   secuencia = 0;
-  const desap = correr('muerte_desaparecido borrada', [
+  const desap = correr('muerte_desaparecido borrada por casoId', [
     ev('desaparecido', POT, '05/04/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, casoId: 'C-2'}),
     ev('muerte_desaparecido', POT, '06/04/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, casoId: 'C-2'}, 'MD'),
     ev('correccion', POT, '07/04/2027', {accion: 'eliminar', tipoOriginal: 'muerte_desaparecido', fechaOriginal: '06/04/2027',
-      categoria: 'Vacas', cantidad: 1, dueno: PROPIO})
+      reversar: null, casoId: 'C-2', cantidad: 1})
   ], seedVacas(10), {});
   const md = desap.hechos.find(function(h){ return h.eventId === 'MD'; });
-  chequear('muerte_desaparecido borrada: deja de ser muerte', !!md && md.esMuerte === false, JSON.stringify(md));
-  chequear('muerte_desaparecido borrada: sin pendientes', desap.pendientes.length === 0, JSON.stringify(desap.pendientes));
+  chequear('muerte_desaparecido borrada por casoId: deja de ser muerte y queda anulada', !!md && md.esMuerte === false && md.anulado === true, JSON.stringify(md));
+  chequear('muerte_desaparecido borrada por casoId: sin pendientes', desap.pendientes.length === 0, JSON.stringify(desap.pendientes));
+  chequear('muerte_desaparecido borrada por casoId: el desaparecido sigue (existencia 9) y no hay muerte', celda(desap.exist, POT, 'Vacas', PROPIO) === 9 &&
+    G.marcacion(desap.hechos, 2026, 10).muertosTemporada === 0, String(celda(desap.exist, POT, 'Vacas', PROPIO)));
+
+  // Segundo caso: con eventIdOriginal la anulación va por id, sin buscar.
+  secuencia = 0;
+  const desapId = correr('muerte_desaparecido borrada con eventIdOriginal', [
+    ev('desaparecido', POT, '05/04/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, casoId: 'C-3'}),
+    ev('muerte_desaparecido', POT, '06/04/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, casoId: 'C-3'}, 'MD3'),
+    ev('correccion', POT, '07/04/2027', {accion: 'eliminar', tipoOriginal: 'muerte_desaparecido', eventIdOriginal: 'MD3',
+      fechaOriginal: '06/04/2027', reversar: null, casoId: 'C-3', cantidad: 1})
+  ], seedVacas(10), {});
+  chequear('muerte_desaparecido con eventIdOriginal: no queda muerte ni pendientes',
+    !desapId.hechos.some(function(h){ return h.esMuerte; }) && desapId.pendientes.length === 0, JSON.stringify(desapId.pendientes));
 }
 
 console.log('Prueba 16: completar_datos y eliminar usan banderas separadas; el dato va solo al hecho principal');
@@ -524,10 +539,11 @@ console.log('Prueba 20: pendientes del período: carga_en_periodo y potrero_elim
     ev('potrero_eliminado', POT2, '15/03/2027', {potrero: POT2}),
     ev('potrero_eliminado', 'Vacio', '16/03/2027', {potrero: 'Vacio'}),
     ev('ingreso', POT2, '20/03/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 4})
-  ], {[POT2]: {animales: {['Vacas||' + PROPIO]: 10, 'Ovejas': 5}}, 'Vacio': {animales: {}}}, {});
+  ], {[POT2]: {animales: {['Vacas||' + PROPIO]: 10, 'Ovejas': 5, ['Novillos 2-3 años||' + AJENO]: 3}}, 'Vacio': {animales: {}}}, {});
   const pp = G.pendientesDelPeriodo(pe.hechos, pe.opts, DESDE, HASTA).filter(function(p){ return p.motivo === 'potrero_eliminado_con_animales'; });
-  chequear('potrero eliminado con animales: 1 pendiente con 15 animales (el vacío no cuenta)',
-    pp.length === 1 && pp[0].potrero === POT2 && pp[0].animales === 15, JSON.stringify(pp));
+  chequear('potrero eliminado con animales: 1 pendiente, 15 propios y 3 ajenos por separado (el vacío no cuenta)',
+    pp.length === 1 && pp[0].potrero === POT2 && pp[0].propios === 15 && pp[0].ajenos === 3 && pp[0].animales === undefined,
+    JSON.stringify(pp));
   chequear('potrero eliminado: sus animales salen de existencias', pe.exist[POT2] === undefined, JSON.stringify(pe.exist[POT2]));
   const bal = G.balance(pe.hechos, pe.opts, DESDE, HASTA, null);
   chequear('potrero eliminado: columna potreroEliminado -10 en Vacas y balance cierra en 0',
@@ -599,6 +615,44 @@ console.log('Prueba 24: identidad final = inicial + Σ columnas = existencias pr
     });
   });
   chequear('identidad en ' + ESCENARIOS.length + ' escenarios (incluidos los nuevos)', todosOk, detalle);
+}
+
+console.log('Prueba 25: animales propios perdidos con un potrero eliminado no bajan la producción (kgPotreroEliminado)');
+{
+  const pesos = {Vacas: {ini: 400, fin: 400}, Terneros: {ini: 170, fin: 170}};
+  const POT2 = 'Potrero Dos';
+  const venta = function(){ return ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2, fin: {kilosPie: 800, importe: 1600}}); };
+  const nacer = function(){ return ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 2}); };
+  secuencia = 0;
+  const sin = correr('produccion sin potrero eliminado', [nacer(), venta()], {[POT]: {animales: {['Vacas||' + PROPIO]: 10}}}, {});
+  secuencia = 0;
+  const con = correr('produccion con potrero eliminado', [nacer(), venta(),
+    ev('potrero_eliminado', POT2, '15/03/2027', {potrero: POT2})],
+    {[POT]: {animales: {['Vacas||' + PROPIO]: 10}}, [POT2]: {animales: {['Vacas||' + PROPIO]: 10}}}, {});
+  const kpSin = G.kilosProducidos({balance: sin.rows, hechos: sin.hechos, pesos: pesos, especie: 'bovino'});
+  const kpCon = G.kilosProducidos({balance: con.rows, hechos: con.hechos, pesos: pesos, especie: 'bovino'});
+  // 800 kg vendidos + (8 vacas x 400 + 2 terneros x 170 - 10 vacas x 400) = 800 - 460 = 340 kg, con y sin el potrero.
+  chequear('potrero eliminado: la producción es la misma con y sin el potrero (340 kg)',
+    cerca(kpSin.produccion, 340) && cerca(kpCon.produccion, kpSin.produccion), kpSin.produccion + ' / ' + kpCon.produccion);
+  chequear('potrero eliminado: kgPotreroEliminado = 10 animales x 400 kg = 4.000 kg (0 sin el potrero)',
+    cerca(kpCon.kgPotreroEliminado, 4000) && cerca(kpSin.kgPotreroEliminado, 0), kpCon.kgPotreroEliminado + ' / ' + kpSin.kgPotreroEliminado);
+  chequear('potrero eliminado: queda marcado en estimados (motivo potrero_eliminado, n 10)',
+    kpCon.estimados.some(function(e){ return e.motivo === 'potrero_eliminado' && e.n === 10 && e.categoria === 'Vacas'; }),
+    JSON.stringify(kpCon.estimados));
+  // Con pesos distintos (Vacas 380 -> 420): la producción con el potrero borrado tiene que ser la misma que si sus 10
+  // vacas siguieran en el campo (no se borra el potrero).
+  const pesos2 = {Vacas: {ini: 380, fin: 420}, Terneros: {ini: 170, fin: 170}};
+  secuencia = 0;
+  const siguen = correr('produccion con el potrero sin borrar', [nacer(), venta()],
+    {[POT]: {animales: {['Vacas||' + PROPIO]: 10}}, [POT2]: {animales: {['Vacas||' + PROPIO]: 10}}}, {});
+  const kpSiguen = G.kilosProducidos({balance: siguen.rows, hechos: siguen.hechos, pesos: pesos2, especie: 'bovino'});
+  const kpCon2 = G.kilosProducidos({balance: con.rows, hechos: con.hechos, pesos: pesos2, especie: 'bovino'});
+  chequear('potrero eliminado con pesos distintos: misma producción que si los animales siguieran (peso final)',
+    cerca(kpCon2.produccion, kpSiguen.produccion) && cerca(kpCon2.kgPotreroEliminado, 4200),
+    kpCon2.produccion + ' / ' + kpSiguen.produccion + ' / ' + kpCon2.kgPotreroEliminado);
+  chequear('potrero eliminado: el pendiente lo reporta con propios 10 y ajenos 0',
+    G.pendientesDelPeriodo(con.hechos, con.opts, DESDE, HASTA).some(function(p){
+      return p.motivo === 'potrero_eliminado_con_animales' && p.propios === 10 && p.ajenos === 0; }));
 }
 
 console.log('');

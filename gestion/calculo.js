@@ -32,6 +32,8 @@ const FACTOR_LANA_DEFAULT = 2.48;
 // Tipos sin efecto en animales (efectos.md §2 y tipos de potreros/puntos/reportes).
 // Tipos que una corrección puede anular por parecido (sin eventIdOriginal): se quitan kilos, importe y muerte.
 const TIPOS_ANULABLES = ['compra', 'venta', 'muerte', 'vecino_muerte', 'muerte_desaparecido'];
+// Cierres de un desaparecido: la corrección real trae casoId y cantidad, sin categoría ni reversar (datosCorreccionDeCaso).
+const TIPOS_CIERRE_CASO = ['perdida', 'muerte_desaparecido'];
 const SIN_EFECTO = /^(lluvia|evento_clima|evento_manejo|entore|tarea_|reporte_programado|limpieza_punto|aborto|senalada|esquila|punto_|reporte_|muerte_foto|proximo_confirmado|potrero_creado|potrero_limite)/;
 
 // ---------- utilidades ----------
@@ -272,6 +274,20 @@ function armarHechos(filas, opciones){
     return {eventId: mejor.eventId, hechos: porEvento.get(mejor.eventId) || []};
   }
 
+  // Cierre de un desaparecido sin eventIdOriginal: el cierre más reciente de ese casoId, del mismo establecimiento,
+  // todavía no anulado y creado antes que la corrección.
+  function buscarCierreDeCaso(f, det, ctx){
+    let mejor = null;
+    originales.forEach(function(r){
+      if (r.usado_anular || anulados.has(r.eventId) || r.tipo !== det.tipoOriginal || String(r.casoId) !== String(det.casoId) ||
+          r.establecimiento !== f.establecimiento || !(r.creado < ctx.creado)) return;
+      mejor = r;   // el último que cumple es el más reciente
+    });
+    if (!mejor) return null;
+    mejor.usado_anular = true;
+    return {eventId: mejor.eventId, hechos: porEvento.get(mejor.eventId) || []};
+  }
+
   function correccion(f, det, ctx){
     const acc = det.accion;
     if (acc === 'anular_traslado') {
@@ -310,9 +326,16 @@ function armarHechos(filas, opciones){
       lista.forEach(function(c){ emitir(cctx, Object.assign({clase: 'reversion'}, c)); });
       hizo = true;
     }
+    // Cierre de desaparecido (perdida / muerte_desaparecido) sin eventIdOriginal: por casoId. Se saca la muerte.
+    let porCaso = false;
+    if (!det.eventIdOriginal && det.casoId && TIPOS_CIERRE_CASO.indexOf(det.tipoOriginal) >= 0) {
+      const c = buscarCierreDeCaso(f, det, ctx);
+      porCaso = true;
+      if (c) { c.hechos.forEach(function(h){ h.esMuerte = false; h.anulado = true; }); hizo = true; }
+    }
     // Sin eventIdOriginal, el original se busca por parecido. Anular: se sacan kilos, importe y la muerte; el
     // delta queda neteado por la reversión de arriba (ver motor.md).
-    if (!det.eventIdOriginal && TIPOS_ANULABLES.indexOf(det.tipoOriginal) >= 0) {
+    if (!porCaso && !det.eventIdOriginal && TIPOS_ANULABLES.indexOf(det.tipoOriginal) >= 0) {
       const o = buscarOriginal(f, det, ctx, det.tipoOriginal, 'anular');
       if (o) {
         o.hechos.forEach(function(h){ h.kilos = null; h.importe = null; h.esMuerte = false; h.anulado = true; });
@@ -445,6 +468,7 @@ function armarHechos(filas, opciones){
       categoria: String(det.categoria || primero.categoria || ''),
       cantidad: cantidadEntera(det.cantidad !== undefined ? det.cantidad : primero.cantidad),
       dueno: dueDe(det.dueno !== undefined ? det.dueno : primero.dueno),
+      establecimiento: f.establecimiento, casoId: det.casoId || null,
       usado_anular: false, usado_completar: false, usado_reclasificar: false
     });
   }
@@ -580,9 +604,17 @@ function pendientesDelPeriodo(hechos, opciones, desdeISO, hastaISO){
     vistos.add(k);
     out.push({motivo: 'carga_en_periodo', tipo: h.tipo, eventId: h.eventId, categoria: h.categoria, fecha: h.fecha});
   });
+  // Propios y ajenos por separado: los propios son pérdida de stock propio; los ajenos, de terceros.
   perdidasPorPotrero(hechos, op.seed).forEach(function(p){
-    if (p.fecha < desdeISO || p.fecha > hastaISO || !(p.animales > 0)) return;
-    out.push({motivo: 'potrero_eliminado_con_animales', potrero: p.lugar, fecha: p.fecha, animales: p.animales});
+    if (p.fecha < desdeISO || p.fecha > hastaISO) return;
+    let propios = 0, ajenos = 0;
+    Object.keys(p.celdas).forEach(function(k){
+      const n = p.celdas[k];
+      if (!(n > 0)) return;
+      if (esPropio(partesClave(k).dueno, op.duenosPropios || null)) propios += n; else ajenos += n;
+    });
+    if (!(propios + ajenos > 0)) return;
+    out.push({motivo: 'potrero_eliminado_con_animales', potrero: p.lugar, fecha: p.fecha, propios: propios, ajenos: ajenos});
   });
   return out;
 }
@@ -594,12 +626,21 @@ function kilosProducidos(p){
   const enEsp = function(cat){ return !especie || especieDe(cat) === especie; };
   const pmed = function(cat){ const q = pesos[cat]; return q ? (q.ini + q.fin) / 2 : 0; };
   const estimados = [];
-  let kgIni = 0, kgFin = 0;
+  let kgIni = 0, kgFin = 0, kgPotEl = 0;
   (p.balance || []).forEach(function(r){
     if (!enEsp(r.categoria)) return;
     const q = pesos[r.categoria] || {ini: 0, fin: 0};
     kgIni += r.inicial * q.ini;
     kgFin += r.final * q.fin;
+    // Propios que la app perdió al borrar un potrero (sin evento de baja): son un dato de error, no producción.
+    // Se suman de vuelta al peso final de la categoría, como si siguieran en el campo: así la producción queda igual
+    // que si el potrero no se hubiera borrado. Quedan marcados en estimados.
+    const perdidos = -(r.potreroEliminado || 0);
+    if (perdidos > 0) {
+      const kg = perdidos * q.fin;
+      kgPotEl += kg;
+      estimados.push({categoria: r.categoria, motivo: 'potrero_eliminado', n: perdidos, kg: kg});
+    }
   });
   let kgVendidos = 0, kgComprados = 0, kgTrSal = 0, kgTrEnt = 0, kgConsumo = 0;
   (p.hechos || []).forEach(function(h){
@@ -616,10 +657,11 @@ function kilosProducidos(p){
     else if (h.clase === 'traslado_entrada') { kgTrEnt += kgMed; }
     else if (h.clase === 'consumo') { kgConsumo += kgMed; }
   });
-  const produccion = kgVendidos - kgComprados + kgTrSal - kgTrEnt + (kgFin - kgIni) + kgConsumo;
+  const produccion = kgVendidos - kgComprados + kgTrSal - kgTrEnt + (kgFin - kgIni) + kgConsumo + kgPotEl;
   return {
     kgVendidos: kgVendidos, kgComprados: kgComprados, kgTrasladoSalida: kgTrSal, kgTrasladoEntrada: kgTrEnt,
-    kgIni: kgIni, kgFin: kgFin, kgConsumo: kgConsumo, produccion: produccion, estimados: estimados
+    kgIni: kgIni, kgFin: kgFin, kgConsumo: kgConsumo, kgPotreroEliminado: kgPotEl, produccion: produccion,
+    estimados: estimados
   };
 }
 
