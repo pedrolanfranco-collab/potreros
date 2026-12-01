@@ -24,7 +24,7 @@ const PROPIOS = [PROPIO, PROPIO2, ''];
 const POT = 'Potrero Uno';
 const DESDE = '2026-07-01', HASTA = '2027-06-30';
 const COLS = ['nacimientos', 'compras', 'entradas', 'ventas', 'muertes', 'consumo', 'salidas',
-  'carga', 'cambioCategoria', 'pasaDeAjeno', 'pasaAAjeno', 'reversiones'];
+  'carga', 'cambioCategoria', 'pasaDeAjeno', 'pasaAAjeno', 'reversiones', 'potreroEliminado'];
 
 // Fila de eventos_sync sintética. Orden de creado_en = orden de llamada.
 let secuencia = 0;
@@ -287,6 +287,318 @@ console.log('Prueba 10: final = inicial + Σ columnas, y coincide con existencia
     });
   });
   chequear('identidad en ' + ESCENARIOS.length + ' escenarios', todosOk, detalle);
+}
+
+const ESTAB = 'Campo de Prueba';
+const seedVacas = function(n){ return {[POT]: {animales: {['Vacas||' + PROPIO]: n}}}; };
+
+console.log('Prueba 11: envío y retorno de campo ajeno: la reversión va en la dirección de aplicarAjusteReversion');
+{
+  secuencia = 0;
+  const esc = correr('envio eliminado', [
+    ev('envio_campo_ajeno', POT, '01/04/2027', {items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 3}]}),
+    ev('correccion', POT, '02/04/2027', {accion: 'eliminar', tipoOriginal: 'envio_campo_ajeno', reversar:
+      {tipo: 'retorno_campo_ajeno_ajuste', potrero: POT, items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 3}]}})
+  ], seedVacas(10), {});
+  chequear('envío eliminado: el potrero vuelve a 10', celda(esc.exist, POT, 'Vacas', PROPIO) === 10,
+    String(celda(esc.exist, POT, 'Vacas', PROPIO)));
+  chequear('envío eliminado: campoAjeno queda en 0', celda(esc.exist, 'campoAjeno', 'Vacas', PROPIO) === 0,
+    String(celda(esc.exist, 'campoAjeno', 'Vacas', PROPIO)));
+
+  secuencia = 0;
+  const esc2 = correr('retorno eliminado', [
+    ev('envio_campo_ajeno', POT, '01/04/2027', {items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 3}]}),
+    ev('retorno_campo_ajeno', POT, '02/04/2027', {items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 3}]}),
+    ev('correccion', POT, '03/04/2027', {accion: 'eliminar', tipoOriginal: 'retorno_campo_ajeno', reversar:
+      {tipo: 'envio_campo_ajeno_ajuste', potrero: POT, items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 3}]}})
+  ], seedVacas(10), {});
+  chequear('retorno eliminado: el potrero queda en 7 (el envío sigue)', celda(esc2.exist, POT, 'Vacas', PROPIO) === 7,
+    String(celda(esc2.exist, POT, 'Vacas', PROPIO)));
+  chequear('retorno eliminado: campoAjeno queda en 3', celda(esc2.exist, 'campoAjeno', 'Vacas', PROPIO) === 3,
+    String(celda(esc2.exist, 'campoAjeno', 'Vacas', PROPIO)));
+}
+
+console.log('Prueba 12: eliminar con la forma real de la corrección (categoría y cantidad dentro de reversar)');
+{
+  secuencia = 0;
+  const esc = correr('venta eliminada sin categoria arriba', [
+    ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2, fin: {kilosPie: 900, importe: 1000}}),
+    ev('correccion', POT, '02/10/2026', {tipoOriginal: 'venta', accion: 'eliminar', fechaOriginal: '01/10/2026',
+      reversar: {tipo: 'sumar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 2}})
+  ], seedVacas(10), {});
+  const v = esc.hechos.find(function(h){ return h.clase === 'venta'; });
+  chequear('venta sin categoría arriba: kilos e importe se quitan', !!v && v.kilos === null && v.importe === null, JSON.stringify(v));
+  const kp = G.kilosProducidos({balance: esc.rows, hechos: esc.hechos, pesos: {Vacas: {ini: 400, fin: 400}}, especie: 'bovino'});
+  chequear('venta sin categoría arriba: kgVendidos no la cuenta', cerca(kp.kgVendidos, 0), String(kp.kgVendidos));
+  chequear('venta sin categoría arriba: existencia vuelve a 10', celda(esc.exist, POT, 'Vacas', PROPIO) === 10);
+
+  secuencia = 0;
+  const esc2 = correr('muerte temporada eliminada sin grupo arriba', [
+    ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 5}),
+    ev('muerte', POT, '01/10/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 2, grupoTernero: 'temporada'}),
+    ev('correccion', POT, '02/10/2026', {tipoOriginal: 'muerte', accion: 'eliminar', fechaOriginal: '01/10/2026',
+      reversar: {tipo: 'sumar', potrero: POT, categoria: 'Terneros', dueno: PROPIO, cantidad: 2, grupoTernero: 'temporada'}})
+  ], {}, {});
+  chequear('muerte sin grupo arriba: sin corrección la muerte cuenta (2)', G.marcacion(
+    correr('sin corregir', [
+      ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 5}),
+      ev('muerte', POT, '01/10/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 2, grupoTernero: 'temporada'})
+    ], {}, {}).hechos, 2026, 10).muertosTemporada === 2);
+  const m = G.marcacion(esc2.hechos, 2026, 10);
+  chequear('muerte sin grupo arriba: marcación no cuenta la muerte eliminada', m.muertosTemporada === 0 && m.marcados === 5,
+    JSON.stringify(m));
+}
+
+console.log('Prueba 13: dos ventas iguales: al borrar la 2da queda anulada por parecido, sin kilos ni pendientes');
+{
+  secuencia = 0;
+  const esc = correr('dos ventas iguales', [
+    ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2, fin: {kilosPie: 900, importe: 1000}}, 'V1'),
+    ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2, fin: {kilosPie: 900, importe: 1000}}, 'V2'),
+    ev('correccion', POT, '02/10/2026', {tipoOriginal: 'venta', accion: 'eliminar', fechaOriginal: '01/10/2026',
+      categoria: 'Vacas', cantidad: 2, dueno: PROPIO, reversar: {tipo: 'sumar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 2}})
+  ], seedVacas(10), {});
+  const v1 = esc.hechos.find(function(h){ return h.eventId === 'V1'; });
+  const v2 = esc.hechos.find(function(h){ return h.eventId === 'V2'; });
+  chequear('dos ventas: la 2da queda marcada anulada y la 1ra no', !!v2 && v2.anulado === true && !!v1 && v1.anulado === false);
+  const kp = G.kilosProducidos({balance: esc.rows, hechos: esc.hechos, pesos: {Vacas: {ini: 400, fin: 400}}, especie: 'bovino'});
+  chequear('dos ventas: kgVendidos cuenta una sola (900)', cerca(kp.kgVendidos, 900), String(kp.kgVendidos));
+  chequear('dos ventas: no hay pendientes de la 2da', !esc.pendientes.some(function(p){ return p.eventId === 'V2'; }),
+    JSON.stringify(esc.pendientes));
+  chequear('dos ventas: 10 - 2 (V1) - 2 (V2) + 2 (reversión de V2) = 8', celda(esc.exist, POT, 'Vacas', PROPIO) === 8,
+    String(celda(esc.exist, POT, 'Vacas', PROPIO)));
+}
+
+console.log('Prueba 14: consumo con faltante: la reversión suma la cantidad entera (neto 0)');
+{
+  secuencia = 0;
+  const esc = correr('consumo con faltante eliminado', [
+    ev('consumo', POT, '10/08/2026', {categoria: 'Ovejas', dueno: '', cantidad: 3, faltante: 2}),
+    ev('correccion', POT, '11/08/2026', {accion: 'eliminar', tipoOriginal: 'consumo', fechaOriginal: '10/08/2026',
+      reversar: {tipo: 'sumar', potrero: POT, categoria: 'Ovejas', dueno: '', cantidad: 3, faltante: 2}})
+  ], {[POT]: {animales: {'Ovejas': 10}}}, {});
+  chequear('consumo eliminado: existencia vuelve a 10 (neto 0)', celda(esc.exist, POT, 'Ovejas', '') === 10,
+    String(celda(esc.exist, POT, 'Ovejas', '')));
+  const r = filaDe(esc.rows, 'Ovejas');
+  chequear('consumo eliminado: consumo -3 y reversiones +3', r.consumo === -3 && r.reversiones === 3, JSON.stringify(r));
+}
+
+console.log('Prueba 15: vecino_muerte y muerte_desaparecido dejan de contar al borrarse');
+{
+  const muertesVecino = [
+    ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 5}),
+    ev('vecino_muerte', ESTAB, '01/10/2026', {vecino: 'Juan', categoria: 'Terneros', dueno: PROPIO, cantidad: 2, grupoTernero: 'temporada'}, 'VM')
+  ];
+  secuencia = 0;
+  const sin = correr('vecino_muerte sin borrar', muertesVecino.slice(), {}, {});
+  chequear('vecino_muerte sin borrar: cuenta 2 muertes de temporada', G.marcacion(sin.hechos, 2026, 10).muertosTemporada === 2);
+
+  secuencia = 0;
+  const corr = correr('vecino_muerte borrada por parecido', [
+    ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 5}),
+    ev('vecino_muerte', ESTAB, '01/10/2026', {vecino: 'Juan', categoria: 'Terneros', dueno: PROPIO, cantidad: 2, grupoTernero: 'temporada'}),
+    ev('correccion', ESTAB, '02/10/2026', {accion: 'vecino_eliminar', tipoOriginal: 'vecino_muerte', fechaOriginal: '01/10/2026',
+      reversar: {tipo: 'vecino_ajuste', vecino: 'Juan', categoria: 'Terneros', dueno: PROPIO, cantidad: 2, potrero: null,
+        potreroDelta: 0, vecinoDelta: 2, grupoTernero: 'temporada'}})
+  ], {}, {});
+  const mc = G.marcacion(corr.hechos, 2026, 10);
+  chequear('vecino_muerte por parecido: muertosTemporada 0 y marcados 5', mc.muertosTemporada === 0 && mc.marcados === 5, JSON.stringify(mc));
+  chequear('vecino_muerte por parecido: el vecino queda en 0', celda(corr.exist, 'vecino:juan', 'Terneros', PROPIO) === 0);
+
+  secuencia = 0;
+  const conId = correr('vecino_muerte borrada con eventIdOriginal', [
+    ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 5}),
+    ev('vecino_muerte', ESTAB, '01/10/2026', {vecino: 'Juan', categoria: 'Terneros', dueno: PROPIO, cantidad: 2, grupoTernero: 'temporada'}, 'VM'),
+    ev('correccion', ESTAB, '02/10/2026', {accion: 'vecino_eliminar', tipoOriginal: 'vecino_muerte', eventIdOriginal: 'VM',
+      reversar: {tipo: 'vecino_ajuste', vecino: 'Juan', categoria: 'Terneros', dueno: PROPIO, cantidad: 2, potrero: null,
+        potreroDelta: 0, vecinoDelta: 2, grupoTernero: 'temporada'}})
+  ], {}, {});
+  chequear('vecino_muerte con id: muertosTemporada 0', G.marcacion(conId.hechos, 2026, 10).muertosTemporada === 0);
+
+  secuencia = 0;
+  const desap = correr('muerte_desaparecido borrada', [
+    ev('desaparecido', POT, '05/04/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, casoId: 'C-2'}),
+    ev('muerte_desaparecido', POT, '06/04/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, casoId: 'C-2'}, 'MD'),
+    ev('correccion', POT, '07/04/2027', {accion: 'eliminar', tipoOriginal: 'muerte_desaparecido', fechaOriginal: '06/04/2027',
+      categoria: 'Vacas', cantidad: 1, dueno: PROPIO})
+  ], seedVacas(10), {});
+  const md = desap.hechos.find(function(h){ return h.eventId === 'MD'; });
+  chequear('muerte_desaparecido borrada: deja de ser muerte', !!md && md.esMuerte === false, JSON.stringify(md));
+  chequear('muerte_desaparecido borrada: sin pendientes', desap.pendientes.length === 0, JSON.stringify(desap.pendientes));
+}
+
+console.log('Prueba 16: completar_datos y eliminar usan banderas separadas; el dato va solo al hecho principal');
+{
+  secuencia = 0;
+  const esc = correr('completar la 2da y borrar la 2da', [
+    ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2}, 'G1'),
+    ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2}, 'G2'),
+    ev('correccion', POT, '02/10/2026', {accion: 'completar_datos', tipoOriginal: 'venta', categoria: 'Vacas', cantidad: 2,
+      dueno: PROPIO, fechaOriginal: '01/10/2026', fin: {kilosPie: 900, importe: 1000}}),
+    ev('correccion', POT, '03/10/2026', {tipoOriginal: 'venta', accion: 'eliminar', fechaOriginal: '01/10/2026',
+      categoria: 'Vacas', cantidad: 2, dueno: PROPIO, reversar: {tipo: 'sumar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 2}})
+  ], seedVacas(10), {});
+  const g1 = esc.hechos.find(function(h){ return h.eventId === 'G1'; });
+  const g2 = esc.hechos.find(function(h){ return h.eventId === 'G2'; });
+  chequear('completar 2da y borrar 2da: queda la 1ra y la 2da anulada', !!g1 && g1.anulado === false && !!g2 && g2.anulado === true);
+  chequear('completar 2da y borrar 2da: la 1ra no tiene los datos completados', !!g1 && g1.kilos === null && g1.importe === null,
+    JSON.stringify(g1));
+  const kp = G.kilosProducidos({balance: esc.rows, hechos: esc.hechos, pesos: {Vacas: {ini: 400, fin: 400}}, especie: 'bovino'});
+  chequear('completar 2da y borrar 2da: kgVendidos no toma los 900 de la 2da (solo estimado 800)', cerca(kp.kgVendidos, 800),
+    String(kp.kgVendidos));
+
+  secuencia = 0;
+  const multi = correr('venta de 2 items completada', [
+    ev('venta', POT, '01/10/2026', {items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 2},
+      {categoria: 'Vaquillonas 1-2 años', dueno: PROPIO, cantidad: 1}]}, 'MI'),
+    ev('correccion', POT, '02/10/2026', {accion: 'completar_datos', tipoOriginal: 'venta', eventIdOriginal: 'MI',
+      fin: {kilosPie: 900, importe: 1000}})
+  ], {[POT]: {animales: {['Vacas||' + PROPIO]: 10, ['Vaquillonas 1-2 años||' + PROPIO]: 10}}}, {});
+  const hs = multi.hechos.filter(function(h){ return h.eventId === 'MI' && h.clase === 'venta'; });
+  chequear('venta de 2 items: los kilos del evento suman 900 (no 1800)',
+    hs.reduce(function(s, h){ return s + (h.kilos || 0); }, 0) === 900, JSON.stringify(hs));
+  chequear('venta de 2 items: sin pendiente sin_kilos del segundo item',
+    !multi.pendientes.some(function(p){ return p.eventId === 'MI' && p.motivo === 'sin_kilos'; }), JSON.stringify(multi.pendientes));
+}
+
+console.log('Prueba 17: parsearFecha acepta offsets (+00, +00:00, -03, -03:00, +0000) y la fecha va como viene escrita');
+{
+  chequear('offset +00 con espacio', G.parsearFecha('2026-07-01 10:00:00+00') === '2026-07-01');
+  chequear('offset +00:00 con T', G.parsearFecha('2026-07-01T10:00:00+00:00') === '2026-07-01');
+  chequear('offset -03', G.parsearFecha('2026-06-30 23:30:00-03') === '2026-06-30');
+  chequear('offset -03:00 no mueve la fecha', G.parsearFecha('2026-06-30T23:30:00-03:00') === '2026-06-30');
+  chequear('offset +0000 y fracción de segundo', G.parsearFecha('2026-07-01T00:30:00.123+0000') === '2026-07-01');
+  chequear('offset -03:00 cruza el ejercicio (2025)', G.ejercicioDe('2026-06-30T23:30:00-03:00') === 2025);
+  chequear('offset sin dos dígitos no pasa', G.parsearFecha('2026-07-01 10:00:00+0') === null);
+
+  secuencia = 0;
+  const esc = correr('seed aplicado aunque el evento sea anterior a fechaSeed', [
+    ev('venta', POT, '01/06/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, fin: {kilosPie: 400, importe: 500}})
+  ], seedVacas(10), {fechaSeed: '2026-08-20'});
+  chequear('fechaSeed es informativo: el seed cuenta siempre (10 - 1 = 9)', celda(esc.exist, POT, 'Vacas', PROPIO) === 9,
+    String(celda(esc.exist, POT, 'Vacas', PROPIO)));
+}
+
+console.log('Prueba 18: normVecino conserva la ñ: "Peña" y "Pena" son vecinos distintos');
+{
+  secuencia = 0;
+  const esc = correr('vecinos con ñ', [
+    ev('vecino_paso', POT, '01/08/2026', {vecino: 'Peña', categoria: 'Vacas', dueno: PROPIO, cantidad: 2}),
+    ev('vecino_paso', POT, '02/08/2026', {vecino: 'Pena', categoria: 'Vacas', dueno: PROPIO, cantidad: 3}),
+    ev('vecino_paso', POT, '03/08/2026', {vecino: 'PEÑA ', categoria: 'Vacas', dueno: PROPIO, cantidad: 1})
+  ], seedVacas(10), {});
+  chequear('Peña y Pena separados; PEÑA con espacio se une a Peña',
+    celda(esc.exist, 'vecino:peña', 'Vacas', PROPIO) === 3 && celda(esc.exist, 'vecino:pena', 'Vacas', PROPIO) === 3,
+    JSON.stringify(esc.exist));
+}
+
+console.log('Prueba 19: marcación cuenta solo animales de dueños propios');
+{
+  secuencia = 0;
+  const esc = correr('marcacion propios', [
+    ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 6}),
+    ev('nacimiento', POT, '01/09/2026', {categoria: 'Terneros', dueno: AJENO, cantidad: 4}),
+    ev('muerte', POT, '01/10/2026', {categoria: 'Terneros', dueno: AJENO, cantidad: 1, grupoTernero: 'temporada'})
+  ], {}, {});
+  const m = G.marcacion(esc.hechos, 2026, 10);
+  chequear('marcación: 6 nacidos propios, 0 muertos propios', m.nacidos === 6 && m.muertosTemporada === 0 && m.marcados === 6,
+    JSON.stringify(m));
+}
+
+console.log('Prueba 20: pendientes del período: carga_en_periodo y potrero_eliminado_con_animales');
+{
+  secuencia = 0;
+  const esc = correr('cargas en el periodo', [
+    ev('ingreso', POT, '10/07/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 3}),
+    ev('movimiento_multi', POT, '15/07/2026', {destino: POT, items: [{categoria: 'Vacas', dueno: PROPIO, duenoDestino: AJENO, cantidad: 1}]}),
+    ev('ingreso', POT, '01/06/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2})
+  ], {}, {cargaHasta: '2026-08-20'});
+  const cp = G.pendientesDelPeriodo(esc.hechos, esc.opts, DESDE, HASTA).filter(function(p){ return p.motivo === 'carga_en_periodo'; });
+  chequear('carga en período: 2 pendientes (ingreso y cambio de dueño de carga), no la de antes del período',
+    cp.length === 2 && cp.some(function(p){ return p.tipo === 'ingreso'; }) && cp.some(function(p){ return p.tipo === 'movimiento_multi'; }),
+    JSON.stringify(cp));
+
+  const POT2 = 'Potrero Dos';
+  secuencia = 0;
+  const pe = correr('potrero eliminado con animales', [
+    ev('potrero_eliminado', POT2, '15/03/2027', {potrero: POT2}),
+    ev('potrero_eliminado', 'Vacio', '16/03/2027', {potrero: 'Vacio'}),
+    ev('ingreso', POT2, '20/03/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 4})
+  ], {[POT2]: {animales: {['Vacas||' + PROPIO]: 10, 'Ovejas': 5}}, 'Vacio': {animales: {}}}, {});
+  const pp = G.pendientesDelPeriodo(pe.hechos, pe.opts, DESDE, HASTA).filter(function(p){ return p.motivo === 'potrero_eliminado_con_animales'; });
+  chequear('potrero eliminado con animales: 1 pendiente con 15 animales (el vacío no cuenta)',
+    pp.length === 1 && pp[0].potrero === POT2 && pp[0].animales === 15, JSON.stringify(pp));
+  chequear('potrero eliminado: sus animales salen de existencias', pe.exist[POT2] === undefined, JSON.stringify(pe.exist[POT2]));
+  const bal = G.balance(pe.hechos, pe.opts, DESDE, HASTA, null);
+  chequear('potrero eliminado: columna potreroEliminado -10 en Vacas y balance cierra en 0',
+    filaDe(bal, 'Vacas').potreroEliminado === -10 && filaDe(bal, 'Vacas').final === 0, JSON.stringify(filaDe(bal, 'Vacas')));
+  chequear('potrero eliminado: Ovejas cierra en 0 (perdidas -5)', filaDe(bal, 'Ovejas').final === 0 && filaDe(bal, 'Ovejas').potreroEliminado === -5);
+  ESCENARIOS.push(pe);
+}
+
+console.log('Prueba 21: venta de res (2ª) no usa fin.kilos como kilos en pie');
+{
+  secuencia = 0;
+  const esc = correr('kilos de venta', [
+    ev('venta', POT, '01/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2, fin: {kilosRes: 500, rendimiento: 0.5, kilos: 500, importe: 1000}}, 'K1'),
+    ev('venta', POT, '02/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, fin: {kilosRes: 300, kilos: 300, importe: 600}}, 'K2'),
+    ev('venta', POT, '03/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1, fin: {kilos: 700, importe: 1400}}, 'K3')
+  ], seedVacas(10), {});
+  const k1 = esc.hechos.find(function(h){ return h.eventId === 'K1'; });
+  const k2 = esc.hechos.find(function(h){ return h.eventId === 'K2'; });
+  const k3 = esc.hechos.find(function(h){ return h.eventId === 'K3'; });
+  chequear('2ª con rendimiento: kilos en pie = kilosRes / rendimiento = 1000', !!k1 && k1.kilos === 1000, String(k1 && k1.kilos));
+  chequear('2ª sin rendimiento: no usa kilos de res (queda null y pendiente)', !!k2 && k2.kilos === null &&
+    esc.pendientes.some(function(p){ return p.eventId === 'K2' && p.motivo === 'sin_kilos'; }), String(k2 && k2.kilos));
+  chequear('1ª sin kilosPie: fin.kilos sí es en pie (700)', !!k3 && k3.kilos === 700, String(k3 && k3.kilos));
+}
+
+console.log('Prueba 22: ugDelMes sale de existencias() armadas desde eventos');
+{
+  const seed = {[POT]: {animales: {['Vacas||' + PROPIO]: 50, ['Vaquillonas 1-2 años||' + PROPIO]: 10,
+    'Ovejas': 100, ['Novillos 2-3 años||' + AJENO]: 20}}};
+  secuencia = 0;
+  const esc = correr('ug desde eventos', [
+    ev('nacimiento', POT, '15/10/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 40})
+  ], seed, {});
+  const ex = G.existencias(esc.hechos, seed, '2026-11-30');
+  const ug = G.ugDelMes(ex, '2026-11-30', {}, PROPIOS);
+  chequear('ugDelMes desde eventos: 97 UG totales y 18 ajenas', cerca(ug.total, 97) && cerca(ug.ajena, 18),
+    JSON.stringify(ug));
+}
+
+console.log('Prueba 23: el módulo carga como UMD en un contexto sin module/exports');
+{
+  const vm = require('vm'), fs = require('fs');
+  const fuente = fs.readFileSync(require.resolve('../gestion/calculo.js'), 'utf8');
+  const ctxGlobal = {};
+  vm.createContext(ctxGlobal);
+  vm.runInContext(fuente, ctxGlobal);
+  chequear('sin window ni module: expone Gestion en el global del contexto',
+    !!ctxGlobal.Gestion && typeof ctxGlobal.Gestion.armarHechos === 'function' && typeof ctxGlobal.Gestion.ugDelMes === 'function');
+  chequear('Gestion del contexto parsea fechas', !!ctxGlobal.Gestion && ctxGlobal.Gestion.parsearFecha('1/7/2026') === '2026-07-01');
+  const ctxWindow = {};
+  ctxWindow.window = ctxWindow;
+  vm.createContext(ctxWindow);
+  vm.runInContext(fuente, ctxWindow);
+  chequear('con window: expone Gestion en window', !!ctxWindow.Gestion && typeof ctxWindow.Gestion.balance === 'function');
+}
+
+console.log('Prueba 24: identidad final = inicial + Σ columnas = existencias propias, también en los escenarios nuevos');
+{
+  let todosOk = true, detalle = '';
+  ESCENARIOS.forEach(function(esc){
+    const prop = G.propiosPorCategoria(esc.exist, PROPIOS);
+    const cats = {};
+    esc.rows.forEach(function(r){ cats[r.categoria] = true; });
+    Object.keys(prop).forEach(function(c){ cats[c] = true; });
+    Object.keys(cats).forEach(function(c){
+      const r = filaDe(esc.rows, c);
+      const suma = r.inicial + COLS.reduce(function(s, k){ return s + (r[k] || 0); }, 0);
+      if (r.final !== suma || (r.final || 0) !== (prop[c] || 0)) { todosOk = false; detalle += esc.nombre + ':' + c + ' '; }
+    });
+  });
+  chequear('identidad en ' + ESCENARIOS.length + ' escenarios (incluidos los nuevos)', todosOk, detalle);
 }
 
 console.log('');
