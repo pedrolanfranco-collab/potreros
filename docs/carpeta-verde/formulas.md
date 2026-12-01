@@ -1,0 +1,198 @@
+# Gestión del ejercicio — fórmulas (Fase 0, borrador)
+
+Complemento de `diseno.md`. Acá queda escrito **qué calcula la página y cómo**, con un ejemplo hecho a mano que
+después se vuelve prueba automática (`tests/probar_gestion.js`). Si un número de la página no coincide con esto, está
+mal la página.
+
+Método: el del Plan Agropecuario para la Carpeta Verde (Ingreso de Capital = Producto Bruto − costos de producción;
+Ingreso Neto = Ingreso de Capital − renta − intereses). Donde los documentos públicos no dicen el detalle, la decisión
+queda marcada **[decisión]** para que Pedro la confirme o la cambie.
+
+## 0. Convenciones
+
+- **Ejercicio** `E` = del 1/jul del año `a` al 30/jun de `a+1`. Un evento cae en el ejercicio por su `fecha_cliente`.
+- **Propio**: la clave `categoría||dueño` cuyo dueño está en la lista de propios del campo (`diseno.md` §1). Todo lo
+  demás es ajeno.
+- **Especies**: bovino y ovino entran en producción y resultados. Los equinos cuentan solo en la carga (UG) y, si se
+  venden, como venta **[decisión]**.
+- **SP** = superficie de pastoreo en ha (`gestion_parametros`). Todos los "por ha" dividen por SP.
+- `P_ini(c)`, `P_fin(c)` = peso promedio de la categoría `c` al 1/jul y al 30/jun (kg). `$_ini(c)`, `$_fin(c)` = precio
+  de valoración (US$/kg en pie) en esas fechas. Los cuatro son parámetros del ejercicio.
+- `P_med(c)` = (`P_ini(c)` + `P_fin(c)`) / 2: peso para lo que no se pesó (consumo, traslados, ventas o compras sin
+  kilos) **[decisión]**. Todo kilo estimado queda marcado como estimado.
+
+## 1. Existencias (cabezas, solo propios, por categoría)
+
+```
+N_fin(c) = N_ini(c)
+         + nacimientos + compras + entradas (traslado_entrada, ingreso que no es carga inicial, encontrado)
+         + llega a la categoría (cambio de categoría) + pasa de ajeno a propio
+         − ventas − muertes − consumo − salidas (traslado_salida, egreso, desaparecido, vecino_perdida)
+         − deja la categoría (cambio de categoría) − pasa de propio a ajeno
+```
+
+- Los animales en un potrero "Vecino" o mandados a un campo ajeno **siguen siendo existencia propia**.
+- `muerte_desaparecido` cuenta como muerte pero no resta otra vez: ya restó el `desaparecido`.
+- **Cuadre**: `N_fin` calculado contra el stock real (`stock_potreros` + campo ajeno) a la misma fecha. La diferencia
+  se muestra por categoría.
+- La regla exacta de cada `tipo` está en la tabla de efectos (sale del código, ver `efectos.md`).
+
+## 2. Kilos producidos (por especie)
+
+```
+KG_ini = Σ_c N_ini(c) × P_ini(c)
+KG_fin = Σ_c N_fin(c) × P_fin(c)
+
+Producción (kg) = kg vendidos − kg comprados
+                + kg salidos por traslado − kg entrados por traslado
+                + (KG_fin − KG_ini)
+                + kg de consumo
+```
+
+- **kg vendidos / comprados**: `detalle.fin.kilos` en pie. Si la venta es a rendimiento (kilos de res), en pie =
+  kilos de res ÷ rendimiento. Si falta, `N × P_med(c)`, marcado como estimado.
+- **kg de consumo** = `N × P_med(c)`.
+- **Traslados** entre campos propios: se valoran a `P_med(c)`. En la Consolidada se anulan (las dos patas).
+- **Muertes y desaparecidos no se suman**: ya están en el stock final (son pérdida de producción).
+- **Ajenos**: no entran en ningún término.
+- **kg/ha** = Producción ÷ SP.
+
+## 3. Lana y carne equivalente
+
+```
+Lana (kg) = Σ lana[].kg de los eventos esquila del ejercicio (vellón + punta quemada + otros)
+Carne equivalente (kg) = kg bovinos + kg ovinos + factor_lana × Lana
+```
+
+- `factor_lana` es un parámetro; arranca en **2,48** **[decisión]**, el factor habitual en Uruguay.
+
+## 4. Carga (UG/ha)
+
+Para cada mes `m` del ejercicio, `d_m` = último día del mes:
+
+```
+S_m = stock reconstruido con los eventos de fecha_cliente ≤ d_m (aplicados en orden de creado_en)
+UG_m = Σ_potreros Σ_claves N × coefUG(categoría, d_m)  + extra de vacas con ternero
+Dotación = promedio de UG_m de los meses con datos ÷ SP
+```
+
+- Se usa la **misma regla que la app**:
+  - Terneros y Terneras valen 0 de octubre a marzo; Corderos/as valen 0 de septiembre a diciembre.
+  - De octubre a marzo, las vacas con ternero al pie (tantas como Terneros haya en el potrero, hasta el total de Vacas)
+    valen 1,2.
+  - Coeficientes: `ESPECIES` / `estado.ugCoef`.
+- **Cuenta todo lo que pasta en el campo, propio y ajeno.** Se muestra separada: vacuna, ovina, equina, total, y de
+  eso cuánto es ajeno.
+- **Meses antes del arranque** (2026-27: julio y agosto) se calculan por campo, no por potrero, con la existencia al
+  1/jul más el tramo manual. Los ajenos de esos meses se toman iguales a los del arranque, marcados como estimados.
+
+## 5. Indicadores reproductivos y de mortandad
+
+| Indicador | Fórmula |
+|---|---|
+| Vacas entoradas (VE) | Σ `entore_ingreso` (cantidad o caravanas) de los entores que empiezan en el ejercicio |
+| VE/ha | VE ÷ SP |
+| Marcación vacuna % | terneros marcados en el ejercicio ÷ VE del entore anterior **[decisión: falta un registro de marcación; mientras tanto, nacimientos de Terneros/Terneras − muertes de terneros "de temporada", marcado como aproximado]** |
+| Señalada ovina % | (machos + hembras de `senalada` del ejercicio) ÷ ovejas encarneradas (parámetro) |
+| Mortandad % (por especie) | muertes propias ÷ existencia propia promedio (promedio de las 12 fotos de fin de mes) |
+
+## 6. Resultado económico (US$)
+
+```
+Valor_ini = Σ_c N_ini(c) × P_ini(c) × $_ini(c)
+Valor_fin = Σ_c N_fin(c) × P_fin(c) × $_fin(c)
+Diferencia de inventario = Valor_fin − Valor_ini
+
+Producto Bruto = ventas de ganado − compras de ganado
+               + valor de traslados salidos − valor de traslados entrados   (a P_med × $_fin)
+               + diferencia de inventario
+               + consumo (kg de consumo × $_fin)
+               + lana (kg × precio de la lana)
+               + otros ingresos ganaderos (pastoreo cobrado, etc., de la caja)
+
+Costo de producción = egresos de caja de clase "producción" + "impuestos"
+Ingreso de Capital  = Producto Bruto − Costo de producción
+Ingreso Neto        = Ingreso de Capital − renta − intereses
+Relación I/P        = Costo de producción ÷ Producto Bruto
+Precio logrado      = Σ importe de ventas ÷ Σ kg vendidos (solo ventas con kilos)
+```
+
+- La diferencia de inventario usa el precio de cada fecha, así que incluye la **valorización** (suba o baja de
+  precio), como el Plan Agropecuario. La página la muestra separada en "por más kilos" y "por precio".
+- **Ventas y compras** salen de los eventos (`detalle.fin`), a la fecha del negocio, no de cuando se cobra.
+  - Lo que no tiene importe queda en Pendientes y el Producto Bruto no se muestra hasta completarlo.
+  - **[decisión]** Comisiones, fletes e impuestos de la venta (IMEBA, INIA, MEVIR, etc.) van como **costo**, desde la
+    caja. Hay que confirmar en la Fase 4 si Zureo registra la liquidación neta, para no descontarlos dos veces.
+- **Precio de la lana**: el de la venta del ejercicio (importe de caja 4141 ÷ kg vendidos). Si no se vendió, un
+  parámetro **[decisión]**.
+- **Inversiones, retiros y gastos de la familia no son costo.** La clase de cada código sale de `gestion_rubros`.
+- **[decisión]** Amortizaciones de mejoras y maquinaria: por ahora no entran. Se pueden agregar como parámetro anual.
+
+## 7. Ejemplo hecho a mano (será la prueba automática)
+
+Campo de **100 ha**, todo propio salvo lo que se indica.
+
+**Inicio (1/jul):**
+
+| Categoría | Cabezas | kg/cab | US$/kg |
+|---|---|---|---|
+| Vacas | 50 | 400 | 1,20 |
+| Vaquillonas 1-2 años | 10 | 250 | 1,80 |
+| Ovejas | 100 | 45 | 1,00 |
+
+**En el ejercicio:**
+- Nacen 40 Terneros.
+- Se compra 1 Toro de 600 kg en US$ 1.800.
+- Se venden 18 Terneros, 3.060 kg, a 2,20 US$/kg = US$ 6.732.
+- Mueren 2 Vacas.
+- Las 10 Vaquillonas 1-2 años pasan a Vaquillonas 2-3 años.
+- Esquila: 400 kg de lana, vendida a 4,00 US$/kg.
+- Caja:
+  - pastoreo cobrado: US$ 500;
+  - costo de producción: US$ 9.000;
+  - impuestos: US$ 1.000;
+  - intereses: US$ 800;
+  - renta: 0.
+
+**Cierre (30/jun):**
+
+| Categoría | Cabezas | kg/cab | US$/kg |
+|---|---|---|---|
+| Vacas | 48 | 400 | 1,30 |
+| Toros | 1 | 600 | 1,50 |
+| Terneros | 22 | 170 | 2,20 |
+| Vaquillonas 2-3 años | 10 | 330 | 1,60 |
+| Ovejas | 100 | 45 | 1,00 |
+
+**Cuentas:**
+
+| Concepto | Cálculo | Resultado |
+|---|---|---|
+| Cuadre vacuno (cabezas) | 60 + 40 + 1 − 18 − 2 | 81 = 48 + 1 + 22 + 10 ✓ |
+| KG_ini vacuno | 50×400 + 10×250 | 22.500 |
+| KG_fin vacuno | 48×400 + 1×600 + 22×170 + 10×330 | 26.840 |
+| Producción vacuna | 3.060 − 600 + (26.840 − 22.500) + 0 | **6.800 kg = 68 kg/ha** |
+| Producción ovina | 0 − 0 + (4.500 − 4.500) + 0 | 0 |
+| Carne equivalente | 6.800 + 0 + 2,48 × 400 | **7.792 kg = 77,9 kg/ha** |
+| Valor_ini | 20.000×1,20 + 2.500×1,80 + 4.500×1,00 | 33.000 |
+| Valor_fin | 19.200×1,30 + 600×1,50 + 3.740×2,20 + 3.300×1,60 + 4.500×1,00 | 43.868 |
+| Diferencia de inventario | 43.868 − 33.000 | 10.868 |
+| Producto Bruto | 6.732 − 1.800 + 10.868 + 0 + 400×4,00 + 500 | **17.900 = 179 US$/ha** |
+| Costo de producción | 9.000 + 1.000 | **10.000 = 100 US$/ha** |
+| Ingreso de Capital | 17.900 − 10.000 | **7.900 = 79 US$/ha** |
+| Ingreso Neto | 7.900 − 0 − 800 | **7.100 = 71 US$/ha** |
+| Relación I/P | 10.000 ÷ 17.900 | 0,56 |
+| Precio logrado | 6.732 ÷ 3.060 | 2,20 US$/kg |
+
+**Carga de un mes (noviembre)**, con 50 Vacas y 40 Terneros en el mismo potrero, 10 Vaquillonas 1-2 años, 100
+Ovejas y 20 Novillos 2-3 años **ajenos** de pastoreo:
+
+| Parte | Cálculo | UG |
+|---|---|---|
+| Vacas con ternero | 40 × 1,2 | 48 |
+| Vacas sin ternero | 10 × 1,0 | 10 |
+| Terneros (noviembre) | 40 × 0 | 0 |
+| Vaquillonas | 10 × 0,6 | 6 |
+| Ovejas | 100 × 0,15 | 15 |
+| Novillos ajenos | 20 × 0,9 | 18 |
+| **Total** | 97 UG ÷ 100 ha | **0,97 UG/ha** (0,18 ajena) |
