@@ -30,6 +30,8 @@ const UG_VACA_CON_TERNERO = 1.2;
 const FACTOR_LANA_DEFAULT = 2.48;
 
 // Tipos sin efecto en animales (efectos.md §2 y tipos de potreros/puntos/reportes).
+// Tipos que una corrección puede anular por parecido (sin eventIdOriginal): se quitan kilos, importe y muerte.
+const TIPOS_ANULABLES = ['compra', 'venta', 'muerte', 'vecino_muerte', 'muerte_desaparecido'];
 const SIN_EFECTO = /^(lluvia|evento_clima|evento_manejo|entore|tarea_|reporte_programado|limpieza_punto|aborto|senalada|esquila|punto_|reporte_|muerte_foto|proximo_confirmado|potrero_creado|potrero_limite)/;
 
 // ---------- utilidades ----------
@@ -47,8 +49,13 @@ function cantidadEntera(x){
   return (n !== null && Number.isInteger(n) && n >= 0) ? n : null;
 }
 function dueDe(x){ return (x === null || x === undefined) ? '' : String(x); }
+// Mismo criterio que claveVecino() de la app (template 2809-2820): limpieza de normalizarVecino, minúsculas,
+// sin tildes pero conservando la ñ ("Peña" no es "Pena").
 function normVecino(s){
-  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ').slice(0, 40);
+  const n = String(s == null ? '' : s).replace(/[<>]/g, '').replace(/["`]/g, "'")
+    .normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+  return n.toLowerCase().replace(/ñ/g, '\u0001')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\u0001/g, 'ñ');
 }
 function partesClave(k){
   const i = String(k).indexOf('||');
@@ -68,12 +75,13 @@ function ordenar(filas){
 }
 
 // ---------- fechas ----------
-// Acepta dd/mm/aaaa, d/m/aaaa y ISO (con o sin hora). Devuelve 'AAAA-MM-DD' o null.
+// Acepta dd/mm/aaaa, d/m/aaaa y ISO (con o sin hora, con o sin offset: Z, +00, +00:00, -03, -03:00, +0000).
+// Se toma la fecha tal como viene escrita: el offset no la mueve.
 function parsearFecha(texto){
   if (texto === null || texto === undefined) return null;
   const s = String(texto).trim();
   let y, m, d, r;
-  if ((r = /^(\d{4})-(\d{2})-(\d{2})(?:[T ][0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(s))) { y = +r[1]; m = +r[2]; d = +r[3]; }
+  if ((r = /^(\d{4})-(\d{2})-(\d{2})(?:[T ][0-9:.]+(?:Z|[+-]\d{2}(?::?\d{2})?)?)?$/.exec(s))) { y = +r[1]; m = +r[2]; d = +r[3]; }
   else if ((r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) { d = +r[1]; m = +r[2]; y = +r[3]; }
   else return null;
   if (m < 1 || m > 12 || d < 1 || d > diasEnMes(y, m)) return null;
@@ -98,10 +106,21 @@ function especieDe(cat){
   if (ESPECIES.equino[cat] !== undefined) return 'equino';
   return null;
 }
+// Kilos e importe de una compra/venta, desde detalle.fin (igual que calcVenta, template 9106).
+// Venta: kilos en pie = fin.kilosPie. Si falta y es una venta de res (2ª: trae kilosRes y rendimiento),
+// kilosPie = kilosRes / rendimiento (rendimiento = kilos res / kilos neto en pie). fin.kilos de una venta de
+// res son kg de res, nunca en pie: no se usan. fin.kilos solo sirve como en pie si no hay nada de res.
 function extraerFin(fin, tipo){
   const q = (fin && typeof fin === 'object') ? fin : {};
-  const kilos = tipo === 'venta' ? primerNum(q.kilosPie, q.kilos) : primerNum(q.kilosNeto, q.kilosBrutos);
-  return {kilos: kilos, importe: num(q.importe)};
+  if (tipo === 'venta') {
+    const kres = num(q.kilosRes), rend = num(q.rendimiento);
+    const esRes = kres !== null || rend !== null || q.precioTipo === '2ª';
+    let kilos = num(q.kilosPie);
+    if (kilos === null && kres !== null && rend !== null && rend > 0) kilos = kres / rend;
+    if (kilos === null && !esRes) kilos = num(q.kilos);
+    return {kilos: kilos, importe: num(q.importe)};
+  }
+  return {kilos: primerNum(q.kilosNeto, q.kilosBrutos), importe: num(q.importe)};
 }
 
 // Convierte eventos en hechos (deltas por lugar, categoría y dueño). Ver motor.md §3.
@@ -127,9 +146,12 @@ function armarHechos(filas, opciones){
       fecha: ctx.fecha, ejercicio: ejercicioDe(ctx.fecha), eventId: ctx.eventId, tipo: ctx.tipo,
       clase: c.clase, lugar: c.lugar, categoria: c.categoria || '', dueno: dueno,
       delta: c.delta || 0, n: c.n || 0, propio: esPropio(dueno, propios),
-      kilos: null, importe: null, kilosEstimado: false,
+      kilos: null, importe: null, kilosEstimado: false, principal: false,
       esMuerte: !!c.esMuerte, grupoTernero: c.grupoTernero || null,
-      trasladoId: c.trasladoId || null, casoId: c.casoId || null
+      trasladoId: c.trasladoId || null, casoId: c.casoId || null,
+      // anulado: el original fue anulado por parecido (o por eventIdOriginal). Su delta queda neteado por la
+      // reversión; no cuenta en kilos, muertes ni Pendientes.
+      anulado: false
     };
     hechos.push(h);
     if (!porEvento.has(ctx.eventId)) porEvento.set(ctx.eventId, []);
@@ -169,10 +191,9 @@ function armarHechos(filas, opciones){
     };
     switch (rev.tipo) {
       case 'restar': each(function(it, n){ add(rev.potrero, it.categoria, it.dueno, -n); }); return out;
-      case 'sumar': each(function(it, n){
-        const fal = cantidadEntera(it.faltante) || 0;
-        add(rev.potrero, it.categoria, it.dueno, Math.max(0, n - fal));
-      }); return out;
+      // El motor registra consumo, muerte, venta y desaparecido por la cantidad entera (sin restar faltante),
+      // así que la reversión suma la cantidad entera. El faltante no se usa acá.
+      case 'sumar': each(function(it, n){ add(rev.potrero, it.categoria, it.dueno, n); }); return out;
       case 'mover': case 'mover_todo': case 'mover_multi':
         // Clave actual (donde están ahora) se resta del origen; la original se suma al destino.
         if (Array.isArray(rev.items)) {
@@ -193,11 +214,13 @@ function armarHechos(filas, opciones){
         }
         return out;
       case 'traslado_salida_ajuste': each(function(it, n){ add(rev.potrero, it.categoria, it.dueno, n); }); return out;
+      // Espejo de aplicarAjusteReversion (template 5962): envio_..._ajuste resta del potrero y suma a campoAjeno;
+      // retorno_..._ajuste suma al potrero y resta de campoAjeno.
       case 'envio_campo_ajeno_ajuste': each(function(it, n){
-        add(rev.potrero, it.categoria, it.dueno, n); add('campoAjeno', it.categoria, it.dueno, -n);
+        add(rev.potrero, it.categoria, it.dueno, -n); add('campoAjeno', it.categoria, it.dueno, n);
       }); return out;
       case 'retorno_campo_ajeno_ajuste': each(function(it, n){
-        add(rev.potrero, it.categoria, it.dueno, -n); add('campoAjeno', it.categoria, it.dueno, n);
+        add(rev.potrero, it.categoria, it.dueno, n); add('campoAjeno', it.categoria, it.dueno, -n);
       }); return out;
       case 'movimiento_guia_ajuste': each(function(it, n){
         // desde/hacia del reversar son los del evento original: el ajuste los invierte.
@@ -215,23 +238,37 @@ function armarHechos(filas, opciones){
     }
   }
 
-  // Busca el original de una corrección: por eventIdOriginal, o por parecido (compra/venta/muerte).
-  function buscarOriginal(f, det, ctx, tipoOrig){
+  // Clave (categoría, cantidad, dueño) con la que buscar el original por parecido. La corrección real trae
+  // estos datos dentro de det.reversar (sumar/restar: arriba; ajustes con items: items[0]), no arriba.
+  function claveDeCorreccion(det){
+    const r = (det.reversar && typeof det.reversar === 'object') ? det.reversar : {};
+    const it = (Array.isArray(r.items) && r.items[0]) ? r.items[0] : r;
+    return {
+      categoria: String(det.categoria !== undefined ? det.categoria : (it.categoria || '')),
+      cantidad: cantidadEntera(det.cantidad !== undefined ? det.cantidad : it.cantidad),
+      dueno: dueDe(det.dueno !== undefined ? det.dueno : it.dueno)
+    };
+  }
+  // Busca el original de una corrección: por eventIdOriginal, o por parecido (tipo, categoría, cantidad, dueño,
+  // potrero y fecha). `uso` separa las banderas: 'anular' (eliminar/editar), 'completar', 'reclasificar'. Así
+  // completar_datos sobre un gemelo no le quita a eliminar el gemelo que le toca.
+  function buscarOriginal(f, det, ctx, tipoOrig, uso){
     if (det.eventIdOriginal) {
       const hs = porEvento.get(det.eventIdOriginal);
       return hs ? {eventId: det.eventIdOriginal, hechos: hs} : null;
     }
+    const flag = 'usado_' + uso;
     const fechaOrig = parsearFecha(det.fechaOriginal) || ctx.fecha;
-    const cat = String(det.categoria || '');
-    const cant = cantidadEntera(det.cantidad);
+    const clave = claveDeCorreccion(det);
     let mejor = null;
     originales.forEach(function(r){
-      if (r.usado || anulados.has(r.eventId) || r.tipo !== tipoOrig || r.categoria !== cat ||
-          r.cantidad !== cant || r.potrero !== f.potrero || r.fecha !== fechaOrig || !(r.creado < ctx.creado)) return;
+      if (r[flag] || anulados.has(r.eventId) || r.tipo !== tipoOrig || r.categoria !== clave.categoria ||
+          r.cantidad !== clave.cantidad || r.dueno !== clave.dueno || r.potrero !== f.potrero ||
+          r.fecha !== fechaOrig || !(r.creado < ctx.creado)) return;
       mejor = r;   // el último que cumple es el más reciente
     });
     if (!mejor) return null;
-    mejor.usado = true;
+    mejor[flag] = true;
     return {eventId: mejor.eventId, hechos: porEvento.get(mejor.eventId) || []};
   }
 
@@ -244,18 +281,20 @@ function armarHechos(filas, opciones){
     }
     if (acc === 'agregar_guia' || acc === 'agregar_caravana') return;
     if (acc === 'reclasificar') {
-      const o = buscarOriginal(f, det, ctx, det.tipoOriginal || 'muerte');
+      const o = buscarOriginal(f, det, ctx, det.tipoOriginal || 'muerte', 'reclasificar');
       if (o) o.hechos.forEach(function(h){ h.esMuerte = false; });
       return pendiente(f, 'baja_sin_causa', {eventIdOriginal: o ? o.eventId : null});
     }
     if (acc === 'completar_datos') {
-      const o = buscarOriginal(f, det, ctx, det.tipoOriginal);
+      const o = buscarOriginal(f, det, ctx, det.tipoOriginal, 'completar');
       if (!o) return pendiente(f, 'correccion_sin_datos');
+      // Los kilos e importe del evento van solo en su hecho principal (el primer renglón), no en cada item.
+      const principal = o.hechos.filter(function(h){ return h.principal; })[0];
       const fin = extraerFin(det.fin, det.tipoOriginal);
-      o.hechos.forEach(function(h){
-        if (fin.kilos !== null) h.kilos = fin.kilos;
-        if (fin.importe !== null) h.importe = fin.importe;
-      });
+      if (principal) {
+        if (fin.kilos !== null) principal.kilos = fin.kilos;
+        if (fin.importe !== null) principal.importe = fin.importe;
+      }
       return;
     }
     if (acc && acc !== 'eliminar' && acc !== 'editar' && acc !== 'vecino_eliminar') {
@@ -271,10 +310,12 @@ function armarHechos(filas, opciones){
       lista.forEach(function(c){ emitir(cctx, Object.assign({clase: 'reversion'}, c)); });
       hizo = true;
     }
-    if (!det.eventIdOriginal && ['compra', 'venta', 'muerte'].indexOf(det.tipoOriginal) >= 0) {
-      const o = buscarOriginal(f, det, ctx, det.tipoOriginal);
+    // Sin eventIdOriginal, el original se busca por parecido. Anular: se sacan kilos, importe y la muerte; el
+    // delta queda neteado por la reversión de arriba (ver motor.md).
+    if (!det.eventIdOriginal && TIPOS_ANULABLES.indexOf(det.tipoOriginal) >= 0) {
+      const o = buscarOriginal(f, det, ctx, det.tipoOriginal, 'anular');
       if (o) {
-        o.hechos.forEach(function(h){ h.kilos = null; h.importe = null; h.esMuerte = false; });
+        o.hechos.forEach(function(h){ h.kilos = null; h.importe = null; h.esMuerte = false; h.anulado = true; });
         hizo = true;
       }
     }
@@ -306,11 +347,15 @@ function armarHechos(filas, opciones){
       case 'encontrado':
         return porItem(function(it, n){ emitir(ctx, {clase: 'encontrado', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: n, n: n, casoId: det.casoId || null}); });
       case 'compra': case 'venta': {
+        // Kilos e importe son del evento entero: van al primer hecho (principal). Los demás items quedan en 0
+        // para no duplicar kilos ni pedir datos que completar_datos nunca podría cargar.
         const fin = extraerFin(det.fin, tipo);
-        return porItem(function(it, n, i){
+        let hubo = false;
+        return porItem(function(it, n){
           const h = emitir(ctx, {clase: tipo, lugar: lugar, categoria: cat(it), dueno: dueno(it),
             delta: tipo === 'compra' ? n : -n, n: n});
-          if (i === 0) { h.kilos = fin.kilos; h.importe = fin.importe; }
+          if (!hubo) { hubo = true; h.principal = true; h.kilos = fin.kilos; h.importe = fin.importe; }
+          else { h.kilos = 0; h.importe = 0; }
         });
       }
       case 'muerte':
@@ -399,22 +444,24 @@ function armarHechos(filas, opciones){
       eventId: f.event_id, tipo: f.tipo, fecha: fecha, creado: f.creado_en || '', potrero: f.potrero,
       categoria: String(det.categoria || primero.categoria || ''),
       cantidad: cantidadEntera(det.cantidad !== undefined ? det.cantidad : primero.cantidad),
-      usado: false
+      dueno: dueDe(det.dueno !== undefined ? det.dueno : primero.dueno),
+      usado_anular: false, usado_completar: false, usado_reclasificar: false
     });
   }
 
   const finales = hechos.filter(function(h){ return !anulados.has(h.eventId); });
   finales.forEach(function(h){
     if (h.clase !== 'compra' && h.clase !== 'venta') return;
+    if (h.anulado) return;
     if (h.kilos === null) pend.push({motivo: 'sin_kilos', tipo: h.tipo, eventId: h.eventId, categoria: h.categoria});
     if (h.importe === null) pend.push({motivo: 'sin_importe', tipo: h.tipo, eventId: h.eventId, categoria: h.categoria});
   });
   return {hechos: finales, pendientes: pend.filter(function(p){ return !anulados.has(p.eventId); })};
 }
 
-// Existencias por lugar y celda: el seed más los deltas de los hechos con fecha <= hastaISO.
-// Las celdas negativas son faltantes (animales que faltaban en la app).
-function existencias(hechos, seed, hastaISO, filtro){
+// Existencias sin tener en cuenta los potreros eliminados (ver perdidasPorPotrero).
+// El seed se aplica siempre, sin mirar fechaSeed: igual que estadoInicial() en la app. fechaSeed es solo informativo.
+function existenciasBrutas(hechos, seed, hastaISO, filtro){
   const out = {};
   const lugarDe = function(l){ return out[l] || (out[l] = {}); };
   Object.keys(seed || {}).forEach(function(p){
@@ -436,6 +483,26 @@ function existencias(hechos, seed, hastaISO, filtro){
   return out;
 }
 
+// Un potrero eliminado (potrero_eliminado) borra en la app todo lo que tenía, sin evento de baja. Para cada
+// eliminación: las celdas del potrero justo antes de su fecha (animales = las positivas).
+function perdidasPorPotrero(hechos, seed){
+  return (hechos || []).filter(function(h){ return h.clase === 'potrero_eliminado'; }).map(function(h){
+    const celdas = (existenciasBrutas(hechos, seed, diaAntes(h.fecha)))[h.lugar] || {};
+    let animales = 0;
+    Object.keys(celdas).forEach(function(k){ if (celdas[k] > 0) animales += celdas[k]; });
+    return {lugar: h.lugar, fecha: h.fecha, animales: animales, celdas: celdas};
+  });
+}
+
+// Existencias por lugar y celda: el seed más los deltas de los hechos con fecha <= hastaISO.
+// Las celdas negativas son faltantes (animales que faltaban en la app). Un potrero eliminado en o antes de
+// hastaISO ya no tiene animales: se descartan (la app los pierde).
+function existencias(hechos, seed, hastaISO, filtro){
+  const out = existenciasBrutas(hechos, seed, hastaISO, filtro);
+  perdidasPorPotrero(hechos, seed).forEach(function(p){ if (p.fecha <= hastaISO) delete out[p.lugar]; });
+  return out;
+}
+
 // Suma de existencias por categoría, solo de dueños propios.
 function propiosPorCategoria(exist, propios){
   const m = {};
@@ -449,8 +516,9 @@ function propiosPorCategoria(exist, propios){
   return m;
 }
 
+// potreroEliminado: animales propios que se pierden cuando la app borra un potrero (sin evento de baja).
 const COLS_BALANCE = ['nacimientos', 'compras', 'entradas', 'ventas', 'muertes', 'consumo', 'salidas',
-  'carga', 'cambioCategoria', 'pasaDeAjeno', 'pasaAAjeno', 'reversiones'];
+  'carga', 'cambioCategoria', 'pasaDeAjeno', 'pasaAAjeno', 'reversiones', 'potreroEliminado'];
 const COL_DE_CLASE = {
   nacimiento: 'nacimientos', compra: 'compras', ingreso: 'entradas', traslado_entrada: 'entradas',
   encontrado: 'entradas', vecino_aparecido: 'entradas', venta: 'ventas', muerte: 'muertes',
@@ -469,7 +537,8 @@ function balance(hechos, opciones, desdeISO, hastaISO, inicial){
   const fila = function(cat){
     if (!filas[cat]) {
       filas[cat] = {categoria: cat, inicial: 0, nacimientos: 0, compras: 0, entradas: 0, ventas: 0, muertes: 0,
-        consumo: 0, salidas: 0, carga: 0, cambioCategoria: 0, pasaDeAjeno: 0, pasaAAjeno: 0, reversiones: 0, final: 0};
+        consumo: 0, salidas: 0, carga: 0, cambioCategoria: 0, pasaDeAjeno: 0, pasaAAjeno: 0, reversiones: 0,
+        potreroEliminado: 0, final: 0};
     }
     return filas[cat];
   };
@@ -482,11 +551,40 @@ function balance(hechos, opciones, desdeISO, hastaISO, inicial){
     if (!col) return;   // movimientos entre lugares propios y el resto: no son columnas
     fila(h.categoria)[col] += h.delta;
   });
+  // Animales propios de un potrero eliminado dentro del período: lo que había ahí justo antes se pierde.
+  perdidasPorPotrero(hechos, op.seed).forEach(function(p){
+    if (p.fecha < desdeISO || p.fecha > hastaISO) return;
+    const prop = propiosPorCategoria({x: p.celdas}, propios);
+    Object.keys(prop).forEach(function(c){ fila(c).potreroEliminado -= prop[c]; });
+  });
   return Object.keys(filas).sort().map(function(c){
     const r = filas[c];
     r.final = r.inicial + COLS_BALANCE.reduce(function(s, k){ return s + r[k]; }, 0);
     return r;
   });
+}
+
+// Pendientes que dependen del período del balance (no de un evento solo):
+//  - carga_en_periodo: cargas iniciales (carga / cambio_dueno_carga) que caen dentro de [desdeISO, hastaISO].
+//  - potrero_eliminado_con_animales: potreros eliminados en el período con animales justo antes (cuenta incluida).
+// Devuelve la lista; cada evento se reporta una sola vez.
+function pendientesDelPeriodo(hechos, opciones, desdeISO, hastaISO){
+  const op = opciones || {};
+  const out = [];
+  const vistos = new Set();
+  (hechos || []).forEach(function(h){
+    if (h.fecha < desdeISO || h.fecha > hastaISO) return;
+    if (h.clase !== 'carga' && h.clase !== 'cambio_dueno_carga') return;
+    const k = h.eventId + '|' + h.clase;
+    if (vistos.has(k)) return;
+    vistos.add(k);
+    out.push({motivo: 'carga_en_periodo', tipo: h.tipo, eventId: h.eventId, categoria: h.categoria, fecha: h.fecha});
+  });
+  perdidasPorPotrero(hechos, op.seed).forEach(function(p){
+    if (p.fecha < desdeISO || p.fecha > hastaISO || !(p.animales > 0)) return;
+    out.push({motivo: 'potrero_eliminado_con_animales', potrero: p.lugar, fecha: p.fecha, animales: p.animales});
+  });
+  return out;
 }
 
 // Kilos producidos por especie (formulas.md §2). pesos = {cat: {ini, fin}}.
@@ -505,7 +603,7 @@ function kilosProducidos(p){
   });
   let kgVendidos = 0, kgComprados = 0, kgTrSal = 0, kgTrEnt = 0, kgConsumo = 0;
   (p.hechos || []).forEach(function(h){
-    if (!h.propio || !enEsp(h.categoria)) return;
+    if (!h.propio || h.anulado || !enEsp(h.categoria)) return;
     const kgMed = h.n * pmed(h.categoria);
     if (h.clase === 'venta' || h.clase === 'compra') {
       if (h.kilos !== null) {
@@ -637,11 +735,12 @@ function ugDelMes(exist, finMesISO, coef, duenosPropios){
   return {total: total, ajena: ajena, porEspecie: porEspecie};
 }
 
-// Indicadores reproductivos (formulas.md §5).
+// Indicadores reproductivos (formulas.md §5). Solo cuentan animales de dueños propios (h.propio, que armarHechos
+// calcula con duenosPropios) y los hechos no anulados.
 function marcacion(hechos, ejercicio, vacasEntoradas){
   let nacidos = 0, muertos = 0;
   (hechos || []).forEach(function(h){
-    if (h.ejercicio !== ejercicio) return;
+    if (h.ejercicio !== ejercicio || h.propio === false || h.anulado) return;
     if (h.clase === 'nacimiento' && (h.categoria === 'Terneros' || h.categoria === 'Terneras')) nacidos += h.n;
     if ((h.clase === 'muerte' || h.clase === 'vecino_muerte') && h.esMuerte && h.grupoTernero === 'temporada') muertos += h.n;
   });
@@ -672,7 +771,8 @@ const API = {
   balance: balance, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
   valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
   ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
-  propiosPorCategoria: propiosPorCategoria
+  propiosPorCategoria: propiosPorCategoria, pendientesDelPeriodo: pendientesDelPeriodo,
+  perdidasPorPotrero: perdidasPorPotrero
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else raiz.Gestion = API;
