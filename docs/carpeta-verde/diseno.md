@@ -292,6 +292,5 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
    cuenten como compras o ventas?
 8. Cuando la app no tenía el stock de lo que se vendió, murió o se consumió, ¿la Carpeta cuenta lo que pasó de verdad
    (recomendado; la diferencia aparece en el cuadre como "faltaba en la app") o solo lo que la app pudo restar?
-
 9. Compras de prueba del 8 y 9/10/2026 en La Vuelta ("PRUEBA", "Remate" de 100 Terneros, etc.): la mayoría se
    borraron. El motor va a listar en Pendientes las compras que sigan vigentes, para que confirmes cuáles son reales.
