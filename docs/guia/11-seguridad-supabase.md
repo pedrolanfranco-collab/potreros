@@ -2,6 +2,18 @@
 
 > Parte de la guía del repo (ver `CLAUDE.md` en la raíz). Texto movido sin cambios desde el `CLAUDE.md` anterior al 7/11/2026.
 
+### Login de gestión (Supabase Auth, 1/12/2026)
+
+Desde el 1/12/2026 el proyecto tiene **un usuario con login** (Pedro), solo para la página de gestión del ejercicio
+(`docs/carpeta-verde/diseno.md`). Registro público **apagado** en el panel (Authentication › Sign In / Providers) e
+inicios anónimos apagados: los usuarios se crean a mano en el panel y se habilitan con una fila en `gestion_usuarios`.
+Además de las tablas `gestion_*` (🔑 en la tabla de abajo = solo usuarios de esa lista), esos usuarios **leen** (solo
+SELECT) `eventos_sync`, `stock_potreros`, `animales_caravana`, `movimientos_dicose` y `movimientos_dicose_vigentes`
+de La Vuelta y María Laura (políticas `*_select_gestion`, `to authenticated`). Pone Chico no. Las políticas de `anon`
+con la clave del campo no cambiaron. Verificado el 1/12/2026 con `set local role authenticated`: Pedro ve los 950
+eventos de La Vuelta y María Laura y 0 de Pone Chico; otro usuario con login fuera de la lista ve 0. **Nunca** dar
+permisos `to authenticated` sin `public.es_usuario_gestion()`: cualquier usuario creado en el panel tendría ese rol.
+
 ### RLS real por tabla (verificado en Supabase el 12/9/2026, no solo leído del repo)
 
 RLS está **activado** (`relrowsecurity = true`) en las tablas de este proyecto.
@@ -37,6 +49,8 @@ cualquier campo; se había aceptado dado el modelo de amenaza —misma familia, 
 | `sanidad_proximos_hechos` (21/10/2026) | ✅ | ✅ | ❌ | ✅ *(tablero de Sanidad, "Ya se hizo"; solo oculta tarjetas; entró al cierre el 27/10/2026, SELECT/INSERT/DELETE con la clave del campo)* |
 | `maestros_dicose` (9/10/2026) | ✅ | ✅ | ❌ | ❌ *(dos políticas para `anon`: SELECT e INSERT, sin UPDATE ni DELETE; catálogos de compradores / comisionistas / clientes y proveedores. La app agrega con `upsert` + `ignoreDuplicates` (ON CONFLICT DO NOTHING). Actualizar o desactivar una entrada lo hace solo la clave privada)* |
 | `movimientos_dicose` (9/10/2026) | ❌ | ❌ | ❌ | ❌ *(`anon` sin ningún permiso: ni SELECT, INSERT ni UPDATE; lleva importes, descuentos y DICOSE de terceros. La lee y la llena solo el script de la PC con la clave privada. La vista `movimientos_dicose_vigentes` es `security_invoker = true`)* |
+| `gestion_usuarios`, `gestion_parametros`, `gestion_tramo_manual`, `gestion_existencias` (1/12/2026) | 🔑 | 🔑 | 🔑 | ❌ *(gestión del ejercicio, `docs/carpeta-verde/`. `anon` sin ningún permiso. Solo **usuarios con login** (Supabase Auth, rol `authenticated`) que estén en `gestion_usuarios` (`public.es_usuario_gestion()`); `gestion_usuarios` solo se lee a sí mismo y se llena con la clave privada. SQL en `scripts/gestion/gestion_tablas.sql`)* |
+| `gestion_caja`, `gestion_rubros` (1/12/2026) | 🔑 | ❌ | ❌ | ❌ *(solo lectura para los usuarios de gestión; las escribe el script de la PC con la clave privada)* |
 
 **Fase 2 de la auditoría (10/10/2026) — carencia protegida.** El catálogo de productos y el padrón de
 caravanas deciden si un animal figura apto para faena, y con la llave pública (que está en cada app y
