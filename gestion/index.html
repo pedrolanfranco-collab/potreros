@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NYPj+4CITLMjv6T25AVfR+0eVWCSf8XNm+3u4vg3rXA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zVpaPyPc6nrsEJv7yFjdKdy2bsL73lsbgzJHOCAJvi4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <title>Gestión del ejercicio</title>
@@ -153,7 +153,6 @@ function hoyISO(){ var d = new Date(); return d.getFullYear() + '-' + p2(d.getMo
 function fechaDMY(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
 function diasMes(y, m){ return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 function finDeMes(y, m){ return y + '-' + p2(m) + '-' + p2(diasMes(y, m)); }
-function diaAntes(iso){ var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 function ahoraSeg(){ return Date.now() / 1000; }
 var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -229,7 +228,8 @@ async function traerTodo(tabla, select, filtro, orden){
 async function cargarDatos(){
   var eq = 'establecimiento=eq.' + st.campo;
   st.filas = await traerTodo('eventos_sync', 'id,event_id,establecimiento,tipo,potrero,detalle,fecha_cliente,creado_en', eq, 'creado_en.asc,id.asc');
-  st.stock = await traerTodo('stock_potreros', 'potrero,categoria,especie,dueno,cantidad,ug', eq, 'potrero.asc,categoria.asc,dueno.asc');
+  // La clave única de stock_potreros es (establecimiento, potrero, clave): el orden lleva ese desempate completo.
+  st.stock = await traerTodo('stock_potreros', 'potrero,clave,categoria,especie,dueno,cantidad,ug', eq, 'potrero.asc,clave.asc');
   var filtroEj = eq + '&ejercicio=eq.' + st.ejercicio;
   var pars = await traerTodo('gestion_parametros', 'clave,valor', filtroEj, 'clave.asc');
   st.params = {};
@@ -291,14 +291,16 @@ function calcular(){
   var hechos = ah.hechos;
   var th = hechosTramo();
   var conTramo = hechos.concat(th);
-  // Inicial del 1/7: la foto del arranque (seed, sin eventos posteriores) menos lo que entró y salió en el tramo manual.
-  var propAnt = G.propiosPorCategoria(G.existencias(hechos, C.seed, diaAntes(desde)), C.duenosPropios);
+  // Inicial del 1/7 = arranque (seed + carga hasta el cierre de la carga, G.existenciasArranque) menos el tramo manual.
+  // El tramo va con su signo: una venta del tramo deja el inicial más alto. La carga ya está en el inicial, así que
+  // el balance no la vuelve a sumar (cargaEnInicial).
+  var arr = G.propiosPorCategoria(G.existenciasArranque(hechos, C.seed, desde, C.cargaHasta), C.duenosPropios);
   var tramoCat = {};
   th.forEach(function(h){ tramoCat[h.categoria] = (tramoCat[h.categoria] || 0) + h.delta; });
   var inicial = {};
-  Object.keys(propAnt).forEach(function(c){ inicial[c] = propAnt[c] - (tramoCat[c] || 0); });
+  Object.keys(arr).forEach(function(c){ inicial[c] = arr[c] - (tramoCat[c] || 0); });
   Object.keys(tramoCat).forEach(function(c){ if (!(c in inicial)) inicial[c] = -tramoCat[c]; });
-  var bal = G.balance(conTramo, opts, desde, hasta, inicial);
+  var bal = G.balance(conTramo, Object.assign({cargaEnInicial: true}, opts), desde, hasta, inicial);
   var exHasta = G.existencias(hechos, C.seed, hasta);
   var propHoy = G.propiosPorCategoria(exHasta, C.duenosPropios);
   var totIni = sumaMapa(inicial), totHoy = sumaMapa(propHoy);
@@ -326,11 +328,19 @@ function calcular(){
   var ultimo = cerrados.length ? cerrados[cerrados.length - 1] : null;
   var promedio = cerrados.length && sup > 0 ? cerrados.reduce(function(s, m){ return s + m.ugha; }, 0) / cerrados.length : null;
 
-  var vacas = Number(P.vacas_entoradas) || Number(C.vacasPrenadasTemporada) || null;
+  // Vacas entoradas: solo el parámetro cargado. Las preñadas de la app no son lo mismo: sin el parámetro la marcación
+  // queda en "falta" y la app solo aparece como pista.
+  var vacas = Number(P.vacas_entoradas) || null;
+  var vacasPreniadasApp = Number(C.vacasPrenadasTemporada) || 0;
+  // Ovejas: el parámetro o, si no hay, las encarneradas de la app (la tarjeta lo dice: "dato de la app").
+  var ovejasDeApp = !Number(P.ovejas_encarneradas) && Number(C.ovejasEncarneradasTemporada) > 0;
   var ovejas = Number(P.ovejas_encarneradas) || Number(C.ovejasEncarneradasTemporada) || null;
   var mar = G.marcacion(conTramo, ej, vacas);
   var sen = G.senalada(st.filas, ej, ovejas);
   var muertes = -sumaCol(bal, 'muertes'), consumo = -sumaCol(bal, 'consumo');
+  // Mortandad (formulas.md §5): muertes propias ÷ existencia propia promedio de los meses cerrados.
+  var promProp = G.existenciaPropiaPromedio(hechos, C.seed, cerrados.map(function(m){ return m.fin; }), C.duenosPropios);
+  var mort = G.mortandad(muertes, promProp);
   var kgCons = null;
   if (P.pesos) kgCons = Math.abs(G.kilosProducidos({balance: bal, hechos: conTramo, pesos: P.pesos, especie: null}).kgConsumo || 0);
 
@@ -344,10 +354,11 @@ function calcular(){
     cuadre: cuadrePotreros(exHasta, st.stock), pend: pend, fechaDeEv: fechaDeEv, meses: meses,
     resumen: {
       sup: sup, ini: totIni, hoy: totHoy, nac: sumaCol(bal, 'nacimientos'), muertes: muertes,
-      mortandad: totIni > 0 ? muertes / totIni * 100 : null,
+      mortandad: mort, existenciaPromedio: promProp,
       ugUltimo: ultimo ? ultimo.ugha : null, ugUltimoAjena: ultimo && sup > 0 ? ultimo.ajena / sup : null,
       ultimoMes: ultimo ? ultimo.mes + '/' + ultimo.anio : null,
-      ugPromedio: promedio, marcacion: mar, senalada: sen, vacas: vacas, ovejas: ovejas,
+      ugPromedio: promedio, marcacion: mar, senalada: sen, vacas: vacas, vacasApp: vacasPreniadasApp,
+      ovejas: ovejas, ovejasDeApp: ovejasDeApp,
       consumo: consumo, kgConsumo: kgCons, lana: G.lanaDelEjercicio(st.filas, ej), lluvia: G.lluviaDelEjercicio(st.filas, ej)
     }
   };
@@ -365,7 +376,8 @@ function renderResumen(c){
   var p = function(x, d){ return fmt(x, d); };
   var detalle = c.supDetalle ? 'propia ' + fmt(c.supDetalle.propia, 0) + ' · en pastoreo ' + fmt(c.supDetalle.pastoreo, 0) + ' ha'
     : 'todo en pastoreo';
-  var mortTxt = r.mortandad !== null ? 'mortandad ' + p(r.mortandad, 1) + ' %' : 'mortandad: ' + falta('existencias iniciales');
+  var mortTxt = r.mortandad !== null ? 'mortandad ' + p(r.mortandad, 1) + ' % (sobre la existencia promedio ' + p(r.existenciaPromedio, 0) + ')'
+    : 'mortandad: ' + falta('existencia promedio (no hay meses cerrados)');
   var html = '<div class="tarjetas">' +
     tarjeta('Superficie de pastoreo', c.sup > 0 ? p(c.sup, 1) : null, 'ha', esc(detalle), 'superficie') +
     tarjeta('Existencias propias al inicio', p(r.ini, 0), 'cab.', esc(fechaDMY(c.desde))) +
@@ -376,12 +388,15 @@ function renderResumen(c){
     tarjeta('Carga promedio del ejercicio', r.ugPromedio !== null ? p(r.ugPromedio, 2) : null, 'UG/ha', 'promedio de los meses cerrados', 'superficie o meses cerrados') +
     tarjeta('Nacimientos', p(r.nac, 0), 'cab.', '') +
     tarjeta('Marcación', r.marcacion.porcentaje !== null ? p(r.marcacion.porcentaje, 1) : null, '%',
-      r.vacas !== null ? 'nacidos ' + p(r.marcacion.nacidos, 0) + ' − muertos de temporada ' + p(r.marcacion.muertosTemporada, 0) + ' sobre ' + p(r.vacas, 0) + ' vacas entoradas' : '',
+      r.vacas !== null ? 'nacidos ' + p(r.marcacion.nacidos, 0) + ' − muertos de temporada ' + p(r.marcacion.muertosTemporada, 0) + ' sobre ' + p(r.vacas, 0) + ' vacas entoradas'
+        : (r.vacasApp > 0 ? 'en la app figuran ' + p(r.vacasApp, 0) + ' vacas preñadas de la temporada (no son las entoradas)' : ''),
       'vacas entoradas (cargalas en Datos del año)') +
     tarjeta('Muertes', p(r.muertes, 0), 'cab.', mortTxt) +
     tarjeta('Consumo', p(r.consumo, 0), 'cab.', r.kgConsumo !== null ? p(r.kgConsumo, 0) + ' kg' : 'kg: ' + falta('pesos por categoría')) +
     tarjeta('Señalada', r.senalada.porcentaje !== null ? p(r.senalada.porcentaje, 1) : null, '%',
-      'machos ' + p(r.senalada.machos, 0) + ' · hembras ' + p(r.senalada.hembras, 0), 'ovejas encarneradas (cargalas en Datos del año)') +
+      'machos ' + p(r.senalada.machos, 0) + ' · hembras ' + p(r.senalada.hembras, 0) +
+        (r.ovejasDeApp && r.ovejas !== null ? ' · sobre ' + p(r.ovejas, 0) + ' ovejas encarneradas (dato de la app)' : ''),
+      'ovejas encarneradas (cargalas en Datos del año)') +
     tarjeta('Lana', p(r.lana, 1), 'kg', '') +
     tarjeta('Lluvia del ejercicio', p(r.lluvia, 1), 'mm', '') +
     '</div>' +
@@ -486,7 +501,7 @@ function renderDatos(c){
   var html = '<h2>Parámetros del ejercicio</h2>';
   html += '<form class="bloque" id="form-params" data-form="params">' +
     '<label>Superficie de pastoreo (ha)<input id="p-superficie" type="number" step="0.01" min="0" value="' + esc(P.superficie != null ? P.superficie : '') + '" placeholder="' + esc(fmt(haPastoreo(c.C), 2)) + '"></label>' +
-    '<label>Vacas entoradas del entore anterior<input id="p-vacas" type="number" step="1" min="0" value="' + esc(P.vacas_entoradas != null ? P.vacas_entoradas : '') + '" placeholder="' + esc(c.C.vacasPrenadasTemporada || '') + '"></label>' +
+    '<label>Vacas entoradas del entore anterior<input id="p-vacas" type="number" step="1" min="0" value="' + esc(P.vacas_entoradas != null ? P.vacas_entoradas : '') + '"></label>' +
     '<label>Ovejas encarneradas<input id="p-ovejas" type="number" step="1" min="0" value="' + esc(P.ovejas_encarneradas != null ? P.ovejas_encarneradas : '') + '" placeholder="' + esc(c.C.ovejasEncarneradasTemporada || '') + '"></label>' +
     '<label>Factor de la lana<input id="p-lana" type="number" step="0.01" min="0" value="' + esc(P.factor_lana != null ? P.factor_lana : G.FACTOR_LANA_DEFAULT) + '"></label>' +
     '<div class="acciones"><button type="submit" class="primario">Guardar parámetros</button><span class="nota">Solo se guardan los que cambian.</span></div>' +
@@ -539,9 +554,9 @@ function aviso(texto, malo){
   a.hidden = !texto;
 }
 function setEstado(texto, malo){ var e = $('estado'); e.textContent = texto || ''; e.className = malo ? 'mal' : ''; }
-function mostrarLogin(msg){
+function mostrarLogin(msg, malo){
   $('barra').hidden = true; $('app').hidden = true; $('login').hidden = false;
-  var la = $('login-aviso'); la.textContent = msg || ''; la.hidden = !msg;
+  var la = $('login-aviso'); la.textContent = msg || ''; la.hidden = !msg; la.className = 'aviso' + (malo ? ' mal' : '');
   setEstado('');
 }
 function mostrarApp(){
@@ -580,9 +595,7 @@ async function recargar(){
   setEstado('Cargando…');
   try {
     await cargarDatos();
-    if (!st.filas.length && !st.stock.length) {
-      return volverLogin('Con tu usuario no veo datos de este campo. Si deberías verlos, avisale a Pedro.');
-    }
+    // Lecturas vacías no quieren decir "sin permiso": un campo puede no tener datos. El permiso lo mira iniciar().
     aviso('');
     renderTodo();
     setEstado('Datos al ' + fechaDMY(hoyISO()) + ' · ' + st.filas.length + ' eventos · ' + st.stock.length + ' filas de stock');
@@ -592,7 +605,23 @@ async function recargar(){
   }
 }
 
+// ¿El usuario de la sesión está en gestion_usuarios? La función devuelve true o false. Un 401/403 es sesión vencida
+// (lo maneja api()). Si es false no se carga nada.
+async function estaHabilitado(){
+  var r = await api('rpc/es_usuario_gestion', {method: 'POST', body: {}});
+  return (await r.json()) === true;
+}
 async function iniciar(){
+  var ok;
+  try { ok = await estaHabilitado(); }
+  catch (e) {
+    if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+    return mostrarLogin('No se pudo verificar tu acceso' + (e && e.status ? ' (error ' + e.status + ')' : ' (sin conexión)') + '. Probá de nuevo.', true);
+  }
+  if (!ok) {
+    borrarSesion(); st.sesion = null;
+    return mostrarLogin('Tu usuario no está habilitado para la gestión. Si deberías tener acceso, avisale a Pedro.', true);
+  }
   mostrarApp();
   llenarEjercicios();
   pintarTabs();

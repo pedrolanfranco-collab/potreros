@@ -56,12 +56,31 @@ const EV_ML = [ev('lluvia', 'María Laura', '15/10/2026', { id: 'ml1', mm: 7 })]
 const TRAMO_LV = [{ id: 7, clase: 'entrada', categoria: 'Vacas', cantidad: 3, kilos: null, importe: null, fecha: '2026-09-01', obs: 'prueba', anulado: false }];
 
 /* Fetch falso. o.caido401: las lecturas dan 401. o.vacioUpsert: el POST de parámetros vuelve []. */
+// Sesión guardada vigente (para entrar directo, sin login).
+const sesionOk = () => ({ access_token: 'tok-1', refresh_token: 'ref-1', expires_at: Date.now() / 1000 + 3600, email: USUARIO });
+// Valor de una celda de la tabla de balance (por categoría y título de columna). Números en formato uruguayo.
+function celdaTabla(a, categoria, columna){
+  const tabla = a.doc.querySelector('#tab-existencias table');
+  if (!tabla) return null;
+  const heads = [...tabla.querySelectorAll('thead th')].map(th => th.textContent.trim());
+  const fila = [...tabla.querySelectorAll('tbody tr')].find(tr => tr.firstElementChild && tr.firstElementChild.textContent.trim() === categoria);
+  if (!fila) return null;
+  return Number(fila.children[heads.indexOf(columna)].textContent.trim().replace(/\./g, '').replace(',', '.'));
+}
+// Tarjeta del resumen por título (Marcación, Muertes, Señalada...).
+function tarjetaDe(a, titulo){
+  return [...a.doc.querySelectorAll('#tab-resumen .tarjeta')].find(t => t.querySelector('span') && t.querySelector('span').textContent.trim() === titulo) || null;
+}
+
+/* o.gestion: respuesta de es_usuario_gestion (true por defecto; false = no habilitado; 'caido' = 401).
+   o.datos: texto alternativo de datos-campos.js (para probar un dato de la app distinto). */
 function abrir(o = {}){
   const llamadas = [], errores = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => errores.push(String((e && e.message) || e)));
+  const datosUsados = o.datos || datosSrc;
   const quitar = h => h.replace(/<script src="(calculo|datos-campos)\.js"><\/script>/g, (m, n) => '<script>' +
-    (n === 'calculo' ? calculoSrc : datosSrc) + '</script>');
+    (n === 'calculo' ? calculoSrc : datosUsados) + '</script>');
   const html = quitar(o.html || htmlOriginal);
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/', virtualConsole: vc,
     beforeParse(win){
@@ -81,6 +100,10 @@ function abrir(o = {}){
         if (!url.startsWith(SB + '/rest/v1/')) throw new Error('red no esperada: ' + url);
         if (o.caido401) return res(401, { message: 'JWT expired' });
         const tabla = url.slice((SB + '/rest/v1/').length).split('?')[0];
+        if (tabla === 'rpc/es_usuario_gestion') {
+          if (o.gestion === 'caido') return res(401, { message: 'JWT expired' });
+          return res(200, o.gestion === undefined ? true : o.gestion);
+        }
         if (metodo === 'GET') {
           let datos = { eventos_sync: o.eventos || EV_LV, stock_potreros: o.stock || [], gestion_parametros: o.params || [], gestion_tramo_manual: o.tramo || [] }[tabla] || [];
           const rango = /^(\d+)-(\d+)$/.exec(h.Range || '');
@@ -133,6 +156,8 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   chequear('la sesión queda en sessionStorage', !!(sesion && sesion.access_token === 'tok-1'));
   chequear('nada en localStorage', a.win.localStorage.length === 0);
   chequear('el mail del usuario aparece arriba', texto(a, 'usuario') === USUARIO);
+  chequear('al entrar se consulta es_usuario_gestion con el Bearer del usuario (POST rpc)',
+    a.llamadas.some(l => l.url === SB + '/rest/v1/rpc/es_usuario_gestion' && l.metodo === 'POST' && l.headers.Authorization === 'Bearer tok-1'));
 
   // 4. Lecturas: cabeceras, select, orden y paginación.
   const ev1 = a.llamadas.filter(l => l.url.includes('/rest/v1/eventos_sync'));
@@ -217,6 +242,98 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   chequear('Salir cierra la sesión (login visible y sessionStorage vacío)',
     visible(a, 'login') && a.win.sessionStorage.getItem('gestion_sesion') === null);
   chequear('Salir llama al logout de Supabase', a.llamadas.some(l => l.url.includes('/auth/v1/logout')));
+
+  // 14. Permiso: no habilitado no carga nada; lecturas vacías no cuentan como "no habilitado"; 401 en el permiso = login.
+  const nh = abrir({ gestion: false, sesion: sesionOk() });
+  abiertas.push(nh);
+  await esperar(() => visible(nh, 'login') && texto(nh, 'login-aviso').length > 0);
+  chequear('no habilitado: vuelve al login con el aviso de no habilitado',
+    visible(nh, 'login') && !visible(nh, 'app') && /no está habilitado para la gestión/.test(texto(nh, 'login-aviso')), texto(nh, 'login-aviso'));
+  chequear('no habilitado: el aviso va marcado como error', nh.doc.getElementById('login-aviso').classList.contains('mal'));
+  chequear('no habilitado: no lee eventos, stock ni parámetros',
+    !nh.llamadas.some(l => /\/rest\/v1\/(eventos_sync|stock_potreros|gestion_parametros|gestion_tramo_manual)/.test(l.url)));
+  chequear('no habilitado: borra la sesión de sessionStorage', nh.win.sessionStorage.getItem('gestion_sesion') === null);
+
+  const vacio = abrir({ eventos: [], stock: [], sesion: sesionOk() });
+  abiertas.push(vacio);
+  await esperar(() => visible(vacio, 'app') && /Datos al/.test(texto(vacio, 'estado')));
+  chequear('lecturas vacías no cuentan como "no habilitado": la app se ve igual',
+    visible(vacio, 'app') && !visible(vacio, 'login') && vacio.win.sessionStorage.getItem('gestion_sesion') !== null);
+
+  const r401 = abrir({ gestion: 'caido', sesion: sesionOk() });
+  abiertas.push(r401);
+  await esperar(() => visible(r401, 'login') && texto(r401, 'login-aviso').length > 0);
+  chequear('401 al consultar el permiso vuelve al login con aviso de sesión vencida',
+    visible(r401, 'login') && /sesión venció/.test(texto(r401, 'login-aviso')), texto(r401, 'login-aviso'));
+
+  // 15. Paginación de stock_potreros: 2 páginas, orden potrero,clave y la columna clave en el select.
+  const STOCK_1005 = Array.from({ length: 1005 }, (_, i) => ({ potrero: 'P' + String(i).padStart(4, '0'), clave: 'k' + i,
+    categoria: 'Vacas', especie: 'bovino', dueno: '', cantidad: 1, ug: 1 }));
+  const sk = abrir({ stock: STOCK_1005, sesion: sesionOk() });
+  abiertas.push(sk);
+  await esperar(() => sk.llamadas.filter(l => l.url.includes('/rest/v1/stock_potreros')).length >= 2);
+  const sl = sk.llamadas.filter(l => l.url.includes('/rest/v1/stock_potreros'));
+  chequear('stock_potreros se pide en 2 páginas (0-999 y 1000-1999)',
+    sl.length === 2 && sl[0].headers.Range === '0-999' && sl[1].headers.Range === '1000-1999', JSON.stringify(sl.map(l => l.headers.Range)));
+  chequear('stock_potreros se ordena por potrero.asc,clave.asc (clave única de la foto)',
+    sl.length > 0 && sl.every(l => l.url.includes('order=potrero.asc,clave.asc')), sl[0] && sl[0].url);
+  chequear('stock_potreros lee la columna clave', sl.length > 0 && sl.every(l => /select=[^&]*\bclave\b/.test(l.url)));
+
+  // 16. Arranque: seed + ingreso del 11/09 (carga) + nacimiento del 15/09 + venta de tramo en julio (La Vuelta).
+  const EV_ARR = [ev('ingreso', '14', '11/09/2026', { categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: 5 }),
+    ev('nacimiento', '14', '15/09/2026', { categoria: 'Terneros', dueno: '', cantidad: 7 })];
+  const TRAMO_VENTA = [{ id: 8, clase: 'venta', categoria: 'Vaquillonas 1-2 años', cantidad: 4, kilos: null, importe: null,
+    fecha: '2026-07-10', obs: null, anulado: false }];
+  const q = abrir({ eventos: EV_ARR, tramo: TRAMO_VENTA, sesion: sesionOk() });
+  abiertas.push(q);
+  await esperar(() => q.doc.querySelectorAll('#tab-existencias table tbody tr').length > 0);
+  chequear('inicial de vaquillonas = seed + ingreso del 11/09 + venta de tramo (4)',
+    celdaTabla(q, 'Vaquillonas 1-2 años', 'Inicial') === seedVaq + 5 + 4, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Inicial')) + ' vs ' + (seedVaq + 9));
+  chequear('la columna carga de 2026-27 queda en 0 (la carga ya está en el inicial)',
+    celdaTabla(q, 'Vaquillonas 1-2 años', 'Carga') === 0, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Carga')));
+  chequear('nacimientos: el del 15/09 (7 terneros)', celdaTabla(q, 'Terneros', 'Nacim.') === 7, String(celdaTabla(q, 'Terneros', 'Nacim.')));
+  chequear('la venta del tramo se descuenta una sola vez: final = seed + ingreso',
+    celdaTabla(q, 'Vaquillonas 1-2 años', 'Final') === seedVaq + 5, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Final')));
+  chequear('el balance cierra con el arranque y el tramo', /El balance cierra/.test(texto(q, 'tab-existencias')), texto(q, 'tab-existencias').slice(0, 160));
+
+  // 17. Marcación: sin vacas entoradas cargadas no usa las preñadas de la app (224 en La Vuelta); solo es pista.
+  const sinVacas = abrir({ sesion: sesionOk() });
+  abiertas.push(sinVacas);
+  await esperar(() => tarjetaDe(sinVacas, 'Marcación'));
+  const tm = tarjetaDe(sinVacas, 'Marcación').textContent;
+  chequear('sin vacas entoradas la marcación dice "falta vacas entoradas"', /falta vacas entoradas/.test(tm), tm);
+  chequear('la pista muestra las vacas preñadas de la app, sin usarlas como entoradas',
+    /en la app figuran 224 vacas preñadas de la temporada/.test(tm) && !/sobre 224/.test(tm), tm);
+  const conVacas = abrir({ params: [{ clave: 'vacas_entoradas', valor: 300 }], sesion: sesionOk() });
+  abiertas.push(conVacas);
+  await esperar(() => tarjetaDe(conVacas, 'Marcación'));
+  const tm2 = tarjetaDe(conVacas, 'Marcación').textContent;
+  chequear('con vacas entoradas cargadas (300) la marcación es un %, sin falta',
+    /%/.test(tm2) && !/falta/.test(tm2) && /sobre 300 vacas entoradas/.test(tm2), tm2);
+
+  // 18. Señalada: si las ovejas vienen de la app (no del parámetro), la tarjeta lo dice.
+  const datosOvejas = datosSrc.replace('"ovejasEncarneradasTemporada": 0', '"ovejasEncarneradasTemporada": 180');
+  const sen = abrir({ datos: datosOvejas, eventos: [ev('senalada', '14', '10/10/2026', { id: 's1', machos: 3, hembras: 4 })], sesion: sesionOk() });
+  abiertas.push(sen);
+  await esperar(() => tarjetaDe(sen, 'Señalada'));
+  const ts = tarjetaDe(sen, 'Señalada').textContent;
+  chequear('señalada con ovejas de la app: se marca "(dato de la app)" sobre 180 ovejas',
+    /sobre 180 ovejas encarneradas \(dato de la app\)/.test(ts) && /3,9/.test(ts), ts);
+
+  // 19. Mortandad (formulas.md §5): muerte propia de 10 sobre la existencia propia promedio, no la inicial.
+  const mo = abrir({ eventos: [ev('muerte', '14', '15/10/2026', { categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: 10 })], sesion: sesionOk() });
+  abiertas.push(mo);
+  await esperar(() => tarjetaDe(mo, 'Muertes'));
+  const tmu = tarjetaDe(mo, 'Muertes').textContent;
+  const cerrado = new Date() >= new Date('2026-09-30T00:00:00Z');   // con algún mes de fin de mes cerrado hay promedio
+  const mm = /mortandad ([\d.,]+) % \(sobre la existencia promedio ([\d.]+)\)/.exec(tmu);
+  if (cerrado) {
+    const prom = mm ? Number(mm[2].replace(/\./g, '')) : 0;
+    chequear('mortandad = 10 muertes ÷ existencia promedio (con meses cerrados)',
+      !!mm && prom > 0 && Math.abs(Number(mm[1].replace(',', '.')) - 10 / prom * 100) < 0.06, tmu);
+  } else {
+    chequear('mortandad sin meses cerrados muestra "falta existencia promedio"', /falta existencia promedio/.test(tmu), tmu);
+  }
 
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);

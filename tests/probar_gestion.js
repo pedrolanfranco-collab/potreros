@@ -676,6 +676,44 @@ console.log('Prueba 25: animales propios perdidos con un potrero eliminado no ba
     G.lluviaDelEjercicio([], 2026) === 0);
 }
 
+console.log('Prueba 26: arranque (seed + carga hasta cargaHasta, sin lo que no es carga) y balance con la carga en el inicial');
+{
+  const seed22 = {[POT]: {animales: {['Vacas||' + PROPIO]: 50}}};
+  const filas22 = [
+    ev('venta', POT, '10/06/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 2, fin: {kilosPie: 800, importe: 1600}}),
+    ev('ingreso', POT, '11/09/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 5}),
+    ev('nacimiento', POT, '15/09/2026', {categoria: 'Terneros', dueno: PROPIO, cantidad: 3})
+  ];
+  const o22 = Object.assign({}, OPC, {seed: seed22, cargaHasta: '2026-09-30'});
+  const arm22 = G.armarHechos(filas22, o22);
+  const arr22 = G.propiosPorCategoria(G.existenciasArranque(arm22.hechos, seed22, DESDE, '2026-09-30'), PROPIOS);
+  chequear('arranque: seed + ingreso de la carga, y la venta anterior al 1/7 cuenta (53 vacas)', arr22.Vacas === 53, JSON.stringify(arr22));
+  chequear('arranque: el nacimiento de la ventana no entra (no es carga)', arr22.Terneros === undefined, JSON.stringify(arr22));
+  const bal22 = G.balance(arm22.hechos, Object.assign({cargaEnInicial: true}, o22), DESDE, HASTA, arr22);
+  chequear('balance 2026-27: la columna carga queda en 0 (la carga ya está en el inicial)', filaDe(bal22, 'Vacas').carga === 0, String(filaDe(bal22, 'Vacas').carga));
+  chequear('balance: el nacimiento de la ventana va a nacimientos (3)', filaDe(bal22, 'Terneros').nacimientos === 3, String(filaDe(bal22, 'Terneros').nacimientos));
+  chequear('balance: inicial de vacas = 53 (arranque)', filaDe(bal22, 'Vacas').inicial === 53, String(filaDe(bal22, 'Vacas').inicial));
+  const prop22 = G.propiosPorCategoria(G.existencias(arm22.hechos, seed22, HASTA), PROPIOS);
+  chequear('balance: identidad, final = existencias propias al cierre por categoría',
+    bal22.every(function(r){ return r.final === (prop22[r.categoria] || 0); }), JSON.stringify(bal22.map(function(r){ return [r.categoria, r.final]; })));
+  const sinCarga = G.balance(arm22.hechos, Object.assign({}, o22), DESDE, HASTA, null);
+  chequear('sin la opción cargaEnInicial la carga se cuenta en su columna (5), como antes', filaDe(sinCarga, 'Vacas').carga === 5, String(filaDe(sinCarga, 'Vacas').carga));
+}
+
+console.log('Prueba 27: mortandad = muertes propias ÷ existencia propia promedio de los meses cerrados (formulas.md §5)');
+{
+  const seed23 = {[POT]: {animales: {['Vacas||' + PROPIO]: 100}}};
+  const hs23 = G.armarHechos([ev('muerte', POT, '15/10/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 10})],
+    Object.assign({}, OPC, {seed: seed23})).hechos;
+  const prom23 = G.existenciaPropiaPromedio(hs23, seed23, ['2026-09-30', '2026-10-31'], PROPIOS);
+  chequear('existencia promedio: (100 al 30/9 + 90 al 31/10) ÷ 2 = 95', cerca(prom23, 95), String(prom23));
+  chequear('mortandad: 10 muertes ÷ 95 de promedio = 10,53 %', cerca(G.mortandad(10, prom23), 10 / 95 * 100), String(G.mortandad(10, prom23)));
+  chequear('mortandad no se calcula sobre la existencia inicial (100): eso daría 10 %', Math.abs(G.mortandad(10, prom23) - 10) > 0.5);
+  chequear('sin meses cerrados la existencia promedio es null', G.existenciaPropiaPromedio(hs23, seed23, [], PROPIOS) === null);
+  chequear('sin existencia promedio la mortandad es null (falta, no 0)', G.mortandad(10, null) === null);
+  chequear('sin muertes la mortandad es 0', G.mortandad(0, 95) === 0);
+}
+
 console.log('');
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }

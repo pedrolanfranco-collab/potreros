@@ -551,7 +551,26 @@ const COL_DE_CLASE = {
   reversion: 'reversiones'
 };
 
+// Clases de la carga inicial (ingreso y cambio de dueño hasta cargaHasta). Forman parte del arranque.
+const CLASES_CARGA = ['carga', 'cambio_dueno_carga'];
+
+// Existencias de arranque (la foto que deja la carga inicial en la app, cargaHasta). Es el seed más los hechos de
+// carga hasta cargaHasta, y todo lo anterior a desdeISO (de cualquier clase: ya estaba en el campo al 1/7). Lo que
+// pasó en la ventana y no es carga (nacimientos, ventas, muertes...) no va acá: son movimientos del balance.
+// Los potreros eliminados antes de desdeISO se descartan; los eliminados dentro de la ventana van en la columna
+// potreroEliminado del balance, así que sus animales sí cuentan acá.
+function existenciasArranque(hechos, seed, desdeISO, cargaHasta){
+  // Se filtran los hechos antes de llamar a existencias(): así una baja de potrero dentro de la ventana no se descarta
+  // acá (su efecto ya va en la columna potreroEliminado del balance).
+  const arranque = (hechos || []).filter(function(h){
+    return h.fecha < desdeISO || (CLASES_CARGA.indexOf(h.clase) >= 0 && h.fecha <= cargaHasta);
+  });
+  return existencias(arranque, seed, cargaHasta);
+}
+
 // Filas por categoría (solo propios). final = inicial + Σ columnas.
+// opciones.cargaEnInicial: la carga (carga / cambio_dueno_carga) ya está dentro de `inicial` (ver
+// existenciasArranque), así que no se suma otra vez en la columna carga.
 function balance(hechos, opciones, desdeISO, hastaISO, inicial){
   const op = opciones || {};
   const propios = op.duenosPropios || null;
@@ -570,6 +589,7 @@ function balance(hechos, opciones, desdeISO, hastaISO, inicial){
   (hechos || []).forEach(function(h){
     if (h.propio === false || !h.delta) return;
     if (h.fecha < desdeISO || h.fecha > hastaISO) return;
+    if (op.cargaEnInicial && CLASES_CARGA.indexOf(h.clase) >= 0) return;
     let col = COL_DE_CLASE[h.clase];
     if (h.clase === 'cambio_dueno') col = h.delta > 0 ? 'pasaDeAjeno' : 'pasaAAjeno';
     if (!col) return;   // movimientos entre lugares propios y el resto: no son columnas
@@ -792,6 +812,23 @@ function marcacion(hechos, ejercicio, vacasEntoradas){
     porcentaje: vacasEntoradas > 0 ? marcados / vacasEntoradas * 100 : null
   };
 }
+// Existencia propia promedio (formulas.md §5): promedio de las existencias propias al cierre de cada mes con datos.
+// finesMes = fechas ISO de fin de mes de esos meses. Null si no hay ninguno.
+function existenciaPropiaPromedio(hechos, seed, finesMes, duenosPropios){
+  const fines = finesMes || [];
+  if (!fines.length) return null;
+  let suma = 0;
+  fines.forEach(function(fm){
+    const m = propiosPorCategoria(existencias(hechos, seed, fm), duenosPropios);
+    suma += Object.keys(m).reduce(function(s, k){ return s + m[k]; }, 0);
+  });
+  return suma / fines.length;
+}
+// Mortandad % (formulas.md §5): muertes propias del ejercicio ÷ existencia propia promedio. Null si falta cualquiera.
+function mortandad(muertes, promedio){
+  return (promedio > 0 && muertes !== null && muertes !== undefined) ? muertes / promedio * 100 : null;
+}
+
 function senalada(filas, ejercicio, ovejasEncarneradas){
   let machos = 0, hembras = 0;
   vigentesPorId(filas, 'senalada', 'senalada_editada', 'senalada_eliminada').forEach(function(v){
@@ -822,7 +859,8 @@ const API = {
   ESPECIES: ESPECIES, UG_MESES_SIN: UG_MESES_SIN, UG_DEFAULT: UG_DEFAULT, UG_VACA_CON_TERNERO: UG_VACA_CON_TERNERO,
   FACTOR_LANA_DEFAULT: FACTOR_LANA_DEFAULT,
   parsearFecha: parsearFecha, ejercicioDe: ejercicioDe, armarHechos: armarHechos, existencias: existencias,
-  balance: balance, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
+  balance: balance, existenciasArranque: existenciasArranque, existenciaPropiaPromedio: existenciaPropiaPromedio,
+  mortandad: mortandad, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
   valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
   ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
   propiosPorCategoria: propiosPorCategoria, pendientesDelPeriodo: pendientesDelPeriodo,

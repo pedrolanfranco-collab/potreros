@@ -48,7 +48,7 @@ real con **login** (ver `diseno.md` §5 y `docs/guia/11-seguridad-supabase.md`, 
 - **Sin `onclick=` en el HTML ni `innerHTML` con datos sin escapar.** Usar `addEventListener` y una función `esc()`.
 - **CSP**: agregar `'gestion/index.html'` a `PAGINAS` en `template/csp_paginas.js` y correr
   `node template/csp_paginas.js`. Nada de CDN.
-- Si la sesión venció o el usuario no está en la lista (todo vacío, o 401/403): volver al login con un aviso claro.
+- Al entrar, `POST /rest/v1/rpc/es_usuario_gestion`: si da `false`, "Tu usuario no está habilitado para la gestión" y no se carga nada. Un 401/403 vuelve al login. Las lecturas vacías NO desloguean (un campo puede no tener datos).
 
 ## Pantalla
 
