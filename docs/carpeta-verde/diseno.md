@@ -105,8 +105,9 @@ Cómo arrancó el stock en la app (verificado el 1/12/2026, ver `efectos.md` §5
 | 27/10/2026 | Traslado de 1 Vaca, Plazoleta → Tajamar | Anulado el 4/11/2026 (`anular_traslado`): no cuenta |
 
 Regla:
-- **Carga inicial por campo** = el seed más los ingresos que Pedro marque como carga (lista de `event_id` o fecha
-  tope en `gestion_parametros`). No entran al balance como entradas.
+- **Carga inicial por campo** = el seed más los `ingreso` y los cambios de dueño con `fecha_cliente` hasta el
+  **30/09/2026 en los dos campos** (decisión de Pedro, 1/12/2026; `cargaHasta` en `gestion_parametros`). No entran al
+  balance como entradas.
 - **Existencia de arranque** = stock reconstruido justo después de la carga inicial. Es el punto de partida de los
   eventos.
 - **Tramo del 1/jul al arranque**: **se carga a mano** (decisión de Pedro, 1/12/2026) en `gestion_tramo_manual`:
@@ -286,10 +287,7 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
 5. ~~Marcación vacuna~~ Resuelto: nacimientos de terneros − muertes de terneros de temporada (1/12/2026).
 6. ¿Tenés la declaración jurada DICOSE al 30/06/2026? Sirve para controlar la existencia al 1/jul calculada hacia
    atrás.
-7. Ingresos de septiembre: por cómo se cargaron (todos los potreros en una tarde, caballos y ovinos que faltaban en
-   el seed, fecha 01/09), los 443 de María Laura y los 140 de La Vuelta parecen la carga inicial. ¿Confirmás?
-   ¿Hasta qué fecha consideramos "período de carga" en cada campo, para que las firmas asignadas en ese tiempo no
-   cuenten como compras o ventas?
+7. ~~Ingresos de septiembre y período de carga~~ Resuelto: período de carga hasta el 30/09/2026 en los dos campos.
 8. Cuando la app no tenía el stock de lo que se vendió, murió o se consumió, ¿la Carpeta cuenta lo que pasó de verdad
    (recomendado; la diferencia aparece en el cuadre como "faltaba en la app") o solo lo que la app pudo restar?
 9. Compras de prueba del 8 y 9/10/2026 en La Vuelta ("PRUEBA", "Remate" de 100 Terneros, etc.): la mayoría se
