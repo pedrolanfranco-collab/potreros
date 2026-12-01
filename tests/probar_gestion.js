@@ -655,6 +655,27 @@ console.log('Prueba 25: animales propios perdidos con un potrero eliminado no ba
       return p.motivo === 'potrero_eliminado_con_animales' && p.propios === 10 && p.ajenos === 0; }));
 }
 
+// Lluvia del ejercicio (lluviaDelEjercicio): alta, edición de mm y de fecha, baja, y el corte del ejercicio.
+{
+  const L = function(id, fecha, mm){ return {id: 0, event_id: 'l' + id, tipo: 'lluvia', potrero: ESTAB, detalle: {id: id, mm: mm}, fecha_cliente: fecha, creado_en: '2026-' + String(id).padStart(2, '0')}; };
+  const LE = function(id, det){ return {id: 0, event_id: 'le' + id, tipo: 'lluvia_editada', potrero: ESTAB, detalle: Object.assign({id: id}, det), fecha_cliente: null, creado_en: '2027-01-' + String(id).padStart(2, '0')}; };
+  const LD = function(id){ return {id: 0, event_id: 'ld' + id, tipo: 'lluvia_eliminada', potrero: ESTAB, detalle: {id: id}, fecha_cliente: null, creado_en: '2027-02-' + String(id).padStart(2, '0')}; };
+  const filas = [L(1, '2026-08-10', 12), L(2, '2026-12-01', 30.5), L(3, '2027-07-02', 99), L(4, '2026-06-30', 50)];
+  chequear('lluvia: suma de los mm del ejercicio 2026-27 (el 30/6 y el 2/7/2027 quedan afuera)',
+    cerca(G.lluviaDelEjercicio(filas, 2026), 42.5), G.lluviaDelEjercicio(filas, 2026));
+  const editada = filas.concat([LE(2, {mm: 10})]);
+  chequear('lluvia: editar los mm pisa el valor original',
+    cerca(G.lluviaDelEjercicio(editada, 2026), 22), G.lluviaDelEjercicio(editada, 2026));
+  const movida = filas.concat([LE(2, {fecha: '2027-08-01'})]);
+  chequear('lluvia: editar la fecha la saca del ejercicio 2026-27 y la pasa al 2027-28 (fecha nueva)',
+    cerca(G.lluviaDelEjercicio(movida, 2026), 12) && cerca(G.lluviaDelEjercicio(movida, 2027), 99 + 30.5), G.lluviaDelEjercicio(movida, 2026));
+  const borrada = filas.concat([LD(1)]);
+  chequear('lluvia: eliminar la quita del total',
+    cerca(G.lluviaDelEjercicio(borrada, 2026), 30.5), G.lluviaDelEjercicio(borrada, 2026));
+  chequear('lluvia: sin filas da 0',
+    G.lluviaDelEjercicio([], 2026) === 0);
+}
+
 console.log('');
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }

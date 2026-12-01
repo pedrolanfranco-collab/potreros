@@ -806,6 +806,18 @@ function senalada(filas, ejercicio, ovejasEncarneradas){
   };
 }
 
+// Lluvia del ejercicio (mm): suma de mm de las lluvias vigentes. Aplica lluvia_editada / lluvia_eliminada por id
+// (ver vigentesPorId). La fecha de una lluvia es la de su evento, o la editada si la trae.
+function lluviaDelEjercicio(filas, ejercicio){
+  let mm = 0;
+  vigentesPorId(filas, 'lluvia', 'lluvia_editada', 'lluvia_eliminada').forEach(function(v){
+    if (!v.fecha || ejercicioDe(v.fecha) !== ejercicio) return;
+    const n = num(v.det.mm);
+    if (n !== null) mm += n;
+  });
+  return mm;
+}
+
 const API = {
   ESPECIES: ESPECIES, UG_MESES_SIN: UG_MESES_SIN, UG_DEFAULT: UG_DEFAULT, UG_VACA_CON_TERNERO: UG_VACA_CON_TERNERO,
   FACTOR_LANA_DEFAULT: FACTOR_LANA_DEFAULT,
@@ -814,7 +826,7 @@ const API = {
   valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
   ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
   propiosPorCategoria: propiosPorCategoria, pendientesDelPeriodo: pendientesDelPeriodo,
-  perdidasPorPotrero: perdidasPorPotrero
+  perdidasPorPotrero: perdidasPorPotrero, lluviaDelEjercicio: lluviaDelEjercicio
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else raiz.Gestion = API;

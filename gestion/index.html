@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NYPj+4CITLMjv6T25AVfR+0eVWCSf8XNm+3u4vg3rXA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b3a24">
+<title>Gestión del ejercicio</title>
+<!--
+  Gestión del ejercicio (Fase 2, docs/carpeta-verde/pagina.md). Página hecha a mano, PC y celular.
+  Lee eventos_sync y stock_potreros, y escribe solo gestion_parametros y gestion_tramo_manual, con LOGIN de Supabase
+  (la sesión va a sessionStorage, nunca a localStorage). El cálculo está en calculo.js (motor, con pruebas en Node);
+  los datos de cada campo (potreros, dobles, seed, dueños propios) están en datos-campos.js, generado por generar.js.
+  tests/probar_gestion_pagina.js abre esta página con un fetch falso. NO se abre contra el Supabase real desde un agente.
+-->
+<style>
+:root{
+  --fondo:#f3ecd9; --tarjeta:#fffdf6; --texto:#2a2a22; --suave:#5d5a4a; --borde:#d9cfb2;
+  --verde:#2b3a24; --verde-claro:#e3ecd6; --rojo:#a8321f; --rojo-claro:#f7dcd5;
+  --ocre:#8f5f12; --ocre-claro:#f6e8c4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --fondo:#171a14; --tarjeta:#21261c; --texto:#ece8d8; --suave:#aaa68f; --borde:#3a4132;
+    --verde:#9cc47a; --verde-claro:#2b3a24; --rojo:#ff9b86; --rojo-claro:#4a231b; --ocre:#e2b24f; --ocre-claro:#46361a; }
+}
+:root[data-theme="dark"]{ --fondo:#171a14; --tarjeta:#21261c; --texto:#ece8d8; --suave:#aaa68f; --borde:#3a4132;
+  --verde:#9cc47a; --verde-claro:#2b3a24; --rojo:#ff9b86; --rojo-claro:#4a231b; --ocre:#e2b24f; --ocre-claro:#46361a; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:10;background:var(--fondo);border-bottom:1px solid var(--borde);padding:10px 16px}
+h1{font-size:20px;margin:0 0 8px}
+h2{font-size:17px;margin:18px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border:2px solid var(--borde);background:var(--tarjeta);border-radius:10px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primario{background:var(--verde);border-color:var(--verde);color:var(--fondo)}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--verde);border-color:var(--verde);color:var(--fondo)}
+select,input{padding:6px 10px;border:2px solid var(--borde);border-radius:10px;background:var(--tarjeta);min-height:40px;max-width:100%}
+label{font-size:13px;color:var(--suave);display:inline-flex;flex-direction:column;gap:3px}
+.fila{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.entre{justify-content:space-between}
+.campos{display:flex;gap:6px;flex-wrap:wrap}
+#estado{font-size:13px;color:var(--suave);margin:6px 0 0}
+#estado.mal{color:var(--rojo);font-weight:600}
+main{padding:14px 16px 40px;max-width:1100px;margin:0 auto}
+.aviso{background:var(--ocre-claro);border:2px solid var(--ocre);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.aviso.mal{background:var(--rojo-claro);border-color:var(--rojo);color:var(--rojo)}
+.aviso[hidden]{display:none}
+#login{max-width:380px;margin:30px auto}
+#login form{display:grid;gap:10px;margin-top:10px}
+#login input{width:100%}
+#login button{width:100%}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+nav.tabs button{min-height:38px}
+.panel[hidden]{display:none}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.tarjeta{background:var(--tarjeta);border:2px solid var(--borde);border-radius:12px;padding:10px 12px}
+.tarjeta span{display:block;font-size:12px;color:var(--suave);text-transform:uppercase;letter-spacing:.04em}
+.tarjeta b{display:block;font-size:24px;line-height:1.2;margin-top:2px}
+.tarjeta small{display:block;font-size:12px;color:var(--suave);margin-top:2px}
+.tabla-wrap{overflow-x:auto;background:var(--tarjeta);border:2px solid var(--borde);border-radius:12px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--borde);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--suave);font-weight:600}
+th:first-child,td:first-child,td.txt,th.txt{text-align:left}
+tr.subtotal td,tr.total td{font-weight:700;background:var(--verde-claro)}
+td.neg,b.neg{color:var(--rojo);font-weight:700}
+.falta{color:var(--ocre);font-weight:600}
+.nota{font-size:13px;color:var(--suave);margin:8px 0}
+.control{font-size:13px;margin:8px 0}
+.control.mal{color:var(--rojo);font-weight:600}
+.grupo{margin-bottom:16px}
+.bloque{background:var(--tarjeta);border:2px solid var(--borde);border-radius:12px;padding:12px;margin:10px 0}
+.bloque form{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.bloque form .acciones{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bloque input,.bloque select{width:100%}
+.referencia{font-size:13px;color:var(--suave);border-top:1px solid var(--borde);margin-top:14px;padding-top:8px}
+@media (max-width:600px){
+  main{padding:12px 16px 30px}
+  .tarjeta b{font-size:21px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gestión del ejercicio</h1>
+  <div id="barra" class="fila entre" hidden>
+    <div class="campos" role="group" aria-label="Campo">
+      <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
+      <button type="button" class="campo-btn" data-campo="maria_laura" aria-pressed="false">María Laura</button>
+      <button type="button" disabled title="Fase 5">La Consolidada (próximamente)</button>
+    </div>
+    <div class="fila">
+      <label>Ejercicio <select id="ejercicio"></select></label>
+      <span id="usuario" class="nota"></span>
+      <button type="button" id="salir">Salir</button>
+    </div>
+  </div>
+  <p id="estado" role="status"></p>
+</header>
+
+<main>
+  <section id="login" hidden>
+    <h2>Entrar</h2>
+    <p class="nota">Usá tu email y contraseña de Supabase. La sesión se borra al cerrar esta pestaña.</p>
+    <div id="login-aviso" class="aviso" hidden></div>
+    <form id="form-login" autocomplete="on">
+      <label>Email <input id="login-email" type="email" autocomplete="username" required></label>
+      <label>Contraseña <input id="login-pass" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primario" id="login-entrar">Entrar</button>
+      <p id="login-error" class="falta" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div id="aviso" class="aviso" role="alert" hidden></div>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="resumen" aria-selected="true">Resumen físico</button>
+      <button type="button" role="tab" data-tab="existencias" aria-selected="false">Existencias</button>
+      <button type="button" role="tab" data-tab="carga" aria-selected="false">Carga por mes</button>
+      <button type="button" role="tab" data-tab="pendientes" aria-selected="false">Pendientes</button>
+      <button type="button" role="tab" data-tab="datos" aria-selected="false">Datos del año</button>
+    </nav>
+    <section id="tab-resumen" class="panel"></section>
+    <section id="tab-existencias" class="panel" hidden></section>
+    <section id="tab-carga" class="panel" hidden></section>
+    <section id="tab-pendientes" class="panel" hidden></section>
+    <section id="tab-datos" class="panel" hidden></section>
+  </section>
+</main>
+
+<script src="calculo.js"></script>
+<script src="datos-campos.js"></script>
+<script>
+(function(){
+'use strict';
+// Supabase (clave pública: solo lee lo que permiten las políticas, y el login es el que decide).
+var SB_URL = 'https://skkknfjpwcstefcroqjt.supabase.co';
+var SB_KEY = 'sb_publishable_U62qYc-mqby-ZGzE9FG2IA_kzOTGGJK';
+var SESION_KEY = 'gestion_sesion';
+var G = window.Gestion;
+var CAMPOS = window.GESTION_CAMPOS;
+var EJERCICIO_INICIAL = 2026;
+
+var st = { sesion: null, campo: 'la_vuelta', ejercicio: null, filas: [], stock: [], params: {}, tramo: [], calc: null, tab: 'resumen' };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function p2(n){ return String(n).padStart(2, '0'); }
+function hoyISO(){ var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function fechaDMY(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+function diasMes(y, m){ return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function finDeMes(y, m){ return y + '-' + p2(m) + '-' + p2(diasMes(y, m)); }
+function diaAntes(iso){ var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+function ahoraSeg(){ return Date.now() / 1000; }
+var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+// Números en formato uruguayo. null = no se puede calcular (se muestra "falta X", nunca un 0).
+function fmt(n, d){
+  if (n === null || n === undefined || !isFinite(n)) return null;
+  return Number(n).toLocaleString('es-UY', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
+}
+function falta(txt){ return '<span class="falta">falta ' + esc(txt) + '</span>'; }
+function celda(n, d, txtFalta){
+  if (n === null || n === undefined || !isFinite(n)) return '<td>' + falta(txtFalta || 'dato') + '</td>';
+  return '<td' + (n < 0 ? ' class="neg"' : '') + '>' + fmt(n, d) + '</td>';
+}
+
+// ---------- sesión (sessionStorage, nunca localStorage) ----------
+function leerSesion(){ try { return JSON.parse(sessionStorage.getItem(SESION_KEY) || 'null'); } catch (e) { return null; } }
+function guardarSesion(s){ try { sessionStorage.setItem(SESION_KEY, JSON.stringify(s)); } catch (e) { /* sin almacenamiento: la sesión dura lo que la pestaña */ } }
+function borrarSesion(){ try { sessionStorage.removeItem(SESION_KEY); } catch (e) { /* nada que borrar */ } }
+
+function authPost(ruta, cuerpo, token){
+  var h = {apikey: SB_KEY, 'Content-Type': 'application/json'};
+  if (token) h.Authorization = 'Bearer ' + token;
+  return fetch(SB_URL + '/auth/v1/' + ruta, {method: 'POST', headers: h, body: JSON.stringify(cuerpo || {})});
+}
+function sesionDe(j, emailPrevio){
+  return {access_token: j.access_token, refresh_token: j.refresh_token, expires_at: ahoraSeg() + Number(j.expires_in || 3600),
+    email: (j.user && j.user.email) || emailPrevio || ''};
+}
+async function entrar(email, pass){
+  var r = await authPost('token?grant_type=password', {email: email, password: pass});
+  if (!r.ok) { var e = new Error('login'); e.status = r.status; throw e; }
+  return sesionDe(await r.json(), email);
+}
+async function renovar(s){
+  var r = await authPost('token?grant_type=refresh_token', {refresh_token: s.refresh_token});
+  if (!r.ok) throw new Error('renovar');
+  return sesionDe(await r.json(), s.email);
+}
+// La sesión guardada, renovada si le quedan menos de 2 minutos. Si no se puede renovar, no hay sesión.
+async function sesionVigente(){
+  var s = leerSesion();
+  if (!s || !s.access_token) return null;
+  if (s.expires_at - ahoraSeg() > 120) return s;
+  try { s = await renovar(s); guardarSesion(s); return s; }
+  catch (e) { borrarSesion(); return null; }
+}
+
+// Lecturas y escrituras a la API REST: siempre con apikey + Bearer del usuario. 401/403 = sesión vencida.
+async function api(ruta, opt){
+  opt = opt || {};
+  var h = {apikey: SB_KEY, Authorization: 'Bearer ' + st.sesion.access_token};
+  if (opt.body !== undefined) h['Content-Type'] = 'application/json';
+  if (opt.prefer) h.Prefer = opt.prefer;
+  if (opt.range) h.Range = opt.range;
+  var r = await fetch(SB_URL + '/rest/v1/' + ruta, {method: opt.method || 'GET', headers: h,
+    body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined});
+  if (r.status === 401 || r.status === 403) { var es = new Error('sesion'); es.sesion = true; throw es; }
+  if (!r.ok && r.status !== 206) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r;
+}
+// Trae todas las filas de a 1000 (PostgREST corta en 1000 sin avisar). El orden lleva desempate.
+async function traerTodo(tabla, select, filtro, orden){
+  var out = [], desde = 0;
+  for (;;) {
+    var r = await api(tabla + '?select=' + select + '&' + filtro + '&order=' + orden, {range: desde + '-' + (desde + 999)});
+    var filas = await r.json();
+    out = out.concat(filas);
+    if (filas.length < 1000) return out;
+    desde += 1000;
+  }
+}
+
+async function cargarDatos(){
+  var eq = 'establecimiento=eq.' + st.campo;
+  st.filas = await traerTodo('eventos_sync', 'id,event_id,establecimiento,tipo,potrero,detalle,fecha_cliente,creado_en', eq, 'creado_en.asc,id.asc');
+  st.stock = await traerTodo('stock_potreros', 'potrero,categoria,especie,dueno,cantidad,ug', eq, 'potrero.asc,categoria.asc,dueno.asc');
+  var filtroEj = eq + '&ejercicio=eq.' + st.ejercicio;
+  var pars = await traerTodo('gestion_parametros', 'clave,valor', filtroEj, 'clave.asc');
+  st.params = {};
+  pars.forEach(function(p){ st.params[p.clave] = p.valor; });
+  var tramo = await traerTodo('gestion_tramo_manual', 'id,clase,categoria,cantidad,kilos,importe,fecha,obs,anulado', filtroEj, 'fecha.asc,id.asc');
+  st.tramo = tramo.filter(function(t){ return !t.anulado; });
+}
+
+// ---------- tramo manual: filas de balance (no están en eventos_sync) ----------
+var SIGNO_TRAMO = {entrada: 1, nacimiento: 1, compra: 1, salida: -1, venta: -1, muerte: -1, consumo: -1};
+var CLASE_TRAMO = {entrada: 'traslado_entrada', salida: 'traslado_salida', nacimiento: 'nacimiento', compra: 'compra',
+  venta: 'venta', muerte: 'muerte', consumo: 'consumo'};
+var ETIQUETA_TRAMO = {entrada: 'Entrada', salida: 'Salida', nacimiento: 'Nacimiento', compra: 'Compra', venta: 'Venta',
+  muerte: 'Muerte', consumo: 'Consumo'};
+function hechosTramo(){
+  return st.tramo.map(function(t){
+    var s = SIGNO_TRAMO[t.clase] || 0, n = Number(t.cantidad) || 0, f = String(t.fecha || '').slice(0, 10);
+    return {fecha: f, ejercicio: G.ejercicioDe(f), eventId: 'tramo-' + t.id, tipo: 'tramo', clase: CLASE_TRAMO[t.clase],
+      lugar: 'tramo', categoria: t.categoria, dueno: '', delta: s * n, n: n, propio: true, anulado: false, esMuerte: false};
+  });
+}
+
+// ---------- cálculo (todo sale del motor) ----------
+function haPastoreo(C){
+  var dobles = {};
+  C.dobles.forEach(function(d){ dobles[d.doble] = true; });
+  return C.potreros.reduce(function(s, p){ return dobles[p.nombre] ? s : s + p.ha; }, 0);
+}
+function sumaCol(filas, col){ return filas.reduce(function(s, r){ return s + (r[col] || 0); }, 0); }
+function sumaMapa(m){ return Object.keys(m).reduce(function(s, k){ return s + m[k]; }, 0); }
+
+// Diferencias entre lo que calcula la app (existencias) y la foto de stock_potreros, por potrero, categoría y dueño.
+function cuadrePotreros(exist, stock){
+  var m = {};
+  function sumar(lugar, cat, dueno, n, campo){
+    var k = lugar + '\u0001' + cat + '\u0001' + dueno;
+    if (!m[k]) m[k] = {lugar: lugar, cat: cat, dueno: dueno, app: 0, foto: 0};
+    m[k][campo] += n;
+  }
+  Object.keys(exist).forEach(function(lug){
+    if (lug === 'campoAjeno' || lug.indexOf('vecino:') === 0) return;
+    Object.keys(exist[lug]).forEach(function(k){
+      var i = k.indexOf('||');
+      sumar(lug, i < 0 ? k : k.slice(0, i), i < 0 ? '' : k.slice(i + 2), exist[lug][k], 'app');
+    });
+  });
+  st.stock.forEach(function(s){ sumar(s.potrero, s.categoria, s.dueno || '', Number(s.cantidad) || 0, 'foto'); });
+  return Object.keys(m).map(function(k){ return m[k]; })
+    .filter(function(x){ return x.app !== x.foto; })
+    .sort(function(a, b){ return a.lugar < b.lugar ? -1 : a.lugar > b.lugar ? 1 : a.cat < b.cat ? -1 : a.cat > b.cat ? 1 : 0; });
+}
+
+function calcular(){
+  var C = CAMPOS[st.campo], ej = st.ejercicio, P = st.params;
+  var desde = ej + '-07-01', fin = (ej + 1) + '-06-30', hoy = hoyISO();
+  var hasta = hoy < fin ? hoy : fin;
+  var opts = {seed: C.seed, duenosPropios: C.duenosPropios, cargaHasta: C.cargaHasta};
+  var ah = G.armarHechos(st.filas, opts);
+  var hechos = ah.hechos;
+  var th = hechosTramo();
+  var conTramo = hechos.concat(th);
+  // Inicial del 1/7: la foto del arranque (seed, sin eventos posteriores) menos lo que entró y salió en el tramo manual.
+  var propAnt = G.propiosPorCategoria(G.existencias(hechos, C.seed, diaAntes(desde)), C.duenosPropios);
+  var tramoCat = {};
+  th.forEach(function(h){ tramoCat[h.categoria] = (tramoCat[h.categoria] || 0) + h.delta; });
+  var inicial = {};
+  Object.keys(propAnt).forEach(function(c){ inicial[c] = propAnt[c] - (tramoCat[c] || 0); });
+  Object.keys(tramoCat).forEach(function(c){ if (!(c in inicial)) inicial[c] = -tramoCat[c]; });
+  var bal = G.balance(conTramo, opts, desde, hasta, inicial);
+  var exHasta = G.existencias(hechos, C.seed, hasta);
+  var propHoy = G.propiosPorCategoria(exHasta, C.duenosPropios);
+  var totIni = sumaMapa(inicial), totHoy = sumaMapa(propHoy);
+  // El balance cierra si su final por categoría es igual a las existencias propias a la fecha.
+  var finPorCat = {};
+  bal.forEach(function(r){ finPorCat[r.categoria] = r.final; });
+  var cats = {};
+  Object.keys(finPorCat).concat(Object.keys(propHoy)).forEach(function(c){ cats[c] = true; });
+  var cuadra = Object.keys(cats).every(function(c){ return (finPorCat[c] || 0) === (propHoy[c] || 0); });
+
+  var sup = P.superficie > 0 ? Number(P.superficie) : haPastoreo(C);
+  var meses = [];
+  for (var i = 0; i < 12; i++){
+    var mm = ((6 + i) % 12) + 1, yy = mm >= 7 ? ej : ej + 1;
+    var fm = finDeMes(yy, mm);
+    var estado = fm < C.cargaHasta ? 'antes' : (fm > hoy ? 'futuro' : 'dato');
+    var fila = {mes: mm, anio: yy, fin: fm, estado: estado, total: null, ajena: null, ugha: null};
+    if (estado === 'dato') {
+      var u = G.ugDelMes(G.existencias(hechos, C.seed, fm), fm, null, C.duenosPropios);
+      fila.total = u.total; fila.ajena = u.ajena; fila.ugha = sup > 0 ? u.total / sup : null;
+    }
+    meses.push(fila);
+  }
+  var cerrados = meses.filter(function(m){ return m.estado === 'dato'; });
+  var ultimo = cerrados.length ? cerrados[cerrados.length - 1] : null;
+  var promedio = cerrados.length && sup > 0 ? cerrados.reduce(function(s, m){ return s + m.ugha; }, 0) / cerrados.length : null;
+
+  var vacas = Number(P.vacas_entoradas) || Number(C.vacasPrenadasTemporada) || null;
+  var ovejas = Number(P.ovejas_encarneradas) || Number(C.ovejasEncarneradasTemporada) || null;
+  var mar = G.marcacion(conTramo, ej, vacas);
+  var sen = G.senalada(st.filas, ej, ovejas);
+  var muertes = -sumaCol(bal, 'muertes'), consumo = -sumaCol(bal, 'consumo');
+  var kgCons = null;
+  if (P.pesos) kgCons = Math.abs(G.kilosProducidos({balance: bal, hechos: conTramo, pesos: P.pesos, especie: null}).kgConsumo || 0);
+
+  var pend = ah.pendientes.concat(G.pendientesDelPeriodo(hechos, opts, desde, hasta));
+  var fechaDeEv = {};
+  st.filas.forEach(function(f){ fechaDeEv[f.event_id] = f.fecha_cliente; });
+
+  return {
+    C: C, ej: ej, desde: desde, fin: fin, hoy: hoy, hasta: hasta, sup: sup, supDetalle: C.desgloseHa,
+    inicial: inicial, totIni: totIni, totHoy: totHoy, bal: bal, cuadra: cuadra,
+    cuadre: cuadrePotreros(exHasta, st.stock), pend: pend, fechaDeEv: fechaDeEv, meses: meses,
+    resumen: {
+      sup: sup, ini: totIni, hoy: totHoy, nac: sumaCol(bal, 'nacimientos'), muertes: muertes,
+      mortandad: totIni > 0 ? muertes / totIni * 100 : null,
+      ugUltimo: ultimo ? ultimo.ugha : null, ugUltimoAjena: ultimo && sup > 0 ? ultimo.ajena / sup : null,
+      ultimoMes: ultimo ? ultimo.mes + '/' + ultimo.anio : null,
+      ugPromedio: promedio, marcacion: mar, senalada: sen, vacas: vacas, ovejas: ovejas,
+      consumo: consumo, kgConsumo: kgCons, lana: G.lanaDelEjercicio(st.filas, ej), lluvia: G.lluviaDelEjercicio(st.filas, ej)
+    }
+  };
+}
+
+// ---------- pintado ----------
+function tarjeta(titulo, valor, unidad, nota, faltaTxt){
+  var v = valor === null || valor === undefined ? '<b>' + falta(faltaTxt || 'dato') + '</b>'
+    : '<b>' + esc(valor) + (unidad ? ' <small style="display:inline;font-size:13px">' + esc(unidad) + '</small>' : '') + '</b>';
+  return '<div class="tarjeta"><span>' + esc(titulo) + '</span>' + v + (nota ? '<small>' + nota + '</small>' : '') + '</div>';
+}
+
+function renderResumen(c){
+  var r = c.resumen, ini = c.inicial;
+  var p = function(x, d){ return fmt(x, d); };
+  var detalle = c.supDetalle ? 'propia ' + fmt(c.supDetalle.propia, 0) + ' · en pastoreo ' + fmt(c.supDetalle.pastoreo, 0) + ' ha'
+    : 'todo en pastoreo';
+  var mortTxt = r.mortandad !== null ? 'mortandad ' + p(r.mortandad, 1) + ' %' : 'mortandad: ' + falta('existencias iniciales');
+  var html = '<div class="tarjetas">' +
+    tarjeta('Superficie de pastoreo', c.sup > 0 ? p(c.sup, 1) : null, 'ha', esc(detalle), 'superficie') +
+    tarjeta('Existencias propias al inicio', p(r.ini, 0), 'cab.', esc(fechaDMY(c.desde))) +
+    tarjeta('Existencias propias ' + (c.hasta < c.fin ? 'a hoy' : 'al cierre'), p(r.hoy, 0), 'cab.', esc(fechaDMY(c.hasta))) +
+    tarjeta('Carga del último mes cerrado', r.ugUltimo !== null ? p(r.ugUltimo, 2) : null, 'UG/ha',
+      r.ugUltimo !== null ? 'mes ' + esc(MESES[r.ultimoMes ? Number(r.ultimoMes.split('/')[0]) - 1 : 0]) + ' ' + esc(r.ultimoMes.split('/')[1]) +
+        ' · de ellas ajenas ' + p(r.ugUltimoAjena, 2) + ' UG/ha' : '', 'meses cerrados (no hay)') +
+    tarjeta('Carga promedio del ejercicio', r.ugPromedio !== null ? p(r.ugPromedio, 2) : null, 'UG/ha', 'promedio de los meses cerrados', 'superficie o meses cerrados') +
+    tarjeta('Nacimientos', p(r.nac, 0), 'cab.', '') +
+    tarjeta('Marcación', r.marcacion.porcentaje !== null ? p(r.marcacion.porcentaje, 1) : null, '%',
+      r.vacas !== null ? 'nacidos ' + p(r.marcacion.nacidos, 0) + ' − muertos de temporada ' + p(r.marcacion.muertosTemporada, 0) + ' sobre ' + p(r.vacas, 0) + ' vacas entoradas' : '',
+      'vacas entoradas (cargalas en Datos del año)') +
+    tarjeta('Muertes', p(r.muertes, 0), 'cab.', mortTxt) +
+    tarjeta('Consumo', p(r.consumo, 0), 'cab.', r.kgConsumo !== null ? p(r.kgConsumo, 0) + ' kg' : 'kg: ' + falta('pesos por categoría')) +
+    tarjeta('Señalada', r.senalada.porcentaje !== null ? p(r.senalada.porcentaje, 1) : null, '%',
+      'machos ' + p(r.senalada.machos, 0) + ' · hembras ' + p(r.senalada.hembras, 0), 'ovejas encarneradas (cargalas en Datos del año)') +
+    tarjeta('Lana', p(r.lana, 1), 'kg', '') +
+    tarjeta('Lluvia del ejercicio', p(r.lluvia, 1), 'mm', '') +
+    '</div>' +
+    '<p class="referencia">Referencia del Plan Agropecuario, criadores zona Norte, ejercicio 2024-25: 0,75 UG/ha y 82 % de marcación. ' +
+    'Fuente: Plan Agropecuario (criadores Norte 2024-25).</p>';
+  $('tab-resumen').innerHTML = html;
+}
+
+var COLS_BAL = [['inicial', 'Inicial'], ['nacimientos', 'Nacim.'], ['compras', 'Compras'], ['entradas', 'Entradas'],
+  ['ventas', 'Ventas'], ['muertes', 'Muertes'], ['consumo', 'Consumo'], ['salidas', 'Salidas'],
+  ['cambioCategoria', 'Cambio cat.'], ['pasaDeAjeno', 'Pasa de ajeno'], ['pasaAAjeno', 'Pasa a ajeno'],
+  ['reversiones', 'Reversiones'], ['carga', 'Carga'], ['potreroEliminado', 'Pot. eliminado'], ['final', 'Final']];
+
+function renderExistencias(c){
+  var grupos = {};
+  c.bal.forEach(function(r){ var e = G.especieDe(r.categoria) || 'otros'; (grupos[e] = grupos[e] || []).push(r); });
+  var html = '<h2>Balance por categoría (solo propios), ' + esc(fechaDMY(c.desde)) + ' al ' + esc(fechaDMY(c.hasta)) + '</h2>';
+  html += '<div class="tabla-wrap"><table><thead><tr><th class="txt">Categoría</th>' +
+    COLS_BAL.map(function(x){ return '<th>' + esc(x[1]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  var totales = {};
+  COLS_BAL.forEach(function(x){ totales[x[0]] = 0; });
+  Object.keys(grupos).sort().forEach(function(e){
+    var sub = {};
+    COLS_BAL.forEach(function(x){ sub[x[0]] = 0; });
+    grupos[e].forEach(function(r){
+      html += '<tr><td class="txt">' + esc(r.categoria) + '</td>' + COLS_BAL.map(function(x){
+        var v = r[x[0]] || 0; sub[x[0]] += v; return '<td' + (v < 0 ? ' class="neg"' : '') + '>' + fmt(v, 0) + '</td>'; }).join('') + '</tr>';
+    });
+    html += '<tr class="subtotal"><td class="txt">Subtotal ' + esc(e) + '</td>' + COLS_BAL.map(function(x){
+      totales[x[0]] += sub[x[0]]; return '<td' + (sub[x[0]] < 0 ? ' class="neg"' : '') + '>' + fmt(sub[x[0]], 0) + '</td>'; }).join('') + '</tr>';
+  });
+  html += '<tr class="total"><td class="txt">Total</td>' + COLS_BAL.map(function(x){
+    return '<td' + (totales[x[0]] < 0 ? ' class="neg"' : '') + '>' + fmt(totales[x[0]], 0) + '</td>'; }).join('') + '</tr>';
+  html += '</tbody></table></div>';
+  html += '<p class="control' + (c.cuadra ? '' : ' mal') + '">' + (c.cuadra
+    ? 'El balance cierra con las existencias propias al ' + esc(fechaDMY(c.hasta)) + '.'
+    : 'El balance NO cierra con las existencias al ' + esc(fechaDMY(c.hasta)) + ': revisar el tramo manual y los potreros eliminados.') + '</p>';
+
+  html += '<h2>Cuadre con stock_potreros</h2>';
+  if (!c.cuadre.length) html += '<p class="control">Sin diferencias: lo que calcula la app coincide con la foto de stock.</p>';
+  else {
+    html += '<p class="nota">Solo las diferencias. "Calculado" es lo que da la app según sus eventos; "foto" es stock_potreros.</p>';
+    html += '<div class="tabla-wrap"><table><thead><tr><th class="txt">Potrero</th><th class="txt">Categoría</th><th class="txt">Dueño</th>' +
+      '<th>Calculado</th><th>Foto</th><th>Diferencia</th></tr></thead><tbody>';
+    c.cuadre.forEach(function(x){
+      html += '<tr><td class="txt">' + esc(x.lugar) + '</td><td class="txt">' + esc(x.cat) + '</td><td class="txt">' + esc(x.dueno || 'sin asignar') + '</td>' +
+        celda(x.app, 0) + celda(x.foto, 0) + celda(x.app - x.foto, 0) + '</tr>';
+    });
+    html += '</tbody></table></div>';
+  }
+  $('tab-existencias').innerHTML = html;
+}
+
+function renderCarga(c){
+  var sup = c.sup;
+  var html = '<h2>Carga por mes</h2><p class="nota">Superficie de pastoreo: ' + (sup > 0 ? fmt(sup, 1) + ' ha' : falta('superficie')) +
+    '. Los meses antes del arranque (' + esc(fechaDMY(c.C.cargaHasta)) + ') y los futuros no tienen datos.</p>';
+  html += '<div class="tabla-wrap"><table><thead><tr><th class="txt">Mes</th><th class="txt">Estado</th><th>UG total</th><th>UG ajena</th><th>UG/ha</th></tr></thead><tbody>';
+  c.meses.forEach(function(m){
+    var nombre = MESES[m.mes - 1] + ' ' + m.anio;
+    if (m.estado !== 'dato') {
+      html += '<tr><td class="txt">' + esc(nombre) + '</td><td class="txt">' + (m.estado === 'antes' ? 'sin datos (antes del arranque)' : 'futuro') + '</td><td colspan="3"></td></tr>';
+    } else {
+      html += '<tr><td class="txt">' + esc(nombre) + '</td><td class="txt">con datos</td>' + celda(m.total, 1) + celda(m.ajena, 1) +
+        (m.ugha !== null ? celda(m.ugha, 2) : '<td>' + falta('superficie') + '</td>') + '</tr>';
+    }
+  });
+  html += '</tbody></table></div>';
+  $('tab-carga').innerHTML = html;
+}
+
+var MOTIVOS = {
+  sin_kilos: 'Compra o venta sin kilos', sin_importe: 'Compra o venta sin importe', tipo_desconocido: 'Tipo de evento desconocido',
+  correccion_sin_datos: 'Corrección sin datos del original', baja_sin_causa: 'Baja sin causa', carga_en_periodo: 'Carga inicial dentro del período',
+  potrero_eliminado_con_animales: 'Potrero eliminado con animales', potrero_eliminado_descartado: 'Evento en un potrero ya eliminado'
+};
+function renderPendientes(c){
+  var grupos = {};
+  c.pend.forEach(function(p){ (grupos[p.motivo] = grupos[p.motivo] || []).push(p); });
+  var motivos = Object.keys(grupos);
+  var html = '<h2>Pendientes</h2>';
+  if (!motivos.length) { $('tab-pendientes').innerHTML = html + '<p class="control">No hay pendientes en este ejercicio.</p>'; return; }
+  motivos.forEach(function(m){
+    html += '<div class="grupo"><h3>' + esc(MOTIVOS[m] || m) + ' (' + grupos[m].length + ')</h3><div class="tabla-wrap"><table><thead><tr>' +
+      '<th class="txt">Fecha</th><th class="txt">Evento</th><th class="txt">Potrero</th><th class="txt">Categoría</th><th>Cantidad</th><th class="txt">Detalle</th></tr></thead><tbody>';
+    grupos[m].forEach(function(p){
+      var fecha = p.fecha || c.fechaDeEv[p.eventId] || '';
+      var cant = p.cantidad !== undefined ? p.cantidad : (p.n !== undefined ? p.n : null);
+      var det = p.propios !== undefined ? 'propios ' + p.propios + ', ajenos ' + p.ajenos : (p.detalle || '');
+      html += '<tr><td class="txt">' + esc(fechaDMY(fecha) || '') + '</td><td class="txt">' + esc(p.tipo || '') + '</td><td class="txt">' + esc(p.potrero || '') +
+        '</td><td class="txt">' + esc(p.categoria || '') + '</td>' + (cant === null ? '<td></td>' : celda(cant, 0)) + '<td class="txt">' + esc(det) + '</td></tr>';
+    });
+    html += '</tbody></table></div></div>';
+  });
+  $('tab-pendientes').innerHTML = html;
+}
+
+function opcionesCategorias(){ return Object.keys(G.UG_DEFAULT); }
+function renderDatos(c){
+  var P = st.params, cats = opcionesCategorias();
+  var pesos = P.pesos || {};
+  var html = '<h2>Parámetros del ejercicio</h2>';
+  html += '<form class="bloque" id="form-params" data-form="params">' +
+    '<label>Superficie de pastoreo (ha)<input id="p-superficie" type="number" step="0.01" min="0" value="' + esc(P.superficie != null ? P.superficie : '') + '" placeholder="' + esc(fmt(haPastoreo(c.C), 2)) + '"></label>' +
+    '<label>Vacas entoradas del entore anterior<input id="p-vacas" type="number" step="1" min="0" value="' + esc(P.vacas_entoradas != null ? P.vacas_entoradas : '') + '" placeholder="' + esc(c.C.vacasPrenadasTemporada || '') + '"></label>' +
+    '<label>Ovejas encarneradas<input id="p-ovejas" type="number" step="1" min="0" value="' + esc(P.ovejas_encarneradas != null ? P.ovejas_encarneradas : '') + '" placeholder="' + esc(c.C.ovejasEncarneradasTemporada || '') + '"></label>' +
+    '<label>Factor de la lana<input id="p-lana" type="number" step="0.01" min="0" value="' + esc(P.factor_lana != null ? P.factor_lana : G.FACTOR_LANA_DEFAULT) + '"></label>' +
+    '<div class="acciones"><button type="submit" class="primario">Guardar parámetros</button><span class="nota">Solo se guardan los que cambian.</span></div>' +
+    '</form>';
+  html += '<h3>Pesos por categoría (kg, inicio y cierre)</h3><div class="tabla-wrap"><table><thead><tr><th class="txt">Categoría</th><th>Peso inicial</th><th>Peso final</th></tr></thead><tbody>';
+  cats.forEach(function(cat){
+    var q = pesos[cat] || {};
+    html += '<tr><td class="txt">' + esc(cat) + '</td><td><input class="p-peso" data-cat="' + esc(cat) + '" data-momento="ini" type="number" step="1" min="0" value="' + esc(q.ini != null ? q.ini : '') + '"></td>' +
+      '<td><input class="p-peso" data-cat="' + esc(cat) + '" data-momento="fin" type="number" step="1" min="0" value="' + esc(q.fin != null ? q.fin : '') + '"></td></tr>';
+  });
+  html += '</tbody></table></div><p class="nota">Con los pesos se calcula el consumo en kg. Guardalos con el botón de parámetros.</p>';
+
+  html += '<h2>Tramo manual (del 1/jul al arranque)</h2>';
+  html += '<p class="nota">Lo que pasó entre el 1/7 y el arranque (' + esc(fechaDMY(c.C.cargaHasta)) + ') y no está en la app. Se resta de la existencia inicial.</p>';
+  html += '<form class="bloque" id="form-tramo" data-form="tramo">' +
+    '<label>Clase<select id="t-clase">' + Object.keys(ETIQUETA_TRAMO).map(function(k){ return '<option value="' + esc(k) + '">' + esc(ETIQUETA_TRAMO[k]) + '</option>'; }).join('') + '</select></label>' +
+    '<label>Categoría<select id="t-cat">' + cats.map(function(k){ return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join('') + '</select></label>' +
+    '<label>Cantidad<input id="t-cant" type="number" step="1" min="1"></label>' +
+    '<label>Kilos<input id="t-kg" type="number" step="1" min="0"></label>' +
+    '<label>Importe US$<input id="t-usd" type="number" step="0.01" min="0"></label>' +
+    '<label>Fecha<input id="t-fecha" type="date" min="' + esc(c.desde) + '" max="' + esc(c.C.cargaHasta) + '" value="' + esc(c.desde) + '"></label>' +
+    '<label>Observación<input id="t-obs" type="text" maxlength="120"></label>' +
+    '<div class="acciones"><button type="submit" class="primario">Agregar</button></div>' +
+    '</form>';
+  html += '<div class="tabla-wrap"><table><thead><tr><th class="txt">Fecha</th><th class="txt">Clase</th><th class="txt">Categoría</th><th>Cantidad</th><th>Kilos</th><th>US$</th><th class="txt">Obs.</th><th></th></tr></thead><tbody>';
+  if (!st.tramo.length) html += '<tr><td class="txt" colspan="8">Sin renglones.</td></tr>';
+  st.tramo.forEach(function(t){
+    html += '<tr><td class="txt">' + esc(fechaDMY(t.fecha)) + '</td><td class="txt">' + esc(ETIQUETA_TRAMO[t.clase] || t.clase) + '</td><td class="txt">' + esc(t.categoria) +
+      '</td>' + celda(Number(t.cantidad), 0) + celda(t.kilos === null ? null : Number(t.kilos), 0) + celda(t.importe === null ? null : Number(t.importe), 2) +
+      '<td class="txt">' + esc(t.obs || '') + '</td><td><button type="button" data-anular="' + esc(t.id) + '">Anular</button></td></tr>';
+  });
+  html += '</tbody></table></div>';
+  $('tab-datos').innerHTML = html;
+}
+
+function renderTodo(){
+  st.calc = calcular();
+  renderResumen(st.calc);
+  renderExistencias(st.calc);
+  renderCarga(st.calc);
+  renderPendientes(st.calc);
+  renderDatos(st.calc);
+}
+
+// ---------- avisos y pantallas ----------
+function aviso(texto, malo){
+  var a = $('aviso');
+  a.textContent = texto || '';
+  a.className = 'aviso' + (malo ? ' mal' : '');
+  a.hidden = !texto;
+}
+function setEstado(texto, malo){ var e = $('estado'); e.textContent = texto || ''; e.className = malo ? 'mal' : ''; }
+function mostrarLogin(msg){
+  $('barra').hidden = true; $('app').hidden = true; $('login').hidden = false;
+  var la = $('login-aviso'); la.textContent = msg || ''; la.hidden = !msg;
+  setEstado('');
+}
+function mostrarApp(){
+  $('login').hidden = true; $('app').hidden = false; $('barra').hidden = false;
+  $('usuario').textContent = st.sesion ? st.sesion.email : '';
+}
+function volverLogin(msg){
+  borrarSesion(); st.sesion = null; st.calc = null;
+  mostrarLogin(msg);
+}
+function errorDe(e, prefijo){
+  if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+  var no = e && e.message === 'no-guardado' ? ' La base no devolvió la fila: NO se guardó.' : '';
+  aviso(prefijo + no + (e && e.status ? ' (error ' + e.status + ')' : ''), true);
+}
+
+function pintarTabs(){
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(function(b){
+    var on = b.getAttribute('data-tab') === st.tab;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    $('tab-' + b.getAttribute('data-tab')).hidden = !on;
+  });
+}
+
+function llenarEjercicios(){
+  var hoy = G.ejercicioDe(hoyISO()) || EJERCICIO_INICIAL, sel = $('ejercicio'), html = '';
+  for (var y = EJERCICIO_INICIAL; y <= Math.max(hoy, EJERCICIO_INICIAL); y++){
+    html += '<option value="' + y + '">' + y + '-' + String(y + 1).slice(2) + '</option>';
+  }
+  sel.innerHTML = html;
+  if (!st.ejercicio) st.ejercicio = hoy;
+  sel.value = String(st.ejercicio);
+}
+
+async function recargar(){
+  setEstado('Cargando…');
+  try {
+    await cargarDatos();
+    if (!st.filas.length && !st.stock.length) {
+      return volverLogin('Con tu usuario no veo datos de este campo. Si deberías verlos, avisale a Pedro.');
+    }
+    aviso('');
+    renderTodo();
+    setEstado('Datos al ' + fechaDMY(hoyISO()) + ' · ' + st.filas.length + ' eventos · ' + st.stock.length + ' filas de stock');
+  } catch (e) {
+    if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+    setEstado('No se pudieron leer los datos' + (e && e.status ? ' (error ' + e.status + ')' : ' (sin conexión)') + '.', true);
+  }
+}
+
+async function iniciar(){
+  mostrarApp();
+  llenarEjercicios();
+  pintarTabs();
+  await recargar();
+}
+
+// ---------- escrituras ----------
+async function upsertParametro(clave, valor){
+  var r = await api('gestion_parametros?on_conflict=establecimiento,ejercicio,clave', {method: 'POST',
+    prefer: 'resolution=merge-duplicates,return=representation',
+    body: {establecimiento: st.campo, ejercicio: st.ejercicio, clave: clave, valor: valor}});
+  var filas = await r.json();
+  if (!filas || !filas.length) { var e = new Error('no-guardado'); throw e; }
+}
+
+function numOVacio(s){ return s === '' || s === null || s === undefined ? null : Number(s); }
+async function guardarParametros(){
+  var nuevos = {
+    superficie: numOVacio($('p-superficie').value),
+    vacas_entoradas: numOVacio($('p-vacas').value),
+    ovejas_encarneradas: numOVacio($('p-ovejas').value),
+    factor_lana: numOVacio($('p-lana').value)
+  };
+  var pesos = {};
+  document.querySelectorAll('.p-peso').forEach(function(inp){
+    var cat = inp.getAttribute('data-cat'), mom = inp.getAttribute('data-momento');
+    if (inp.value === '') return;
+    pesos[cat] = pesos[cat] || {ini: null, fin: null};
+    pesos[cat][mom] = Number(inp.value);
+  });
+  var completos = {};
+  Object.keys(pesos).forEach(function(cat){ if (pesos[cat].ini !== null && pesos[cat].fin !== null) completos[cat] = pesos[cat]; });
+  nuevos.pesos = Object.keys(completos).length ? completos : null;
+  for (var k in nuevos){
+    if (JSON.stringify(nuevos[k]) === JSON.stringify(st.params[k] === undefined ? null : st.params[k])) continue;
+    await upsertParametro(k, nuevos[k]);
+  }
+  aviso('Parámetros guardados.');
+  await cargarDatos();
+  renderTodo();
+}
+
+async function agregarTramo(){
+  var C = CAMPOS[st.campo], clase = $('t-clase').value, cat = $('t-cat').value;
+  var cant = Number($('t-cant').value), fecha = $('t-fecha').value;
+  if (!(cant > 0) || cant !== Math.floor(cant)) { aviso('La cantidad tiene que ser un número entero mayor que 0.', true); return; }
+  if (!fecha || fecha < st.calc.desde || fecha > C.cargaHasta) {
+    aviso('La fecha tiene que estar entre el ' + fechaDMY(st.calc.desde) + ' y el arranque (' + fechaDMY(C.cargaHasta) + ').', true); return;
+  }
+  var fila = {establecimiento: st.campo, ejercicio: st.ejercicio, clase: clase, categoria: cat, cantidad: cant,
+    kilos: numOVacio($('t-kg').value), importe: numOVacio($('t-usd').value), fecha: fecha,
+    obs: $('t-obs').value.trim() || null, anulado: false};
+  var r = await api('gestion_tramo_manual', {method: 'POST', prefer: 'return=representation', body: fila});
+  var filas = await r.json();
+  if (!filas || !filas.length) { throw new Error('no-guardado'); }
+  aviso('Renglón agregado.');
+  await cargarDatos();
+  renderTodo();
+}
+
+async function anularTramo(id){
+  var r = await api('gestion_tramo_manual?id=eq.' + encodeURIComponent(id) + '&establecimiento=eq.' + st.campo,
+    {method: 'PATCH', prefer: 'return=representation', body: {anulado: true}});
+  var filas = await r.json();
+  if (!filas || !filas.length) { throw new Error('no-guardado'); }
+  aviso('Renglón anulado.');
+  await cargarDatos();
+  renderTodo();
+}
+
+// ---------- eventos ----------
+function eventos(){
+  $('form-login').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    $('login-error').textContent = '';
+    $('login-aviso').hidden = true;
+    var email = $('login-email').value.trim(), pass = $('login-pass').value;
+    $('login-pass').value = '';   // la contraseña no queda en el formulario ni en ningún lado
+    try {
+      st.sesion = await entrar(email, pass);
+      guardarSesion(st.sesion);
+      await iniciar();
+    } catch (e) {
+      $('login-error').textContent = e && e.status === 400 || e && e.status === 401 ? 'Email o contraseña incorrectos.'
+        : 'No se pudo entrar' + (e && e.status ? ' (error ' + e.status + ')' : ': revisá la conexión') + '.';
+    }
+  });
+  document.querySelectorAll('.campo-btn').forEach(function(b){
+    b.addEventListener('click', async function(){
+      st.campo = b.getAttribute('data-campo');
+      document.querySelectorAll('.campo-btn').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      aviso('');
+      await recargar();
+    });
+  });
+  $('ejercicio').addEventListener('change', async function(){
+    st.ejercicio = Number($('ejercicio').value);
+    aviso('');
+    await recargar();
+  });
+  $('salir').addEventListener('click', async function(){
+    var s = st.sesion;
+    try { if (s) await authPost('logout', null, s.access_token); } catch (e) { /* si falla, igual se borra la sesión de esta pestaña */ }
+    volverLogin('Saliste. Para volver a entrar, usá tu email y contraseña.');
+  });
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(function(b){
+    b.addEventListener('click', function(){ st.tab = b.getAttribute('data-tab'); pintarTabs(); });
+  });
+  $('tab-datos').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var f = ev.target.getAttribute('data-form');
+    if (f === 'params') await accion(guardarParametros, 'No se guardaron los parámetros.');
+    if (f === 'tramo') await accion(agregarTramo, 'No se agregó el renglón.');
+  });
+  $('tab-datos').addEventListener('click', async function(ev){
+    var b = ev.target.closest ? ev.target.closest('[data-anular]') : null;
+    if (!b) return;
+    await accion(function(){ return anularTramo(b.getAttribute('data-anular')); }, 'No se anuló el renglón.');
+  });
+}
+async function accion(fn, msg){
+  try { await fn(); }
+  catch (e) { errorDe(e, msg); }
+}
+
+eventos();
+(async function arrancar(){
+  var s = await sesionVigente();
+  if (!s) { mostrarLogin(''); return; }
+  st.sesion = s;
+  await iniciar();
+})();
+})();
+</script>
+</body>
+</html>

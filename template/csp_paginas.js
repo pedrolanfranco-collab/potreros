@@ -24,6 +24,7 @@ const PAGINAS = [
   'instructivo-campo/index.html',
   'instructivo-movil/index.html',
   'instructivo-pc/index.html',
+  'gestion/index.html',
 ];
 const META_RE = /<meta http-equiv="Content-Security-Policy" content="[^"]*">\n/;
 
