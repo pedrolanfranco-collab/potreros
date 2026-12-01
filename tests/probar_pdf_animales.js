@@ -63,16 +63,23 @@ function stubLeaflet(win){
   win.JSZip = function(){ return { file(){}, generateAsync(){ return Promise.resolve(new win.Blob([])); } }; };
 }
 
-// jsPDF falso: guarda cada autoTable (cabecera, cuerpo y pie) y el nombre con que se hizo save()
+// jsPDF falso: guarda cada autoTable (cabecera, cuerpo, pie y tamaño de letra) y el nombre con que se hizo save().
+// `registro.hojas(n)` dice cuántas hojas tiene el documento número n (1, 2, ...); por defecto, 1.
 function stubJsPDF(win){
-  const registro = { tablas: [], guardados: [], textos: [], opciones: null };
+  const registro = { tablas: [], guardados: [], textos: [], opciones: null, docs: 0, letras: [], hojas: () => 1 };
   win.jspdf = { jsPDF: function(opts){
     registro.opciones = opts || null;
+    const numero = ++registro.docs;
     const doc = {
       setFontSize(){}, setTextColor(){}, setFont(){},
       text(t){ registro.textos.push(String(t)); },
-      autoTable(o){ registro.tablas.push({ head: o.head, body: o.body, foot: o.foot }); doc.lastAutoTable = { finalY: 40 + registro.tablas.length * 20 }; },
-      save(nombre){ registro.guardados.push(nombre); },
+      autoTable(o){
+        registro.tablas.push({ head: o.head, body: o.body, foot: o.foot });
+        registro.letras.push({ doc: numero, letra: o.styles && o.styles.fontSize });
+        doc.lastAutoTable = { finalY: 40 + registro.tablas.length * 20 };
+      },
+      getNumberOfPages(){ return registro.hojas(numero); },
+      save(nombre){ registro.guardados.push(nombre); registro.docGuardado = numero; },
       lastAutoTable: { finalY: 0 }
     };
     return doc;
@@ -255,6 +262,34 @@ async function probarArchivo(archivo){
     chequear('(d, solo ovino) Total del pie = 7', !!pOvino && !!pOvino.foot && totalPie(pOvino) === 7,
       pOvino && pOvino.foot ? JSON.stringify(pOvino.foot) : 'sin pie');
     chequear('(d, solo ovino) 1 fila de potrero', !!pOvino && pOvino.body.length === 1, JSON.stringify(pOvino && pOvino.body));
+  }
+
+  // ---- 4) una sola hoja A4 (1/12/2026): si no entra, se redibuja con letra más chica, hasta 5
+  {
+    const letrasDe = (pdf, n) => [...new Set(pdf.letras.filter(l => l.doc === n).map(l => l.letra))];
+
+    const a = await levantarApp(archivo, { eventos: [], enLinea: true });
+    a.win.document.getElementById('btn-exportar-pdf-animales').click();
+    await dormir(150);
+    chequear('(A4) hoja A4', !!a.pdf.opciones && a.pdf.opciones.format === 'a4', JSON.stringify(a.pdf.opciones));
+    chequear('(A4) si entra en una hoja, se dibuja una sola vez con letra 7',
+      a.pdf.docs === 1 && JSON.stringify(letrasDe(a.pdf, 1)) === '[7]', a.pdf.docs + ' ' + JSON.stringify(letrasDe(a.pdf, 1)));
+
+    const b = await levantarApp(archivo, { eventos: [], enLinea: true });
+    b.pdf.hojas = n => (n <= 2 ? 2 : 1);   // con letra 7 y 6,5 no entra; con 6 sí
+    b.win.document.getElementById('btn-exportar-pdf-animales').click();
+    await dormir(150);
+    chequear('(A4) si no entra, se redibuja y se guarda el de letra 6',
+      b.pdf.docs === 3 && b.pdf.guardados.length === 1 && b.pdf.docGuardado === 3 && JSON.stringify(letrasDe(b.pdf, 3)) === '[6]',
+      b.pdf.docs + ' docs, guardado ' + b.pdf.docGuardado + ' ' + JSON.stringify(letrasDe(b.pdf, 3)));
+
+    const c = await levantarApp(archivo, { eventos: [], enLinea: true });
+    c.pdf.hojas = () => 2;   // nunca entra: se para en letra 5 y se guarda igual
+    c.win.document.getElementById('btn-exportar-pdf-animales').click();
+    await dormir(150);
+    chequear('(A4) si nunca entra, para en letra 5 y guarda igual',
+      c.pdf.docs === 5 && c.pdf.guardados.length === 1 && JSON.stringify(letrasDe(c.pdf, 5)) === '[5]',
+      c.pdf.docs + ' docs ' + JSON.stringify(c.pdf.guardados) + ' ' + JSON.stringify(letrasDe(c.pdf, 5)));
   }
 
   // ---- 2) sin conexión y sin datos guardados: igual se guarda, con N/D y sin la tabla mensual

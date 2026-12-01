@@ -10803,13 +10803,8 @@ document.getElementById('btn-exportar-pdf-animales').addEventListener('click', a
   const rep = reunirDatosReporte();
   const nac = await calcularEstadisticasNacimientos();
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({orientation:'landscape'});
-  doc.setFontSize(16);
-  doc.text(CONFIG.nombre, 14, 16);
-  doc.setFontSize(10);
   let subtitulo = `Animales por potrero — ${rep.fecha}`;
   if(sel.length < 3) subtitulo += ' — Especies: ' + sel.map(e=>ESPECIE_LABEL[e]).join(', ');
-  doc.text(subtitulo, 14, 22);
 
   /* 10/10/2026: el 12/9 los nacimientos pasaron a calcularse por especie
      ({bovino, ovino, filasPorCategoria}) y este PDF siguió leyendo los campos viejos
@@ -10818,28 +10813,6 @@ document.getElementById('btn-exportar-pdf-animales').addEventListener('click', a
   const sinDatos = nac.fuente==='sin_datos';
   const nacTxt = sinDatos ? 'N/D' : nac.bovino.nacidos;
   const pctTxt = sinDatos ? 'N/D' : (nac.bovino.madres>0 ? nac.bovino.pct.toFixed(1)+'%' : '—');
-  doc.autoTable({
-    startY: 28,
-    head: [['Potreros','Hectáreas','Animales','UG totales','Dotación (UG/ha)',`Terneros nacidos temp. ${nac.anioTemporada}`,'% s/ vacas']],
-    body: [[...rep.resumen, nacTxt, pctTxt]],
-    theme: 'grid', headStyles:{fillColor:[92,122,74]}, styles:{fontSize:8}
-  });
-  if(nac.fuente==='cache'){
-    doc.setFontSize(8);
-    doc.setTextColor(150,90,20);
-    doc.text('Nacimientos: dato de la última vez que hubo conexión, puede estar desactualizado.', 14, doc.lastAutoTable.finalY + 5);
-    doc.setTextColor(0,0,0);
-    doc.lastAutoTable.finalY += 4;
-  }
-
-  if(!sinDatos && nac.filasPorCategoria.length){
-    doc.autoTable({
-      startY: doc.lastAutoTable.finalY + 8,
-      head: [['Categoría','Ago','Sep','Oct','Nov','Dic','Total']],
-      body: nac.filasPorCategoria,
-      theme: 'striped', headStyles:{fillColor:[198,138,59]}, styles:{fontSize:8}
-    });
-  }
 
   /* Tabla principal: una fila por potrero con animales de las especies elegidas,
      una columna por categoría (agrupadas por especie). */
@@ -10892,24 +10865,13 @@ document.getElementById('btn-exportar-pdf-animales').addEventListener('click', a
   });
   head1.push('', '', '');
   const head2 = ['Potrero','ha', ...columnas.map(c=>c.cat), 'Total','UG','UG/ha'];
-  doc.autoTable({
-    startY: doc.lastAutoTable.finalY + 8,
-    head: [head1, head2],
-    body: filasPrincipal,
-    foot: [['TOTAL', '', ...sumaCol, sumaTotal, coma1(sumaUG), '']],
-    showFoot: 'lastPage',
-    footStyles: {fontStyle:'bold', fillColor:[230,230,230], textColor:20},
-    theme: 'grid',
-    headStyles: {fillColor:[92,122,74], fontSize:7, halign:'center', valign:'middle'},
-    styles: {fontSize:7, halign:'center', cellPadding:1},
-    columnStyles: {0:{halign:'left', cellWidth:22}}
-  });
 
   /* Por dueño: solo si hay más de un dueño con animales de las especies elegidas. */
   const duenos = new Set();
   POTREROS_GEO.forEach(p=> detalleAnimales(estado.potreros[p.nombre].animales).forEach(x=>{
     if(sel.includes(CATEGORIA_ESPECIE[x.cat]) && x.cant !== 0) duenos.add(x.dueno);
   }));
+  let filasDueno = null;
   if(duenos.size > 1){
     const cantidadDueno = (dueno, cat)=>{
       let s = 0;
@@ -10918,7 +10880,7 @@ document.getElementById('btn-exportar-pdf-animales').addEventListener('click', a
       }));
       return s;
     };
-    const filasDueno = Array.from(duenos).sort((a,b)=> textoFirma(a).localeCompare(textoFirma(b),'es')).map(d=>{
+    filasDueno = Array.from(duenos).sort((a,b)=> textoFirma(a).localeCompare(textoFirma(b),'es')).map(d=>{
       let total = 0;
       const celdas = columnas.map(c=>{
         const n = cantidadDueno(d, c.cat);
@@ -10927,15 +10889,72 @@ document.getElementById('btn-exportar-pdf-animales').addEventListener('click', a
       });
       return [textoFirma(d), ...celdas, total];
     });
+  }
+
+  /* 1/12/2026: Pedro pidió que el PDF entre en una sola hoja A4 acostada. Con el stock de
+     La Vuelta salía la tabla "Por dueño" partida en una segunda hoja. Se dibuja más compacto
+     (márgenes y espacios chicos, letra 7) y, si igual no entra, se vuelve a dibujar con
+     letra más chica, hasta 5. Si con 5 tampoco entra, sale en más de una hoja. */
+  const dibujar = (letra)=>{
+    const doc = new jsPDF({orientation:'landscape', format:'a4'});
+    const pad = letra >= 6.5 ? 1 : 0.6;
+    const margin = {top:8, bottom:8, left:10, right:10};
+    const estilo = {fontSize:letra, cellPadding:pad};
+    const espacio = 4;
+    doc.setFontSize(14);
+    doc.text(CONFIG.nombre, 10, 13);
+    doc.setFontSize(9);
+    doc.text(subtitulo, 10, 18);
     doc.autoTable({
-      startY: doc.lastAutoTable.finalY + 8,
-      head: [['Dueño', ...columnas.map(c=>c.cat), 'Total']],
-      body: filasDueno,
-      theme: 'grid',
-      headStyles: {fillColor:[122,82,54], fontSize:7, halign:'center', valign:'middle'},
-      styles: {fontSize:7, halign:'center', cellPadding:1},
-      columnStyles: {0:{halign:'left'}}
+      startY: 21, margin,
+      head: [['Potreros','Hectáreas','Animales','UG totales','Dotación (UG/ha)',`Terneros nacidos temp. ${nac.anioTemporada}`,'% s/ vacas']],
+      body: [[...rep.resumen, nacTxt, pctTxt]],
+      theme: 'grid', headStyles:{fillColor:[92,122,74]}, styles: estilo
     });
+    if(nac.fuente==='cache'){
+      doc.setFontSize(7);
+      doc.setTextColor(150,90,20);
+      doc.text('Nacimientos: dato de la última vez que hubo conexión, puede estar desactualizado.', 10, doc.lastAutoTable.finalY + 3);
+      doc.setTextColor(0,0,0);
+      doc.lastAutoTable.finalY += 3;
+    }
+    if(!sinDatos && nac.filasPorCategoria.length){
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + espacio, margin,
+        head: [['Categoría','Ago','Sep','Oct','Nov','Dic','Total']],
+        body: nac.filasPorCategoria,
+        theme: 'striped', headStyles:{fillColor:[198,138,59]}, styles: estilo
+      });
+    }
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + espacio, margin,
+      head: [head1, head2],
+      body: filasPrincipal,
+      foot: [['TOTAL', '', ...sumaCol, sumaTotal, coma1(sumaUG), '']],
+      showFoot: 'lastPage',
+      footStyles: {fontStyle:'bold', fillColor:[230,230,230], textColor:20},
+      theme: 'grid',
+      headStyles: {fillColor:[92,122,74], fontSize:letra, halign:'center', valign:'middle'},
+      styles: {...estilo, halign:'center'},
+      columnStyles: {0:{halign:'left', cellWidth:22}}
+    });
+    if(filasDueno){
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + espacio, margin,
+        head: [['Dueño', ...columnas.map(c=>c.cat), 'Total']],
+        body: filasDueno,
+        theme: 'grid',
+        headStyles: {fillColor:[122,82,54], fontSize:letra, halign:'center', valign:'middle'},
+        styles: {...estilo, halign:'center'},
+        columnStyles: {0:{halign:'left'}}
+      });
+    }
+    return doc;
+  };
+  let doc = null;
+  for(let letra = 7; letra >= 5; letra -= 0.5){
+    doc = dibujar(letra);
+    if(doc.getNumberOfPages() <= 1) break;
   }
 
   const sufijo = sel.length < 3 ? '_' + sel.map(e=>ESPECIE_LABEL[e].toLowerCase()).join('_') : '';
