@@ -1,0 +1,679 @@
+/* Gestión del ejercicio: motor de cálculo (Fase 1). Funciones puras: sin DOM, sin Supabase, sin Date.now().
+   Especificación: docs/carpeta-verde/motor.md. Fórmulas: formulas.md. Efectos por tipo: efectos.md.
+   Los montos y kilos se redondean solo al mostrarlos, no acá. */
+(function(raiz){
+'use strict';
+
+// Copiado de template/potreros.template.html (ESPECIES, UG_MESES_SIN, vaca con ternero 1,2).
+const ESPECIES = {
+  bovino: {
+    "Terneros": 0.5, "Terneras": 0.5, "Novillitos 1-2 años": 0.7, "Novillos 2-3 años": 0.9,
+    "Novillos +3 años": 1.1, "Vaquillonas 1-2 años": 0.6, "Vaquillonas 2-3 años": 0.8,
+    "Vaquillona de invernada": 0.8, "Vacas": 1.0, "Vacas de invernada": 1.0, "Toros": 1.5,
+    "Bueyes": 1.3, "Otros bovinos": 0.7
+  },
+  ovino: {
+    "Corderos/as": 0.10, "Ovejas": 0.15, "Capones": 0.15, "Carneros": 0.20,
+    "Borregos DL": 0.12, "Borregas DL": 0.12, "Otros ovinos": 0.15
+  },
+  equino: {
+    "Potros/as": 0.70, "Yeguas": 1.00, "Caballos": 1.00, "Otros equinos": 1.00
+  }
+};
+const UG_DEFAULT = Object.assign({}, ESPECIES.bovino, ESPECIES.ovino, ESPECIES.equino);
+const UG_MESES_SIN = {
+  'Terneros': [10, 11, 12, 1, 2, 3],
+  'Terneras': [10, 11, 12, 1, 2, 3],
+  'Corderos/as': [9, 10, 11, 12]
+};
+const UG_VACA_CON_TERNERO = 1.2;
+const FACTOR_LANA_DEFAULT = 2.48;
+
+// Tipos sin efecto en animales (efectos.md §2 y tipos de potreros/puntos/reportes).
+const SIN_EFECTO = /^(lluvia|evento_clima|evento_manejo|entore|tarea_|reporte_programado|limpieza_punto|aborto|senalada|esquila|punto_|reporte_|muerte_foto|proximo_confirmado|potrero_creado|potrero_limite)/;
+
+// ---------- utilidades ----------
+function num(x){
+  if (x === '' || x === null || x === undefined) return null;
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+}
+function primerNum(){
+  for (let i = 0; i < arguments.length; i++){ const n = num(arguments[i]); if (n !== null) return n; }
+  return null;
+}
+function cantidadEntera(x){
+  const n = num(x);
+  return (n !== null && Number.isInteger(n) && n >= 0) ? n : null;
+}
+function dueDe(x){ return (x === null || x === undefined) ? '' : String(x); }
+function normVecino(s){
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ').slice(0, 40);
+}
+function partesClave(k){
+  const i = String(k).indexOf('||');
+  return i < 0 ? {cat: String(k), dueno: ''} : {cat: String(k).slice(0, i), dueno: String(k).slice(i + 2)};
+}
+function claveCelda(cat, dueno){ return cat + '||' + (dueno || ''); }
+function esPropio(dueno, propios){ return !propios || propios.indexOf(dueno) >= 0; }
+function diasEnMes(y, m){ return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function ordenar(filas){
+  return filas.slice().sort(function(a, b){
+    const ca = a.creado_en || '', cb = b.creado_en || '';
+    if (ca !== cb) return ca < cb ? -1 : 1;
+    const ia = Number(a.id), ib = Number(b.id);
+    if (Number.isFinite(ia) && Number.isFinite(ib)) return ia - ib;
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
+// ---------- fechas ----------
+// Acepta dd/mm/aaaa, d/m/aaaa y ISO (con o sin hora). Devuelve 'AAAA-MM-DD' o null.
+function parsearFecha(texto){
+  if (texto === null || texto === undefined) return null;
+  const s = String(texto).trim();
+  let y, m, d, r;
+  if ((r = /^(\d{4})-(\d{2})-(\d{2})(?:[T ][0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(s))) { y = +r[1]; m = +r[2]; d = +r[3]; }
+  else if ((r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) { d = +r[1]; m = +r[2]; y = +r[3]; }
+  else return null;
+  if (m < 1 || m > 12 || d < 1 || d > diasEnMes(y, m)) return null;
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+// Año en que empieza el ejercicio (1/jul a 30/jun).
+function ejercicioDe(fecha){
+  const iso = parsearFecha(fecha);
+  if (!iso) return null;
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7);
+  return m >= 7 ? y : y - 1;
+}
+function diaAntes(iso){
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7), d = +iso.slice(8, 10);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+// ---------- hechos ----------
+function especieDe(cat){
+  if (ESPECIES.bovino[cat] !== undefined) return 'bovino';
+  if (ESPECIES.ovino[cat] !== undefined) return 'ovino';
+  if (ESPECIES.equino[cat] !== undefined) return 'equino';
+  return null;
+}
+function extraerFin(fin, tipo){
+  const q = (fin && typeof fin === 'object') ? fin : {};
+  const kilos = tipo === 'venta' ? primerNum(q.kilosPie, q.kilos) : primerNum(q.kilosNeto, q.kilosBrutos);
+  return {kilos: kilos, importe: num(q.importe)};
+}
+
+// Convierte eventos en hechos (deltas por lugar, categoría y dueño). Ver motor.md §3.
+function armarHechos(filas, opciones){
+  const op = opciones || {};
+  const propios = op.duenosPropios || null;
+  const cargaHasta = op.cargaHasta || null;
+  const ord = ordenar(filas || []);
+  const hechos = [];
+  const pend = [];
+  const anulados = new Set();
+  const porEvento = new Map();
+  const existe = new Set(ord.map(function(f){ return f.event_id; }));
+  const originales = [];
+  const eliminados = new Set();
+
+  function pendiente(f, motivo, extra){
+    pend.push(Object.assign({motivo: motivo, tipo: f.tipo, eventId: f.event_id, id: f.id, potrero: f.potrero}, extra || {}));
+  }
+  function emitir(ctx, c){
+    const dueno = dueDe(c.dueno);
+    const h = {
+      fecha: ctx.fecha, ejercicio: ejercicioDe(ctx.fecha), eventId: ctx.eventId, tipo: ctx.tipo,
+      clase: c.clase, lugar: c.lugar, categoria: c.categoria || '', dueno: dueno,
+      delta: c.delta || 0, n: c.n || 0, propio: esPropio(dueno, propios),
+      kilos: null, importe: null, kilosEstimado: false,
+      esMuerte: !!c.esMuerte, grupoTernero: c.grupoTernero || null,
+      trasladoId: c.trasladoId || null, casoId: c.casoId || null
+    };
+    hechos.push(h);
+    if (!porEvento.has(ctx.eventId)) porEvento.set(ctx.eventId, []);
+    porEvento.get(ctx.eventId).push(h);
+    return h;
+  }
+  // Clase de un cambio de dueño o de categoría. Es cambio_dueno solo si cambia propio <-> ajeno;
+  // un cambio entre dos propios no toca la existencia propia.
+  function clasePorCambio(fecha, catCambia, dueno, duenoD){
+    if (dueno !== duenoD && esPropio(dueno, propios) !== esPropio(duenoD, propios)) {
+      return (cargaHasta && fecha <= cargaHasta) ? 'cambio_dueno_carga' : 'cambio_dueno';
+    }
+    return catCambia ? 'cambio_categoria' : 'movimiento';
+  }
+  // Un renglón de movimiento: −en origen, +en destino (con categoriaDestino / duenoDestino si vienen).
+  function movimientoPar(f, ctx, origen, destino, it){
+    const n = cantidadEntera(it.cantidad);
+    if (n === null) return pendiente(f, 'cantidad_invalida');
+    const cat = String(it.categoria || '');
+    const dueno = dueDe(it.dueno);
+    const catD = it.categoriaDestino || cat;
+    const duenoD = (it.duenoDestino === undefined || it.duenoDestino === null) ? dueno : dueDe(it.duenoDestino);
+    const clase = clasePorCambio(ctx.fecha, catD !== cat, dueno, duenoD);
+    emitir(ctx, {clase: clase, lugar: origen, categoria: cat, dueno: dueno, delta: -n, n: n});
+    emitir(ctx, {clase: clase, lugar: destino, categoria: catD, dueno: duenoD, delta: n, n: n});
+  }
+
+  // Deltas de un reversar (lo que la app aplica al deshacer). Devuelve null si el tipo no se conoce.
+  function hechosReversar(rev){
+    const out = [];
+    const its = Array.isArray(rev.items) ? rev.items : [rev];
+    const add = function(lugar, cat, dueno, delta){
+      if (lugar && delta) out.push({lugar: String(lugar), categoria: String(cat || ''), dueno: dueDe(dueno), delta: delta, n: Math.abs(delta)});
+    };
+    const each = function(fn){
+      its.forEach(function(it){ const n = cantidadEntera(it.cantidad); if (n !== null) fn(it, n); });
+    };
+    switch (rev.tipo) {
+      case 'restar': each(function(it, n){ add(rev.potrero, it.categoria, it.dueno, -n); }); return out;
+      case 'sumar': each(function(it, n){
+        const fal = cantidadEntera(it.faltante) || 0;
+        add(rev.potrero, it.categoria, it.dueno, Math.max(0, n - fal));
+      }); return out;
+      case 'mover': case 'mover_todo': case 'mover_multi':
+        // Clave actual (donde están ahora) se resta del origen; la original se suma al destino.
+        if (Array.isArray(rev.items)) {
+          each(function(it, n){
+            const cat = String(it.categoria || ''), dueno = dueDe(it.dueno);
+            const catAct = it.categoriaDestino || cat;
+            const duenoAct = (it.duenoDestino === undefined || it.duenoDestino === null) ? dueno : dueDe(it.duenoDestino);
+            add(rev.origen, catAct, duenoAct, -n);
+            add(rev.destino, cat, dueno, n);
+          });
+        } else {
+          // Forma de un "mover" suelto: categoria = actual, categoriaDestino = original.
+          each(function(it, n){
+            const dueno = dueDe(it.dueno);
+            add(rev.origen, it.categoria, dueno, -n);
+            add(rev.destino, it.categoriaDestino || it.categoria, dueno, n);
+          });
+        }
+        return out;
+      case 'traslado_salida_ajuste': each(function(it, n){ add(rev.potrero, it.categoria, it.dueno, n); }); return out;
+      case 'envio_campo_ajeno_ajuste': each(function(it, n){
+        add(rev.potrero, it.categoria, it.dueno, n); add('campoAjeno', it.categoria, it.dueno, -n);
+      }); return out;
+      case 'retorno_campo_ajeno_ajuste': each(function(it, n){
+        add(rev.potrero, it.categoria, it.dueno, -n); add('campoAjeno', it.categoria, it.dueno, n);
+      }); return out;
+      case 'movimiento_guia_ajuste': each(function(it, n){
+        // desde/hacia del reversar son los del evento original: el ajuste los invierte.
+        add(rev.potrero, it.categoria, rev.hacia, -n); add(rev.potrero, it.categoria, rev.desde, n);
+      }); return out;
+      case 'vecino_ajuste': {
+        const v = normVecino(rev.vecino);
+        const cat = String(rev.categoria || ''), dueno = dueDe(rev.dueno);
+        const pd = num(rev.potreroDelta) || 0, vd = num(rev.vecinoDelta) || 0;
+        if (rev.potrero) add(rev.potrero, cat, dueno, pd);
+        if (v) add('vecino:' + v, cat, dueno, vd);
+        return out;
+      }
+      default: return null;
+    }
+  }
+
+  // Busca el original de una corrección: por eventIdOriginal, o por parecido (compra/venta/muerte).
+  function buscarOriginal(f, det, ctx, tipoOrig){
+    if (det.eventIdOriginal) {
+      const hs = porEvento.get(det.eventIdOriginal);
+      return hs ? {eventId: det.eventIdOriginal, hechos: hs} : null;
+    }
+    const fechaOrig = parsearFecha(det.fechaOriginal) || ctx.fecha;
+    const cat = String(det.categoria || '');
+    const cant = cantidadEntera(det.cantidad);
+    let mejor = null;
+    originales.forEach(function(r){
+      if (r.usado || anulados.has(r.eventId) || r.tipo !== tipoOrig || r.categoria !== cat ||
+          r.cantidad !== cant || r.potrero !== f.potrero || r.fecha !== fechaOrig || !(r.creado < ctx.creado)) return;
+      mejor = r;   // el último que cumple es el más reciente
+    });
+    if (!mejor) return null;
+    mejor.usado = true;
+    return {eventId: mejor.eventId, hechos: porEvento.get(mejor.eventId) || []};
+  }
+
+  function correccion(f, det, ctx){
+    const acc = det.accion;
+    if (acc === 'anular_traslado') {
+      const tid = String(det.trasladoId || '');
+      if (tid) hechos.forEach(function(h){ if (h.clase === 'traslado_entrada' && h.trasladoId === tid) anulados.add(h.eventId); });
+      return;
+    }
+    if (acc === 'agregar_guia' || acc === 'agregar_caravana') return;
+    if (acc === 'reclasificar') {
+      const o = buscarOriginal(f, det, ctx, det.tipoOriginal || 'muerte');
+      if (o) o.hechos.forEach(function(h){ h.esMuerte = false; });
+      return pendiente(f, 'baja_sin_causa', {eventIdOriginal: o ? o.eventId : null});
+    }
+    if (acc === 'completar_datos') {
+      const o = buscarOriginal(f, det, ctx, det.tipoOriginal);
+      if (!o) return pendiente(f, 'correccion_sin_datos');
+      const fin = extraerFin(det.fin, det.tipoOriginal);
+      o.hechos.forEach(function(h){
+        if (fin.kilos !== null) h.kilos = fin.kilos;
+        if (fin.importe !== null) h.importe = fin.importe;
+      });
+      return;
+    }
+    if (acc && acc !== 'eliminar' && acc !== 'editar' && acc !== 'vecino_eliminar') {
+      return pendiente(f, 'accion_desconocida', {accion: acc});
+    }
+    // eliminar, editar, vecino_eliminar y las correcciones sin accion
+    if (det.eventIdOriginal && existe.has(det.eventIdOriginal)) { anulados.add(det.eventIdOriginal); return; }
+    let hizo = false;
+    if (det.reversar && typeof det.reversar === 'object') {
+      const lista = hechosReversar(det.reversar);
+      if (lista === null) return pendiente(f, 'reversar_desconocido', {reversarTipo: det.reversar.tipo});
+      const cctx = Object.assign({}, ctx, {fecha: parsearFecha(det.fechaOriginal) || ctx.fecha});
+      lista.forEach(function(c){ emitir(cctx, Object.assign({clase: 'reversion'}, c)); });
+      hizo = true;
+    }
+    if (!det.eventIdOriginal && ['compra', 'venta', 'muerte'].indexOf(det.tipoOriginal) >= 0) {
+      const o = buscarOriginal(f, det, ctx, det.tipoOriginal);
+      if (o) {
+        o.hechos.forEach(function(h){ h.kilos = null; h.importe = null; h.esMuerte = false; });
+        hizo = true;
+      }
+    }
+    if (!hizo) pendiente(f, 'correccion_sin_datos');
+  }
+
+  function procesarEvento(f, det, ctx){
+    const lugar = String(f.potrero || '');
+    const items = Array.isArray(det.items) ? det.items : [det];
+    // fn(it, n, i) por cada renglón con cantidad válida.
+    const porItem = function(fn){
+      items.forEach(function(it, i){
+        const n = cantidadEntera(it.cantidad);
+        if (n === null) return pendiente(f, 'cantidad_invalida');
+        fn(it, n, i);
+      });
+    };
+    const cat = function(it){ return String(it.categoria || ''); };
+    const dueno = function(it){ return dueDe(it.dueno); };
+    const tipo = f.tipo;
+    switch (tipo) {
+      case 'nacimiento':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'nacimiento', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: n, n: n}); });
+      case 'ingreso':
+        return porItem(function(it, n){
+          const clase = (cargaHasta && ctx.fecha <= cargaHasta) ? 'carga' : 'ingreso';
+          emitir(ctx, {clase: clase, lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: n, n: n});
+        });
+      case 'encontrado':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'encontrado', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: n, n: n, casoId: det.casoId || null}); });
+      case 'compra': case 'venta': {
+        const fin = extraerFin(det.fin, tipo);
+        return porItem(function(it, n, i){
+          const h = emitir(ctx, {clase: tipo, lugar: lugar, categoria: cat(it), dueno: dueno(it),
+            delta: tipo === 'compra' ? n : -n, n: n});
+          if (i === 0) { h.kilos = fin.kilos; h.importe = fin.importe; }
+        });
+      }
+      case 'muerte':
+        return porItem(function(it, n){
+          emitir(ctx, {clase: 'muerte', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: -n, n: n,
+            esMuerte: true, grupoTernero: det.grupoTernero || null});
+        });
+      case 'consumo':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'consumo', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: -n, n: n}); });
+      case 'desaparecido':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'desaparecido', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: -n, n: n, casoId: det.casoId || null}); });
+      case 'perdida':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'cierre_caso', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: 0, n: n, casoId: det.casoId || null}); });
+      case 'muerte_desaparecido':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'cierre_caso', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: 0, n: n, esMuerte: true, casoId: det.casoId || null}); });
+      case 'traslado_entrada':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'traslado_entrada', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: n, n: n, trasladoId: det.trasladoId || null}); });
+      case 'traslado_salida':
+        return porItem(function(it, n){ emitir(ctx, {clase: 'traslado_salida', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: -n, n: n, trasladoId: det.trasladoId || null}); });
+      case 'movimiento': case 'movimiento_todo': case 'movimiento_multi': {
+        const destino = det.destino ? String(det.destino) : '';
+        if (!destino) return pendiente(f, 'movimiento_sin_destino');
+        items.forEach(function(it){ movimientoPar(f, ctx, lugar, destino, it); });
+        return;
+      }
+      case 'movimiento_guia': {
+        const desde = dueDe(det.desde), hacia = dueDe(det.hacia);
+        const clase = clasePorCambio(ctx.fecha, false, desde, hacia);
+        return porItem(function(it, n){
+          emitir(ctx, {clase: clase, lugar: lugar, categoria: cat(it), dueno: desde, delta: -n, n: n});
+          emitir(ctx, {clase: clase, lugar: lugar, categoria: cat(it), dueno: hacia, delta: n, n: n});
+        });
+      }
+      case 'envio_campo_ajeno':
+        return porItem(function(it, n){
+          emitir(ctx, {clase: 'envio_campo_ajeno', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: -n, n: n});
+          emitir(ctx, {clase: 'envio_campo_ajeno', lugar: 'campoAjeno', categoria: cat(it), dueno: dueno(it), delta: n, n: n});
+        });
+      case 'retorno_campo_ajeno':
+        return porItem(function(it, n){
+          emitir(ctx, {clase: 'retorno_campo_ajeno', lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: n, n: n});
+          emitir(ctx, {clase: 'retorno_campo_ajeno', lugar: 'campoAjeno', categoria: cat(it), dueno: dueno(it), delta: -n, n: n});
+        });
+      case 'vecino_paso': case 'vecino_retorno': {
+        const v = normVecino(det.vecino);
+        if (!v) return pendiente(f, 'vecino_sin_nombre');
+        const lug = 'vecino:' + v;
+        const sale = tipo === 'vecino_paso';
+        return porItem(function(it, n){
+          emitir(ctx, {clase: tipo, lugar: lugar, categoria: cat(it), dueno: dueno(it), delta: sale ? -n : n, n: n});
+          emitir(ctx, {clase: tipo, lugar: lug, categoria: cat(it), dueno: dueno(it), delta: sale ? n : -n, n: n});
+        });
+      }
+      case 'vecino_aparecido': case 'vecino_perdida': case 'vecino_muerte': {
+        const v = normVecino(det.vecino);
+        if (!v) return pendiente(f, 'vecino_sin_nombre');
+        const sumaVecino = tipo === 'vecino_aparecido';
+        return porItem(function(it, n){
+          emitir(ctx, {clase: tipo, lugar: 'vecino:' + v, categoria: cat(it), dueno: dueno(it),
+            delta: sumaVecino ? n : -n, n: n, esMuerte: tipo === 'vecino_muerte',
+            grupoTernero: tipo === 'vecino_muerte' ? (det.grupoTernero || null) : null, casoId: det.casoId || null});
+        });
+      }
+      case 'potrero_eliminado': {
+        const nom = String(det.potrero || lugar);
+        eliminados.add(nom);
+        return emitir(ctx, {clase: 'potrero_eliminado', lugar: nom, categoria: '', dueno: '', delta: 0, n: 0});
+      }
+      default:
+        if (SIN_EFECTO.test(tipo)) return;
+        return pendiente(f, 'tipo_desconocido');
+    }
+  }
+
+  for (let idx = 0; idx < ord.length; idx++) {
+    const f = ord[idx];
+    const fecha = parsearFecha(f.fecha_cliente);
+    if (!fecha) { pendiente(f, 'fecha_invalida'); continue; }
+    const det = (f.detalle && typeof f.detalle === 'object') ? f.detalle : {};
+    const ctx = {fecha: fecha, eventId: f.event_id, tipo: f.tipo, creado: f.creado_en || '', orden: idx};
+    if (f.tipo === 'correccion') { correccion(f, det, ctx); continue; }
+    if (f.tipo !== 'potrero_eliminado' && eliminados.has(String(f.potrero))) { pendiente(f, 'potrero_eliminado_descartado'); continue; }
+    procesarEvento(f, det, ctx);
+    const primero = Array.isArray(det.items) && det.items[0] ? det.items[0] : {};
+    originales.push({
+      eventId: f.event_id, tipo: f.tipo, fecha: fecha, creado: f.creado_en || '', potrero: f.potrero,
+      categoria: String(det.categoria || primero.categoria || ''),
+      cantidad: cantidadEntera(det.cantidad !== undefined ? det.cantidad : primero.cantidad),
+      usado: false
+    });
+  }
+
+  const finales = hechos.filter(function(h){ return !anulados.has(h.eventId); });
+  finales.forEach(function(h){
+    if (h.clase !== 'compra' && h.clase !== 'venta') return;
+    if (h.kilos === null) pend.push({motivo: 'sin_kilos', tipo: h.tipo, eventId: h.eventId, categoria: h.categoria});
+    if (h.importe === null) pend.push({motivo: 'sin_importe', tipo: h.tipo, eventId: h.eventId, categoria: h.categoria});
+  });
+  return {hechos: finales, pendientes: pend.filter(function(p){ return !anulados.has(p.eventId); })};
+}
+
+// Existencias por lugar y celda: el seed más los deltas de los hechos con fecha <= hastaISO.
+// Las celdas negativas son faltantes (animales que faltaban en la app).
+function existencias(hechos, seed, hastaISO, filtro){
+  const out = {};
+  const lugarDe = function(l){ return out[l] || (out[l] = {}); };
+  Object.keys(seed || {}).forEach(function(p){
+    const an = (seed[p] && seed[p].animales) || {};
+    Object.keys(an).forEach(function(k){
+      const pc = partesClave(k);
+      const lug = lugarDe(p);
+      const key = claveCelda(pc.cat, pc.dueno);
+      lug[key] = (lug[key] || 0) + Number(an[k] || 0);
+    });
+  });
+  (hechos || []).forEach(function(h){
+    if (!h.delta || h.fecha > hastaISO) return;
+    if (filtro && !filtro(h)) return;
+    const lug = lugarDe(h.lugar);
+    const key = claveCelda(h.categoria, h.dueno);
+    lug[key] = (lug[key] || 0) + h.delta;
+  });
+  return out;
+}
+
+// Suma de existencias por categoría, solo de dueños propios.
+function propiosPorCategoria(exist, propios){
+  const m = {};
+  Object.keys(exist || {}).forEach(function(lug){
+    Object.keys(exist[lug]).forEach(function(k){
+      const pc = partesClave(k);
+      if (!esPropio(pc.dueno, propios)) return;
+      m[pc.cat] = (m[pc.cat] || 0) + exist[lug][k];
+    });
+  });
+  return m;
+}
+
+const COLS_BALANCE = ['nacimientos', 'compras', 'entradas', 'ventas', 'muertes', 'consumo', 'salidas',
+  'carga', 'cambioCategoria', 'pasaDeAjeno', 'pasaAAjeno', 'reversiones'];
+const COL_DE_CLASE = {
+  nacimiento: 'nacimientos', compra: 'compras', ingreso: 'entradas', traslado_entrada: 'entradas',
+  encontrado: 'entradas', vecino_aparecido: 'entradas', venta: 'ventas', muerte: 'muertes',
+  vecino_muerte: 'muertes', consumo: 'consumo', traslado_salida: 'salidas', desaparecido: 'salidas',
+  vecino_perdida: 'salidas', carga: 'carga', cambio_dueno_carga: 'carga', cambio_categoria: 'cambioCategoria',
+  reversion: 'reversiones'
+};
+
+// Filas por categoría (solo propios). final = inicial + Σ columnas.
+function balance(hechos, opciones, desdeISO, hastaISO, inicial){
+  const op = opciones || {};
+  const propios = op.duenosPropios || null;
+  let ini = inicial;
+  if (!ini) ini = propiosPorCategoria(existencias(hechos, op.seed, diaAntes(desdeISO)), propios);
+  const filas = {};
+  const fila = function(cat){
+    if (!filas[cat]) {
+      filas[cat] = {categoria: cat, inicial: 0, nacimientos: 0, compras: 0, entradas: 0, ventas: 0, muertes: 0,
+        consumo: 0, salidas: 0, carga: 0, cambioCategoria: 0, pasaDeAjeno: 0, pasaAAjeno: 0, reversiones: 0, final: 0};
+    }
+    return filas[cat];
+  };
+  Object.keys(ini).forEach(function(c){ fila(c).inicial = ini[c]; });
+  (hechos || []).forEach(function(h){
+    if (h.propio === false || !h.delta) return;
+    if (h.fecha < desdeISO || h.fecha > hastaISO) return;
+    let col = COL_DE_CLASE[h.clase];
+    if (h.clase === 'cambio_dueno') col = h.delta > 0 ? 'pasaDeAjeno' : 'pasaAAjeno';
+    if (!col) return;   // movimientos entre lugares propios y el resto: no son columnas
+    fila(h.categoria)[col] += h.delta;
+  });
+  return Object.keys(filas).sort().map(function(c){
+    const r = filas[c];
+    r.final = r.inicial + COLS_BALANCE.reduce(function(s, k){ return s + r[k]; }, 0);
+    return r;
+  });
+}
+
+// Kilos producidos por especie (formulas.md §2). pesos = {cat: {ini, fin}}.
+function kilosProducidos(p){
+  const especie = p.especie || null;
+  const pesos = p.pesos || {};
+  const enEsp = function(cat){ return !especie || especieDe(cat) === especie; };
+  const pmed = function(cat){ const q = pesos[cat]; return q ? (q.ini + q.fin) / 2 : 0; };
+  const estimados = [];
+  let kgIni = 0, kgFin = 0;
+  (p.balance || []).forEach(function(r){
+    if (!enEsp(r.categoria)) return;
+    const q = pesos[r.categoria] || {ini: 0, fin: 0};
+    kgIni += r.inicial * q.ini;
+    kgFin += r.final * q.fin;
+  });
+  let kgVendidos = 0, kgComprados = 0, kgTrSal = 0, kgTrEnt = 0, kgConsumo = 0;
+  (p.hechos || []).forEach(function(h){
+    if (!h.propio || !enEsp(h.categoria)) return;
+    const kgMed = h.n * pmed(h.categoria);
+    if (h.clase === 'venta' || h.clase === 'compra') {
+      if (h.kilos !== null) {
+        if (h.clase === 'venta') kgVendidos += h.kilos; else kgComprados += h.kilos;
+      } else {
+        if (h.clase === 'venta') kgVendidos += kgMed; else kgComprados += kgMed;
+        estimados.push({eventId: h.eventId, categoria: h.categoria, motivo: 'sin_kilos', kg: kgMed});
+      }
+    } else if (h.clase === 'traslado_salida') { kgTrSal += kgMed; }
+    else if (h.clase === 'traslado_entrada') { kgTrEnt += kgMed; }
+    else if (h.clase === 'consumo') { kgConsumo += kgMed; }
+  });
+  const produccion = kgVendidos - kgComprados + kgTrSal - kgTrEnt + (kgFin - kgIni) + kgConsumo;
+  return {
+    kgVendidos: kgVendidos, kgComprados: kgComprados, kgTrasladoSalida: kgTrSal, kgTrasladoEntrada: kgTrEnt,
+    kgIni: kgIni, kgFin: kgFin, kgConsumo: kgConsumo, produccion: produccion, estimados: estimados
+  };
+}
+
+// Carne equivalente (formulas.md §3): kg bovinos + kg ovinos + factor × lana.
+function carneEquivalente(kgBovinos, kgOvinos, lanaKg, factor){
+  return kgBovinos + kgOvinos + (factor === undefined ? FACTOR_LANA_DEFAULT : factor) * lanaKg;
+}
+
+// Valor del inventario al inicio y al cierre (formulas.md §6). precios = {cat: {ini, fin}} en US$/kg.
+function valorInventario(rows, pesos, precios){
+  let ini = 0, fin = 0;
+  (rows || []).forEach(function(r){
+    const p = pesos[r.categoria] || {ini: 0, fin: 0};
+    const pr = precios[r.categoria] || {ini: 0, fin: 0};
+    ini += r.inicial * p.ini * pr.ini;
+    fin += r.final * p.fin * pr.fin;
+  });
+  return {ini: ini, fin: fin, diferencia: fin - ini};
+}
+
+// Vigentes por id de un tipo base (esquila, senalada...) con sus ediciones y bajas.
+function vigentesPorId(filas, base, editada, eliminada){
+  const mapa = new Map();
+  ordenar(filas || []).forEach(function(f){
+    const d = (f.detalle && typeof f.detalle === 'object') ? f.detalle : {};
+    if (f.tipo === base) {
+      mapa.set(d.id, {det: d, fecha: parsearFecha(f.fecha_cliente)});
+    } else if (f.tipo === editada && mapa.has(d.id)) {
+      const prev = mapa.get(d.id);
+      mapa.set(d.id, {det: Object.assign({}, prev.det, d), fecha: parsearFecha(d.fecha) || prev.fecha});
+    } else if (f.tipo === eliminada) {
+      mapa.delete(d.id);
+    }
+  });
+  return Array.from(mapa.values());
+}
+
+// Lana del ejercicio (kg): suma de lana[].kg de las esquilas vigentes.
+function lanaDelEjercicio(filas, ejercicio){
+  let kg = 0;
+  vigentesPorId(filas, 'esquila', 'esquila_editada', 'esquila_eliminada').forEach(function(v){
+    if (!v.fecha || ejercicioDe(v.fecha) !== ejercicio) return;
+    (Array.isArray(v.det.lana) ? v.det.lana : []).forEach(function(l){
+      const k = num(l.kg);
+      if (k !== null) kg += k;
+    });
+  });
+  return kg;
+}
+
+// Resultado económico (formulas.md §6). lana = {kg, precio}; el resto son US$.
+function resultado(p){
+  const q = Object.assign({ventas: 0, compras: 0, trasladosSalida: 0, trasladosEntrada: 0, valorIni: 0, valorFin: 0,
+    consumo: 0, lana: {kg: 0, precio: 0}, otrosIngresos: 0, costoProduccion: 0, renta: 0, intereses: 0, superficie: 0}, p || {});
+  const lana = (q.lana && typeof q.lana === 'object') ? q.lana.kg * q.lana.precio : 0;
+  const diferencia = q.valorFin - q.valorIni;
+  const pb = q.ventas - q.compras + q.trasladosSalida - q.trasladosEntrada + diferencia + q.consumo + lana + q.otrosIngresos;
+  const ik = pb - q.costoProduccion;
+  const inNeto = ik - q.renta - q.intereses;
+  const ha = q.superficie > 0 ? q.superficie : null;
+  const porHa = function(v){ return ha ? v / ha : null; };
+  return {
+    pb: pb, costo: q.costoProduccion, ingresoCapital: ik, ingresoNeto: inNeto,
+    ip: pb ? q.costoProduccion / pb : null, diferenciaInventario: diferencia, lana: lana,
+    porHa: {pb: porHa(pb), costo: porHa(q.costoProduccion), ingresoCapital: porHa(ik), ingresoNeto: porHa(inNeto)}
+  };
+}
+
+// UG de un mes (formulas.md §4). existenciasMes = {lugar: {"cat||dueño": n}}; se saltean vecinos y campo ajeno.
+function coefDe(cat, mes, coef){
+  const meses = UG_MESES_SIN[cat];
+  if (meses && meses.indexOf(mes) >= 0) return 0;
+  if (coef && coef[cat] !== undefined) return Number(coef[cat]);
+  return UG_DEFAULT[cat] !== undefined ? UG_DEFAULT[cat] : 1;
+}
+function vacaConTernero(mes){ return mes >= 10 || mes <= 3; }
+function ugDelMes(exist, finMesISO, coef, duenosPropios){
+  const f = parsearFecha(finMesISO);
+  if (!f) return null;
+  const mes = Number(f.slice(5, 7));
+  const ajeno = function(d){ return !!duenosPropios && d !== '' && duenosPropios.indexOf(d) < 0; };
+  let total = 0, ajena = 0;
+  const porEspecie = {bovino: 0, ovino: 0, equino: 0};
+  const sumar = function(u, sp, d){
+    total += u;
+    if (sp) porEspecie[sp] += u;
+    if (ajeno(d)) ajena += u;
+  };
+  Object.keys(exist || {}).forEach(function(lugar){
+    if (lugar === 'campoAjeno' || lugar.indexOf('vecino:') === 0) return;
+    const cel = exist[lugar] || {};
+    let vacasPos = 0, ternerosPos = 0;
+    const vacasPorDueno = {};
+    Object.keys(cel).forEach(function(k){
+      const n = cel[k];
+      if (!(n > 0)) return;
+      const pc = partesClave(k);
+      if (pc.cat === 'Vacas') { vacasPos += n; vacasPorDueno[pc.dueno] = (vacasPorDueno[pc.dueno] || 0) + n; }
+      if (pc.cat === 'Terneros') ternerosPos += n;
+      sumar(n * coefDe(pc.cat, mes, coef), especieDe(pc.cat), pc.dueno);
+    });
+    // Vaca con ternero al pie: 1,2 de octubre a marzo, por potrero, hasta el total de Vacas.
+    if (vacaConTernero(mes)) {
+      const nCon = Math.min(vacasPos, ternerosPos);
+      const extra = Math.max(0, UG_VACA_CON_TERNERO - coefDe('Vacas', mes, coef));
+      if (nCon > 0 && extra > 0) {
+        Object.keys(vacasPorDueno).forEach(function(d){
+          sumar(nCon * extra * vacasPorDueno[d] / vacasPos, 'bovino', d);
+        });
+      }
+    }
+  });
+  return {total: total, ajena: ajena, porEspecie: porEspecie};
+}
+
+// Indicadores reproductivos (formulas.md §5).
+function marcacion(hechos, ejercicio, vacasEntoradas){
+  let nacidos = 0, muertos = 0;
+  (hechos || []).forEach(function(h){
+    if (h.ejercicio !== ejercicio) return;
+    if (h.clase === 'nacimiento' && (h.categoria === 'Terneros' || h.categoria === 'Terneras')) nacidos += h.n;
+    if ((h.clase === 'muerte' || h.clase === 'vecino_muerte') && h.esMuerte && h.grupoTernero === 'temporada') muertos += h.n;
+  });
+  const marcados = nacidos - muertos;
+  return {
+    nacidos: nacidos, muertosTemporada: muertos, marcados: marcados,
+    porcentaje: vacasEntoradas > 0 ? marcados / vacasEntoradas * 100 : null
+  };
+}
+function senalada(filas, ejercicio, ovejasEncarneradas){
+  let machos = 0, hembras = 0;
+  vigentesPorId(filas, 'senalada', 'senalada_editada', 'senalada_eliminada').forEach(function(v){
+    if (!v.fecha || ejercicioDe(v.fecha) !== ejercicio) return;
+    machos += num(v.det.machos) || 0;
+    hembras += num(v.det.hembras) || 0;
+  });
+  const total = machos + hembras;
+  return {
+    machos: machos, hembras: hembras, total: total,
+    porcentaje: ovejasEncarneradas > 0 ? total / ovejasEncarneradas * 100 : null
+  };
+}
+
+const API = {
+  ESPECIES: ESPECIES, UG_MESES_SIN: UG_MESES_SIN, UG_DEFAULT: UG_DEFAULT, UG_VACA_CON_TERNERO: UG_VACA_CON_TERNERO,
+  FACTOR_LANA_DEFAULT: FACTOR_LANA_DEFAULT,
+  parsearFecha: parsearFecha, ejercicioDe: ejercicioDe, armarHechos: armarHechos, existencias: existencias,
+  balance: balance, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
+  valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
+  ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
+  propiosPorCategoria: propiosPorCategoria
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+else raiz.Gestion = API;
+})(typeof window !== 'undefined' ? window : this);

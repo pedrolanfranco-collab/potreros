@@ -245,6 +245,9 @@ jobs:
       - name: Tablero de Campos (solo lectura, tablero-campos/)
         run: node tests/probar_tablero_campos.js tablero-campos/index.html
 
+      - name: Gestión del ejercicio -- motor de cálculo (gestion/calculo.js)
+        run: node tests/probar_gestion.js
+
       - name: "Completar sanidad del baston (18/10/2026) -- el export de Datamars sale igual, con PRODUCTO/DOSIS/POTRERO del catalogo; nunca escribe"
         run: node tests/probar_completar_sanidad.js completar-sanidad/index.html
 
