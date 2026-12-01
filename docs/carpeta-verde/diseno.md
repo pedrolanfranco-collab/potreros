@@ -80,11 +80,29 @@ arranque no está en la base.
 Cómo arrancó el stock en la app (verificado el 1/12/2026, ver `efectos.md` §5):
 - La carga inicial **no es un evento**: es `CONFIG.cargaInicialSeed` del 20/08/2026. En La Vuelta son 827 cabezas en
   13 potreros; en María Laura, 36 cabezas en 3 potreros.
-- Después hubo `ingreso` cargados a mano que **pueden ser la carga inicial de hecho**:
-  - María Laura: 21 ingresos, 443 cabezas, el 10 y 11/09/2026.
-  - La Vuelta: 12 ingresos, 140 cabezas, entre el 11/09 y el 1/10/2026.
-  - Si fueron animales que ya estaban en el campo y se contaran como entrada, se contarían dos veces. Lo confirma
-    Pedro (§11).
+- Después hubo `ingreso` cargados a mano que, por cómo se cargaron, **son la carga inicial de hecho** (a confirmar
+  por Pedro, §11):
+  - María Laura: 21 ingresos, 443 cabezas, el 10 y 11/09/2026. Todos los potreros en una misma tarde, con caballos y
+    las ovejas de Perico.
+  - La Vuelta: 12 ingresos, 140 cabezas (caballos, yeguas y ovinos que no estaban en el seed), cargados entre el 11/09
+    y el 1/10/2026, casi todos con fecha 01/09/2026. Una corrección dice "carga inicial potrero 8".
+  - Si se contaran como entrada, esos animales se contarían dos veces.
+- **Firmas puestas después de la carga.** En septiembre y octubre se asignó la firma a los animales cargados sin
+  firma (`movimiento_multi` con `duenoDestino`):
+  - La Vuelta: de `""` a Pedro Lanfranco, Silvia Dutra o Fideicomiso, y 5 Toros a Walter Lanfranco.
+  - María Laura: 176 cabezas que figuraban como "Pedro" se pasaron a Mili (75) y a Perico (101) el 9/11/2026.
+  - Son **correcciones de etiqueta**, no compras ni ventas. Durante el período de carga (fecha tope por campo en
+    `gestion_parametros`), un cambio de dueño que pasa de propio a ajeno o al revés se toma como parte de la carga
+    inicial. Pasada esa fecha, sí es un movimiento ("pasa a/de ajeno").
+
+### Movimientos entre firmas propias y traslados a María Laura (verificado en la base, 1/12/2026)
+
+| Fecha | Qué | Cómo lo toma la Carpeta |
+|---|---|---|
+| 06/10/2026 | Venta de Pedro Lanfranco a Silvia Dutra: 41 Terneros en el potrero PAST, "Venta previa embarque Tambores" (`movimiento_guia`) | **Neutra en La Vuelta**: las dos firmas son la misma para la Carpeta. No es venta ni compra; las existencias no cambian. Si Zureo la registró como ingreso, se excluye de la caja |
+| 06/10/2026 | 41 Novillitos de Silvia Dutra a Pedro Lanfranco (`movimiento_multi`) | Neutra, por lo mismo |
+| 07/10/2026 | Traslado de La Vuelta (PAST) a María Laura (Uno): 76 Terneros y 9 Novillitos 1-2 años de Silvia Dutra; en María Laura entran como "Silvia" | **La Vuelta**: salida de 85 cabezas, con sus kilos (suman a la producción de La Vuelta). **María Laura**: entrada (restan de su producción). **Consolidada**: se anula, porque las dos patas tienen el mismo `trasladoId` y Silvia es propia en los dos campos |
+| 27/10/2026 | Traslado de 1 Vaca, Plazoleta → Tajamar | Anulado el 4/11/2026 (`anular_traslado`): no cuenta |
 
 Regla:
 - **Carga inicial por campo** = el seed más los ingresos que Pedro marque como carga (lista de `event_id` o fecha
@@ -268,7 +286,12 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
 5. ~~Marcación vacuna~~ Resuelto: nacimientos de terneros − muertes de terneros de temporada (1/12/2026).
 6. ¿Tenés la declaración jurada DICOSE al 30/06/2026? Sirve para controlar la existencia al 1/jul calculada hacia
    atrás.
-7. Ingresos de septiembre: los 443 animales que se cargaron en María Laura el 10 y 11/09/2026, y los 140 de La Vuelta
-   entre el 11/09 y el 1/10/2026, ¿eran animales que ya estaban (carga inicial) o llegaron en esas fechas?
+7. Ingresos de septiembre: por cómo se cargaron (todos los potreros en una tarde, caballos y ovinos que faltaban en
+   el seed, fecha 01/09), los 443 de María Laura y los 140 de La Vuelta parecen la carga inicial. ¿Confirmás?
+   ¿Hasta qué fecha consideramos "período de carga" en cada campo, para que las firmas asignadas en ese tiempo no
+   cuenten como compras o ventas?
 8. Cuando la app no tenía el stock de lo que se vendió, murió o se consumió, ¿la Carpeta cuenta lo que pasó de verdad
    (recomendado; la diferencia aparece en el cuadre como "faltaba en la app") o solo lo que la app pudo restar?
+
+9. Compras de prueba del 8 y 9/10/2026 en La Vuelta ("PRUEBA", "Remate" de 100 Terneros, etc.): la mayoría se
+   borraron. El motor va a listar en Pendientes las compras que sigan vigentes, para que confirmes cuáles son reales.
