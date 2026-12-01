@@ -55,7 +55,7 @@ criadores del Norte, Litoral Norte y Centro Norte. Se muestran como referencia, 
 |---|---|---|
 | Dotación UG/ha (vacuna, ovina, total) | Stock reconstruido al cierre de cada mes desde los eventos (§6), × coeficiente UG de ese mes (`coefUG()`, ternero 0 UG de oct a mar, vaca con ternero 1,2) ÷ ha, promedio de los meses con datos | 0,54 / 0,21 / 0,75 |
 | Vacas entoradas/ha | `entore_ingreso` (todavía 0 eventos en la base) | 0,35 |
-| Marcación vacuna % | **No hay registro.** El nacimiento de terneros no tiene madre, sexo ni marca. Si se usa como aproximación, la pantalla lo dice. Ver §10 | 82 % |
+| Marcación vacuna % | (nacimientos de terneros − muertes de terneros de temporada) ÷ vacas entoradas del entore anterior (definición de Pedro, 1/12/2026; ver `formulas.md` §5) | 82 % |
 | Señalada ovina % | `senalada` ÷ ovejas encarneradas (número que hoy se carga a mano) | 85 % |
 | Muertes % por especie | Muertes propias (incluye `muerte_desaparecido`, `vecino_muerte` y `vecino_perdida`) ÷ existencia promedio | — |
 | Carne vacuna y ovina (kg/ha) | kg vendidos − kg comprados + (kg finales − kg iniciales) + kg de consumo (solo propios) | 77 vacuna |
@@ -265,8 +265,7 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
 3. Clasificación de los gastos: ¿qué códigos son de la casa o la familia (no entran en el costo de producción)?
 4. Precios para valorar el ganado al inicio y al cierre: ¿de dónde los tomamos (ACG/INAC, tus propias ventas, un
    valor fijo)?
-5. Marcación vacuna: ¿se agrega un registro de marcación (terneros marcados por sexo, como la señalada) o alcanza con
-   aproximarla con los nacimientos?
+5. ~~Marcación vacuna~~ Resuelto: nacimientos de terneros − muertes de terneros de temporada (1/12/2026).
 6. ¿Tenés la declaración jurada DICOSE al 30/06/2026? Sirve para controlar la existencia al 1/jul calculada hacia
    atrás.
 7. Ingresos de septiembre: los 443 animales que se cargaron en María Laura el 10 y 11/09/2026, y los 140 de La Vuelta

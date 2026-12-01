@@ -117,7 +117,7 @@ Dotación = promedio de UG_m de los meses con datos ÷ SP
 |---|---|
 | Vacas entoradas (VE) | Σ `entore_ingreso` (cantidad o caravanas) de los entores que empiezan en el ejercicio |
 | VE/ha | VE ÷ SP |
-| Marcación vacuna % | terneros marcados en el ejercicio ÷ VE del entore anterior **[decisión: falta un registro de marcación; mientras tanto, nacimientos de Terneros/Terneras − muertes de terneros "de temporada", marcado como aproximado]** |
+| Marcación vacuna % | (nacimientos de Terneros/Terneras del ejercicio − muertes de terneros "de temporada" del ejercicio, `grupoTernero = temporada`) ÷ VE del entore anterior. **Definición de Pedro (1/12/2026).** Si el entore no está registrado en la app, VE es un parámetro del ejercicio |
 | Señalada ovina % | (machos + hembras de `senalada` del ejercicio) ÷ ovejas encarneradas (parámetro) |
 | Mortandad % (por especie) | muertes propias ÷ existencia propia promedio (promedio de las 12 fotos de fin de mes) |
 
