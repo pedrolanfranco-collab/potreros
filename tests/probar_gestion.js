@@ -714,6 +714,24 @@ console.log('Prueba 27: mortandad = muertes propias ÷ existencia propia promedi
   chequear('sin muertes la mortandad es 0', G.mortandad(0, 95) === 0);
 }
 
+console.log('Prueba 28: inicial de un ejercicio que no es el arranque (2027) = existencia del 30/6 del año, no el corte de carga');
+{
+  const seed27 = {[POT]: {animales: {['Vacas||' + PROPIO]: 100}}};
+  const h = (fecha, delta, clase) => ({fecha, ejercicio: G.ejercicioDe(fecha), eventId: 'p28-' + fecha + clase, tipo: 'x',
+    clase, lugar: POT, categoria: 'Vacas', dueno: PROPIO, delta, n: Math.abs(delta), propio: true, anulado: false, esMuerte: false});
+  const hs27 = [h('2026-10-05', 5, 'nacimiento'), h('2027-02-01', -7, 'venta'), h('2027-07-02', -3, 'muerte')];
+  const i27 = G.inicialPropios(hs27, seed27, PROPIOS, 2027, '2026-09-30', {Vacas: 2}, false);
+  chequear('2027: inicial = existencia del 30/6/2027 (100 + 5 - 7 = 98)', i27.Vacas === 98, JSON.stringify(i27));
+  chequear('2027: no resta el tramo manual del arranque (solo 2026 lo resta)', i27.Vacas === 98 && G.inicialPropios(hs27, seed27, PROPIOS, 2027, '2026-09-30', {}, false).Vacas === 98);
+  chequear('2027: no usa el corte de carga (105 = existencia al 30/9/2026)', i27.Vacas !== 105);
+  const i26 = G.inicialPropios(hs27, seed27, PROPIOS, 2026, '2026-09-30', {Vacas: 2}, true);
+  chequear('2026 (arranque): foto de la carga (100) menos el tramo manual (2) = 98', i26.Vacas === 98, JSON.stringify(i26));
+  const i26sin = G.inicialPropios(hs27, seed27, PROPIOS, 2026, '2026-09-30', {}, true);
+  chequear('2026 sin tramo: inicial = foto de la carga (100)', i26sin.Vacas === 100, JSON.stringify(i26sin));
+  const i27ej = G.inicialPropios([], seed27, PROPIOS, 2027, '2026-09-30', {}, false);
+  chequear('2027 sin hechos: inicial = seed (100)', i27ej.Vacas === 100, JSON.stringify(i27ej));
+}
+
 console.log('');
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }

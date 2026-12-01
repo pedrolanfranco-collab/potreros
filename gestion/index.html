@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zVpaPyPc6nrsEJv7yFjdKdy2bsL73lsbgzJHOCAJvi4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XhdcqafNoxYQOvzo9/ZsVERZgHPFPcBB0SF7nGpCHCU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <title>Gestión del ejercicio</title>
@@ -200,8 +200,10 @@ async function sesionVigente(){
   catch (e) { borrarSesion(); return null; }
 }
 
-// Lecturas y escrituras a la API REST: siempre con apikey + Bearer del usuario. 401/403 = sesión vencida.
-async function api(ruta, opt){
+// Lecturas y escrituras a la API REST: siempre con apikey + Bearer del usuario.
+// 401 = el access_token venció: se renueva UNA vez con el refresh_token y se repite la llamada. Si vuelve a dar 401
+// o la renovación falla, es sesión vencida. 403 = sin permiso (la sesión sigue siendo válida).
+async function api(ruta, opt, yaReintento){
   opt = opt || {};
   var h = {apikey: SB_KEY, Authorization: 'Bearer ' + st.sesion.access_token};
   if (opt.body !== undefined) h['Content-Type'] = 'application/json';
@@ -209,7 +211,13 @@ async function api(ruta, opt){
   if (opt.range) h.Range = opt.range;
   var r = await fetch(SB_URL + '/rest/v1/' + ruta, {method: opt.method || 'GET', headers: h,
     body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined});
-  if (r.status === 401 || r.status === 403) { var es = new Error('sesion'); es.sesion = true; throw es; }
+  if (r.status === 401 && !yaReintento) {
+    try { st.sesion = await renovar(st.sesion); guardarSesion(st.sesion); }
+    catch (e) { var s0 = new Error('sesion'); s0.sesion = true; throw s0; }
+    return api(ruta, opt, true);
+  }
+  if (r.status === 401) { var es = new Error('sesion'); es.sesion = true; throw es; }
+  if (r.status === 403) { var sp = new Error('sin permiso'); sp.status = 403; sp.sinPermiso = true; throw sp; }
   if (!r.ok && r.status !== 206) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
   return r;
 }
@@ -233,8 +241,8 @@ async function cargarDatos(){
   var filtroEj = eq + '&ejercicio=eq.' + st.ejercicio;
   var pars = await traerTodo('gestion_parametros', 'clave,valor', filtroEj, 'clave.asc');
   st.params = {};
-  pars.forEach(function(p){ st.params[p.clave] = p.valor; });
-  var tramo = await traerTodo('gestion_tramo_manual', 'id,clase,categoria,cantidad,kilos,importe,fecha,obs,anulado', filtroEj, 'fecha.asc,id.asc');
+  pars.forEach(function(p){ st.params[p.clave] = valorLeido(p.clave, p.valor); });
+  var tramo = await traerTodo('gestion_tramo_manual', 'id,clase,categoria,cantidad,kilos,importe_usd,fecha,obs,anulado', filtroEj, 'fecha.asc,id.asc');
   st.tramo = tramo.filter(function(t){ return !t.anulado; });
 }
 
@@ -291,15 +299,12 @@ function calcular(){
   var hechos = ah.hechos;
   var th = hechosTramo();
   var conTramo = hechos.concat(th);
-  // Inicial del 1/7 = arranque (seed + carga hasta el cierre de la carga, G.existenciasArranque) menos el tramo manual.
-  // El tramo va con su signo: una venta del tramo deja el inicial más alto. La carga ya está en el inicial, así que
-  // el balance no la vuelve a sumar (cargaEnInicial).
-  var arr = G.propiosPorCategoria(G.existenciasArranque(hechos, C.seed, desde, C.cargaHasta), C.duenosPropios);
+  // Inicial del 1/7 (solo propios, por categoría): ver G.inicialPropios. El arranque (2026) es la foto de la carga
+  // menos el tramo manual, con su signo. Los ejercicios siguientes usan la existencia del 30/6 de ese año.
+  // La carga ya está en el inicial, así que el balance no la vuelve a sumar (cargaEnInicial).
   var tramoCat = {};
   th.forEach(function(h){ tramoCat[h.categoria] = (tramoCat[h.categoria] || 0) + h.delta; });
-  var inicial = {};
-  Object.keys(arr).forEach(function(c){ inicial[c] = arr[c] - (tramoCat[c] || 0); });
-  Object.keys(tramoCat).forEach(function(c){ if (!(c in inicial)) inicial[c] = -tramoCat[c]; });
+  var inicial = G.inicialPropios(hechos, C.seed, C.duenosPropios, ej, C.cargaHasta, tramoCat, ej === EJERCICIO_INICIAL);
   var bal = G.balance(conTramo, Object.assign({cargaEnInicial: true}, opts), desde, hasta, inicial);
   var exHasta = G.existencias(hechos, C.seed, hasta);
   var propHoy = G.propiosPorCategoria(exHasta, C.duenosPropios);
@@ -530,7 +535,7 @@ function renderDatos(c){
   if (!st.tramo.length) html += '<tr><td class="txt" colspan="8">Sin renglones.</td></tr>';
   st.tramo.forEach(function(t){
     html += '<tr><td class="txt">' + esc(fechaDMY(t.fecha)) + '</td><td class="txt">' + esc(ETIQUETA_TRAMO[t.clase] || t.clase) + '</td><td class="txt">' + esc(t.categoria) +
-      '</td>' + celda(Number(t.cantidad), 0) + celda(t.kilos === null ? null : Number(t.kilos), 0) + celda(t.importe === null ? null : Number(t.importe), 2) +
+      '</td>' + celda(Number(t.cantidad), 0) + celda(t.kilos === null ? null : Number(t.kilos), 0) + celda(t.importe_usd === null ? null : Number(t.importe_usd), 2) +
       '<td class="txt">' + esc(t.obs || '') + '</td><td><button type="button" data-anular="' + esc(t.id) + '">Anular</button></td></tr>';
   });
   html += '</tbody></table></div>';
@@ -569,6 +574,7 @@ function volverLogin(msg){
 }
 function errorDe(e, prefijo){
   if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+  if (e && e.sinPermiso) return aviso(prefijo + ' No tenés permiso para eso (403).', true);
   var no = e && e.message === 'no-guardado' ? ' La base no devolvió la fila: NO se guardó.' : '';
   aviso(prefijo + no + (e && e.status ? ' (error ' + e.status + ')' : ''), true);
 }
@@ -601,6 +607,7 @@ async function recargar(){
     setEstado('Datos al ' + fechaDMY(hoyISO()) + ' · ' + st.filas.length + ' eventos · ' + st.stock.length + ' filas de stock');
   } catch (e) {
     if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+    if (e && e.sinPermiso) return setEstado('No tenés permiso para leer estos datos (403).', true);
     setEstado('No se pudieron leer los datos' + (e && e.status ? ' (error ' + e.status + ')' : ' (sin conexión)') + '.', true);
   }
 }
@@ -616,6 +623,7 @@ async function iniciar(){
   try { ok = await estaHabilitado(); }
   catch (e) {
     if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+    if (e && e.sinPermiso) return mostrarLogin('No tenés permiso para la gestión (403). Si deberías tenerlo, avisale a Pedro.', true);
     return mostrarLogin('No se pudo verificar tu acceso' + (e && e.status ? ' (error ' + e.status + ')' : ' (sin conexión)') + '. Probá de nuevo.', true);
   }
   if (!ok) {
@@ -629,10 +637,30 @@ async function iniciar(){
 }
 
 // ---------- escrituras ----------
+// Parámetros: la columna valor es NOT NULL y no hay DELETE. Un número vaciado se guarda como {"vacio": true} y los
+// pesos vaciados como {}. Al leer, los dos son "no cargado" (null). Nunca se manda null.
+function valorLeido(clave, v){
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    if (v.vacio === true || (clave === 'pesos' && Object.keys(v).length === 0)) return null;
+  }
+  return v;
+}
+function valorEscrito(clave, v){
+  if (v !== null && v !== undefined) return v;
+  return clave === 'pesos' ? {} : {vacio: true};
+}
+// Forma canónica para comparar (jsonb no guarda el orden de las claves).
+function canon(x){
+  if (Array.isArray(x)) return x.map(canon);
+  if (x && typeof x === 'object') { var o = {}; Object.keys(x).sort().forEach(function(k){ o[k] = canon(x[k]); }); return o; }
+  return x;
+}
+function igualCanon(a, b){ return JSON.stringify(canon(a)) === JSON.stringify(canon(b)); }
+
 async function upsertParametro(clave, valor){
   var r = await api('gestion_parametros?on_conflict=establecimiento,ejercicio,clave', {method: 'POST',
     prefer: 'resolution=merge-duplicates,return=representation',
-    body: {establecimiento: st.campo, ejercicio: st.ejercicio, clave: clave, valor: valor}});
+    body: {establecimiento: st.campo, ejercicio: st.ejercicio, clave: clave, valor: valorEscrito(clave, valor)}});
   var filas = await r.json();
   if (!filas || !filas.length) { var e = new Error('no-guardado'); throw e; }
 }
@@ -655,10 +683,18 @@ async function guardarParametros(){
   var completos = {};
   Object.keys(pesos).forEach(function(cat){ if (pesos[cat].ini !== null && pesos[cat].fin !== null) completos[cat] = pesos[cat]; });
   nuevos.pesos = Object.keys(completos).length ? completos : null;
-  for (var k in nuevos){
-    if (JSON.stringify(nuevos[k]) === JSON.stringify(st.params[k] === undefined ? null : st.params[k])) continue;
-    await upsertParametro(k, nuevos[k]);
-  }
+  // Solo se escribe lo que cambió respecto de lo cargado. Lo que muestra el formulario sin cargar es el default del
+  // factor de la lana: no se escribe una fila que no cambió.
+  var base = {
+    superficie: st.params.superficie, vacas_entoradas: st.params.vacas_entoradas,
+    ovejas_encarneradas: st.params.ovejas_encarneradas, pesos: st.params.pesos,
+    factor_lana: st.params.factor_lana != null ? st.params.factor_lana : G.FACTOR_LANA_DEFAULT
+  };
+  var cambios = Object.keys(nuevos).filter(function(k){
+    return !igualCanon(nuevos[k], base[k] === undefined ? null : base[k]);
+  });
+  if (!cambios.length) { aviso('No cambió ningún parámetro: no había nada que guardar.'); return; }
+  for (var i = 0; i < cambios.length; i++) await upsertParametro(cambios[i], nuevos[cambios[i]]);
   aviso('Parámetros guardados.');
   await cargarDatos();
   renderTodo();
@@ -672,7 +708,7 @@ async function agregarTramo(){
     aviso('La fecha tiene que estar entre el ' + fechaDMY(st.calc.desde) + ' y el arranque (' + fechaDMY(C.cargaHasta) + ').', true); return;
   }
   var fila = {establecimiento: st.campo, ejercicio: st.ejercicio, clase: clase, categoria: cat, cantidad: cant,
-    kilos: numOVacio($('t-kg').value), importe: numOVacio($('t-usd').value), fecha: fecha,
+    kilos: numOVacio($('t-kg').value), importe_usd: numOVacio($('t-usd').value), fecha: fecha,
     obs: $('t-obs').value.trim() || null, anulado: false};
   var r = await api('gestion_tramo_manual', {method: 'POST', prefer: 'return=representation', body: fila});
   var filas = await r.json();

@@ -855,6 +855,22 @@ function lluviaDelEjercicio(filas, ejercicio){
   return mm;
 }
 
+// Inicial del 1/7 de un ejercicio, por categoría (solo dueños propios). esArranque = el primer ejercicio de la app
+// (2026): es la foto de la carga inicial (existenciasArranque, cargaHasta) menos el tramo manual del 1/7 al arranque
+// (tramoCat, con su signo). Los ejercicios siguientes no tienen carga ni tramo: su inicial es la existencia del día
+// antes del 1/7 (el 30/6 del año), calculada con los hechos. No usar existenciasArranque para ellos: cortaría en cargaHasta.
+function inicialPropios(hechos, seed, duenosPropios, ejercicio, cargaHasta, tramoCat, esArranque){
+  const desde = ejercicio + '-07-01';
+  const m = {};
+  if (esArranque) {
+    const arr = propiosPorCategoria(existenciasArranque(hechos, seed, desde, cargaHasta), duenosPropios);
+    Object.keys(arr).forEach(c => { m[c] = arr[c] - ((tramoCat || {})[c] || 0); });
+    Object.keys(tramoCat || {}).forEach(c => { if (!(c in m)) m[c] = -tramoCat[c]; });
+    return m;
+  }
+  return propiosPorCategoria(existencias(hechos, seed, diaAntes(desde)), duenosPropios);
+}
+
 const API = {
   ESPECIES: ESPECIES, UG_MESES_SIN: UG_MESES_SIN, UG_DEFAULT: UG_DEFAULT, UG_VACA_CON_TERNERO: UG_VACA_CON_TERNERO,
   FACTOR_LANA_DEFAULT: FACTOR_LANA_DEFAULT,
@@ -863,7 +879,7 @@ const API = {
   mortandad: mortandad, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
   valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
   ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
-  propiosPorCategoria: propiosPorCategoria, pendientesDelPeriodo: pendientesDelPeriodo,
+  propiosPorCategoria: propiosPorCategoria, inicialPropios: inicialPropios, pendientesDelPeriodo: pendientesDelPeriodo,
   perdidasPorPotrero: perdidasPorPotrero, lluviaDelEjercicio: lluviaDelEjercicio
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

@@ -2,10 +2,18 @@
  * Gestión del ejercicio: abre gestion/index.html en jsdom con un fetch falso que imita Supabase (login, lecturas
  * paginadas de a 1000, escrituras con Prefer). calculo.js y datos-campos.js se meten en la página en línea, así jsdom
  * no toca la red. NUNCA se abre contra el Supabase real (regla 17 de CLAUDE.md).
+ *
+ * La base falsa es SCHEMA-AWARE: conoce las columnas reales de cada tabla que la página lee o escribe. Responde 400
+ * (como PostgREST) si un select, order, filtro, on_conflict o cuerpo de POST/PATCH usa una columna que no existe, y 400
+ * con código 23502 si una columna NOT NULL (sin default) va null o falta. Las columnas de gestion_* se verifican contra
+ * scripts/gestion/gestion_tablas.sql (la fuente de verdad): si el SQL cambia y esta prueba no, falla.
+ *
  * Verifica (docs/carpeta-verde/pagina.md, "Pruebas"): login y sesión en sessionStorage (nada en localStorage), error
  * de login, cabeceras apikey/Bearer, paginación con Range, select de eventos_sync con potrero, balance y celda negativa,
- * "falta" en la marcación sin vacas, POST merge-duplicates de un parámetro, aviso si la respuesta vuelve vacía, PATCH
- * anulado=true en el tramo, 401 vuelve al login, sesión guardada, salir, y que no haya onclick= en el HTML.
+ * "falta" en la marcación sin vacas, POST merge-duplicates de un parámetro (on_conflict y solo lo que cambió), vaciar un
+ * parámetro sin mandar null, aviso si la respuesta vuelve vacía, tramo con importe_usd, PATCH anulado=true, 401 renueva
+ * el token una vez y reintenta (y vuelve al login si sigue fallando), 403 = sin permiso (no sesión vencida), inicial de
+ * un ejercicio posterior (2027), sesión guardada, salir, y que no haya onclick= en el HTML.
  * Uso: node tests/probar_gestion_pagina.js gestion/index.html
  */
 const fs = require('fs');
@@ -27,35 +35,134 @@ const archivo = process.argv[2] || 'gestion/index.html';
 const htmlOriginal = fs.readFileSync(path.join(raiz, archivo), 'utf8');
 const calculoSrc = fs.readFileSync(path.join(raiz, 'gestion', 'calculo.js'), 'utf8');
 const datosSrc = fs.readFileSync(path.join(raiz, 'gestion', 'datos-campos.js'), 'utf8');
+const sqlSrc = fs.readFileSync(path.join(raiz, 'scripts', 'gestion', 'gestion_tablas.sql'), 'utf8');
 const SB = 'https://skkknfjpwcstefcroqjt.supabase.co';
 const USUARIO = 'pedro@ejemplo.test', CLAVE = 'clave-de-prueba-1';
 
-// Los datos del campo salen de datos-campos.js (los mismos que ve la página), sin ejecutar la página.
+// ---------- Esquema real ----------
+// gestion_*: copiado de scripts/gestion/gestion_tablas.sql (y cruzado con ese archivo más abajo).
+// eventos_sync y stock_potreros: las columnas que la app lee de la base (no las crea ese SQL).
+const COLS = {
+  eventos_sync: ['id', 'event_id', 'establecimiento', 'dispositivo', 'tipo', 'potrero', 'detalle', 'fecha_cliente', 'creado_en'],
+  stock_potreros: ['establecimiento', 'potrero', 'clave', 'categoria', 'dueno', 'cantidad', 'especie', 'ug', 'actualizado_en', 'dispositivo'],
+  gestion_parametros: ['establecimiento', 'ejercicio', 'clave', 'valor', 'actualizado_en', 'actualizado_por'],
+  gestion_tramo_manual: ['id', 'establecimiento', 'ejercicio', 'fecha', 'clase', 'categoria', 'cantidad', 'kilos', 'importe_usd',
+    'obs', 'anulado', 'creado_en', 'creado_por'],
+};
+// NOT NULL sin default: si falta o va null en un POST (o va null en un PATCH), Postgres responde 23502.
+const NOT_NULL = {
+  eventos_sync: [], stock_potreros: [],
+  gestion_parametros: ['establecimiento', 'ejercicio', 'clave', 'valor'],
+  gestion_tramo_manual: ['establecimiento', 'ejercicio', 'fecha', 'clase', 'categoria', 'cantidad'],
+};
+// Lee las columnas y los NOT NULL sin default de una tabla del SQL.
+function columnasSql(tabla){
+  const m = new RegExp('create table if not exists public\\.' + tabla + ' \\(([\\s\\S]*?)\\n\\);').exec(sqlSrc);
+  if (!m) return null;
+  const cols = [], nn = [];
+  m[1].split('\n').forEach(linea => {
+    const t = linea.trim();
+    const n = /^([a-z_]+)\s/.exec(t);
+    if (!n || /^(primary|unique|foreign|check|constraint)$/.test(n[1])) return;
+    cols.push(n[1]);
+    if (/not null/.test(t) && !/default/.test(t)) nn.push(n[1]);
+  });
+  return { cols, nn };
+}
+const mismo = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+function pgError(code, message){ return { code, message, details: null, hint: null }; }
+function errorNotNull(tabla, col){
+  return pgError('23502', `null value in column "${col}" of relation "${tabla}" violates not-null constraint`);
+}
+// Un select, order, on_conflict o filtro con una columna que no existe es 400 (42703), como PostgREST.
+function revisarQuery(tabla, q){
+  const cols = COLS[tabla];
+  for (const c of (q.get('select') || '').split(',').filter(Boolean)) if (!cols.includes(c)) return pgError('42703', `column ${tabla}.${c} does not exist`);
+  for (const p of (q.get('order') || '').split(',').filter(Boolean)) {
+    const c = p.split('.')[0]; if (!cols.includes(c)) return pgError('42703', `column ${tabla}.${c} does not exist`);
+  }
+  for (const c of (q.get('on_conflict') || '').split(',').filter(Boolean)) if (!cols.includes(c)) return pgError('42703', `column ${tabla}.${c} does not exist`);
+  for (const [k, v] of q) {
+    if (['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) continue;
+    if (!cols.includes(k)) return pgError('42703', `column ${tabla}.${k} does not exist`);
+    if (!/^eq\./.test(v)) return pgError('PGRST100', 'operador no soportado por la base falsa: ' + v);
+  }
+  return null;
+}
+// Un POST o PATCH con una columna que no existe es 400 (PGRST204); un NOT NULL null o faltante es 400 (23502).
+function revisarCuerpo(tabla, cuerpo, metodo){
+  for (const f of (Array.isArray(cuerpo) ? cuerpo : [cuerpo])) {
+    for (const k of Object.keys(f)) if (!COLS[tabla].includes(k)) return pgError('PGRST204', `Could not find the '${k}' column of '${tabla}'`);
+    for (const k of Object.keys(f)) if (f[k] === null && NOT_NULL[tabla].includes(k)) return errorNotNull(tabla, k);
+    if (metodo === 'POST') for (const k of NOT_NULL[tabla]) if (!(k in f)) return errorNotNull(tabla, k);
+  }
+  return null;
+}
+function filtrar(filas, q){
+  let out = filas;
+  for (const [k, v] of q) if (!['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) out = out.filter(f => String(f[k]) === v.slice(3));
+  return out;
+}
+function ordenar(filas, orden){
+  if (!orden) return filas;
+  const keys = orden.split(',').map(p => { const [c, d] = p.split('.'); return { c, desc: d === 'desc' }; });
+  return filas.slice().sort((a, b) => {
+    for (const k of keys) { const x = a[k.c], y = b[k.c]; if (x < y) return k.desc ? 1 : -1; if (x > y) return k.desc ? -1 : 1; }
+    return 0;
+  });
+}
+function proyectar(filas, sel){
+  if (!sel) return filas;
+  const cs = sel.split(',');
+  return filas.map(f => { const o = {}; cs.forEach(c => { if (c in f) o[c] = f[c]; }); return o; });
+}
+
+// ---------- Fixtures (solo columnas reales) ----------
+// Fila de eventos_sync. Orden de creado_en = orden de creación.
+let secuencia = 0;
+function ev(tipo, potrero, fecha, detalle, establecimiento){
+  secuencia++;
+  return { id: secuencia, event_id: 'ev-' + secuencia, establecimiento: establecimiento || 'la_vuelta', tipo, potrero,
+    detalle: detalle || {}, fecha_cliente: fecha, creado_en: new Date(Date.UTC(2026, 9, 1) + secuencia * 1000).toISOString() };
+}
+// Fila de gestion_parametros.
+function prm(clave, valor, ejercicio = 2026, establecimiento = 'la_vuelta'){
+  return { establecimiento, ejercicio, clave, valor, actualizado_en: '2026-10-01T00:00:00Z', actualizado_por: null };
+}
+// Fila de gestion_tramo_manual.
+function tramo(id, fila){
+  return Object.assign({ id, establecimiento: 'la_vuelta', ejercicio: 2026, kilos: null, importe_usd: null, obs: null,
+    anulado: false, creado_en: '2026-10-01T00:00:00Z', creado_por: null }, fila);
+}
 const ctxDatos = { window: {} };
 vm.runInNewContext(datosSrc, ctxDatos);
 const CAMPOS = ctxDatos.window.GESTION_CAMPOS;
-const seedVaq = Object.keys(CAMPOS.la_vuelta.seed).reduce((s, p) => s + ((CAMPOS.la_vuelta.seed[p].animales || {})['Vaquillonas 1-2 años'] || 0), 0);
-
-// Fila de eventos_sync. Orden de creado_en = orden de creación.
-let secuencia = 0;
-function ev(tipo, potrero, fecha, detalle){
-  secuencia++;
-  return { id: secuencia, event_id: 'ev-' + secuencia, establecimiento: 'la_vuelta', tipo, potrero, detalle: detalle || {},
-    fecha_cliente: fecha, creado_en: new Date(Date.UTC(2026, 9, 1) + secuencia * 1000).toISOString() };
-}
+const SEED_VAQ = Object.keys(CAMPOS.la_vuelta.seed).reduce((s, p) => s + ((CAMPOS.la_vuelta.seed[p].animales || {})['Vaquillonas 1-2 años'] || 0), 0);
 // 1005 lluvias de 1 mm (cruza el corte de 1000 filas), y una venta que deja la categoría en -8.
-function eventosLaVuelta(){
+const SEED_TER = Object.keys(CAMPOS.la_vuelta.seed).reduce((s, p) => s + ((CAMPOS.la_vuelta.seed[p].animales || {})['Terneros'] || 0), 0);
+const EV_LV = (() => {
   const out = [];
   for (let i = 0; i < 1005; i++) out.push(ev('lluvia', 'La Vuelta', '15/10/2026', { id: 'll' + i, mm: 1 }));
-  out.push(ev('venta', '14', '15/10/2026', { categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: seedVaq + 8,
+  out.push(ev('venta', '14', '15/10/2026', { categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: SEED_VAQ + 8,
     fin: { kilosPie: 20000, importe: 40000 } }));
   return out;
-}
-const EV_LV = eventosLaVuelta();
-const EV_ML = [ev('lluvia', 'María Laura', '15/10/2026', { id: 'ml1', mm: 7 })];
-const TRAMO_LV = [{ id: 7, clase: 'entrada', categoria: 'Vacas', cantidad: 3, kilos: null, importe: null, fecha: '2026-09-01', obs: 'prueba', anulado: false }];
+})();
+const EV_ML = [ev('lluvia', 'María Laura', '15/10/2026', { id: 'ml1', mm: 7 }, 'maria_laura')];
+const TRAMO_LV = [tramo(7, { clase: 'entrada', categoria: 'Vacas', cantidad: 3, fecha: '2026-09-01', obs: 'prueba', importe_usd: 1500 })];
+const EV_ARR = [ev('ingreso', '14', '11/09/2026', { categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: 5 }),
+  ev('nacimiento', '14', '15/09/2026', { categoria: 'Terneros', dueno: '', cantidad: 7 })];
+const TRAMO_VENTA = [tramo(8, { clase: 'venta', categoria: 'Vaquillonas 1-2 años', cantidad: 4, fecha: '2026-07-10' })];
+const STOCK_1005 = Array.from({ length: 1005 }, (_, i) => ({ establecimiento: 'la_vuelta', potrero: 'P' + String(i).padStart(4, '0'),
+  clave: 'k' + i, categoria: 'Vacas', especie: 'bovino', dueno: '', cantidad: 1, ug: 1 }));
 
-/* Fetch falso. o.caido401: las lecturas dan 401. o.vacioUpsert: el POST de parámetros vuelve []. */
+/* Fetch falso. Opciones:
+   caido401: todas las llamadas REST dan 401 (aun después de renovar: sesión vencida).
+   expira401Una: la primera llamada REST da 401 (el token venció); después funciona.
+   refreshFalla: la renovación del token (refresh_token) falla.
+   gestion: respuesta de es_usuario_gestion (true por defecto; false = no habilitado; 'caido' = 401; 'prohibido' = 403).
+   prohibido: 'todo' = todas las REST dan 403. prohibidoEscribir: los POST/PATCH dan 403.
+   vacioUpsert: el POST de parámetros vuelve [] (la base no devolvió la fila). */
 // Sesión guardada vigente (para entrar directo, sin login).
 const sesionOk = () => ({ access_token: 'tok-1', refresh_token: 'ref-1', expires_at: Date.now() / 1000 + 3600, email: USUARIO });
 // Valor de una celda de la tabla de balance (por categoría y título de columna). Números en formato uruguayo.
@@ -72,8 +179,6 @@ function tarjetaDe(a, titulo){
   return [...a.doc.querySelectorAll('#tab-resumen .tarjeta')].find(t => t.querySelector('span') && t.querySelector('span').textContent.trim() === titulo) || null;
 }
 
-/* o.gestion: respuesta de es_usuario_gestion (true por defecto; false = no habilitado; 'caido' = 401).
-   o.datos: texto alternativo de datos-campos.js (para probar un dato de la app distinto). */
 function abrir(o = {}){
   const llamadas = [], errores = [];
   const vc = new VirtualConsole();
@@ -82,37 +187,74 @@ function abrir(o = {}){
   const quitar = h => h.replace(/<script src="(calculo|datos-campos)\.js"><\/script>/g, (m, n) => '<script>' +
     (n === 'calculo' ? calculoSrc : datosUsados) + '</script>');
   const html = quitar(o.html || htmlOriginal);
+  // Estado de la base falsa: los parámetros y el tramo cambian con los POST y PATCH, como en la base real.
+  const base = {
+    eventos_sync: o.eventos || EV_LV,
+    stock_potreros: o.stock || [],
+    gestion_parametros: (o.params || []).map(p => Object.assign({}, p)),
+    gestion_tramo_manual: (o.tramo || []).map(t => Object.assign({}, t)),
+  };
+  let pendiente401 = o.expira401Una ? 1 : 0;
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/', virtualConsole: vc,
     beforeParse(win){
       win.addEventListener('error', e => errores.push('window.error: ' + e.message));
       if (o.sesion) win.sessionStorage.setItem('gestion_sesion', JSON.stringify(o.sesion));
       win.fetch = async (url, opt = {}) => {
         const metodo = opt.method || 'GET', h = opt.headers || {};
-        llamadas.push({ url, metodo, headers: h, body: opt.body !== undefined ? JSON.parse(opt.body) : undefined });
+        const body = opt.body !== undefined ? JSON.parse(opt.body) : undefined;
+        llamadas.push({ url, metodo, headers: h, body });
         const res = (status, cuerpo) => ({ ok: status >= 200 && status < 300, status, json: async () => JSON.parse(JSON.stringify(cuerpo === undefined ? null : cuerpo)) });
         if (url.startsWith(SB + '/auth/v1/token?grant_type=password')) {
-          const b = JSON.parse(opt.body);
-          if (b.email === USUARIO && b.password === CLAVE) return res(200, { access_token: 'tok-1', refresh_token: 'ref-1', expires_in: 3600, user: { email: USUARIO } });
+          if (body.email === USUARIO && body.password === CLAVE) return res(200, { access_token: 'tok-1', refresh_token: 'ref-1', expires_in: 3600, user: { email: USUARIO } });
           return res(400, { error: 'invalid_grant' });
         }
-        if (url.startsWith(SB + '/auth/v1/token?grant_type=refresh_token')) return res(200, { access_token: 'tok-2', refresh_token: 'ref-2', expires_in: 3600, user: { email: USUARIO } });
+        if (url.startsWith(SB + '/auth/v1/token?grant_type=refresh_token')) {
+          if (o.refreshFalla) return res(400, { error: 'invalid_grant' });
+          return res(200, { access_token: 'tok-2', refresh_token: 'ref-2', expires_in: 3600, user: { email: USUARIO } });
+        }
         if (url.startsWith(SB + '/auth/v1/logout')) return res(204, {});
         if (!url.startsWith(SB + '/rest/v1/')) throw new Error('red no esperada: ' + url);
         if (o.caido401) return res(401, { message: 'JWT expired' });
-        const tabla = url.slice((SB + '/rest/v1/').length).split('?')[0];
+        if (pendiente401 > 0) { pendiente401--; return res(401, { message: 'JWT expired' }); }
+        const u = new URL(url);
+        const tabla = u.pathname.replace('/rest/v1/', '');
         if (tabla === 'rpc/es_usuario_gestion') {
           if (o.gestion === 'caido') return res(401, { message: 'JWT expired' });
+          if (o.gestion === 'prohibido' || o.prohibido === 'todo') return res(403, { message: 'permission denied' });
           return res(200, o.gestion === undefined ? true : o.gestion);
         }
+        if (o.prohibido === 'todo') return res(403, pgError('42501', 'permission denied for table ' + tabla));
+        if (!(tabla in base)) return res(404, {});
         if (metodo === 'GET') {
-          let datos = { eventos_sync: o.eventos || EV_LV, stock_potreros: o.stock || [], gestion_parametros: o.params || [], gestion_tramo_manual: o.tramo || [] }[tabla] || [];
+          const err = revisarQuery(tabla, u.searchParams);
+          if (err) return res(400, err);
+          let filas = ordenar(filtrar(base[tabla], u.searchParams), u.searchParams.get('order'));
           const rango = /^(\d+)-(\d+)$/.exec(h.Range || '');
-          if (rango) datos = datos.slice(Number(rango[1]), Number(rango[2]) + 1);
-          return res(200, datos);
+          if (rango) filas = filas.slice(Number(rango[1]), Number(rango[2]) + 1);
+          return res(200, proyectar(filas, u.searchParams.get('select')));
         }
-        if (metodo === 'POST' && tabla === 'gestion_parametros') return res(201, o.vacioUpsert ? [] : [Object.assign({}, JSON.parse(opt.body))]);
-        if (metodo === 'POST' && tabla === 'gestion_tramo_manual') return res(201, [Object.assign({ id: 99 }, JSON.parse(opt.body))]);
-        if (metodo === 'PATCH' && tabla === 'gestion_tramo_manual') return res(200, [{ id: 7, anulado: true }]);
+        // Escrituras: solo gestion_parametros y gestion_tramo_manual tienen permiso de escritura (las de eventos y stock no).
+        if (!['gestion_parametros', 'gestion_tramo_manual'].includes(tabla)) return res(403, pgError('42501', 'permission denied for table ' + tabla));
+        if (o.prohibidoEscribir) return res(403, pgError('42501', 'permission denied for table ' + tabla));
+        const err = revisarQuery(tabla, u.searchParams) || revisarCuerpo(tabla, body, metodo);
+        if (err) return res(400, err);
+        if (metodo === 'POST' && tabla === 'gestion_parametros') {
+          if (o.vacioUpsert) return res(201, []);
+          const f = base[tabla].findIndex(p => p.establecimiento === body.establecimiento && p.ejercicio === body.ejercicio && p.clave === body.clave);
+          const fila = Object.assign({ actualizado_en: '2026-12-01T00:00:00Z', actualizado_por: null }, body);
+          if (f >= 0) base[tabla][f] = fila; else base[tabla].push(fila);
+          return res(201, [fila]);
+        }
+        if (metodo === 'POST' && tabla === 'gestion_tramo_manual') {
+          const fila = Object.assign({ id: 99, creado_en: '2026-12-01T00:00:00Z', creado_por: null, obs: null }, body);
+          base[tabla].push(fila);
+          return res(201, [fila]);
+        }
+        if (metodo === 'PATCH' && tabla === 'gestion_tramo_manual') {
+          const afectados = filtrar(base[tabla], u.searchParams);
+          afectados.forEach(f => Object.assign(f, body));
+          return res(200, afectados.map(f => Object.assign({}, f)));
+        }
         return res(404, {});
       };
     } });
@@ -120,6 +262,7 @@ function abrir(o = {}){
 }
 const $ = (a, id) => a.doc.getElementById(id);
 const enviar = (a, form) => form.dispatchEvent(new a.win.Event('submit', { bubbles: true, cancelable: true }));
+const clic = (a, el) => el.dispatchEvent(new a.win.MouseEvent('click', { bubbles: true, cancelable: true }));
 const texto = (a, id) => ($(a, id) ? $(a, id).textContent : '');
 function entrar(a, email, clave){
   $(a, 'login-email').value = email;
@@ -127,9 +270,37 @@ function entrar(a, email, clave){
   enviar(a, $(a, 'form-login'));
 }
 const visible = (a, id) => $(a, id) && !$(a, id).hidden;
+const posts = (a, tabla) => a.llamadas.filter(l => l.metodo === 'POST' && l.url.includes(tabla));
+const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesion') || 'null');
 
 (async () => {
   const abiertas = [];
+
+  // 0. El arnés: la base falsa rechaza lo que la base real rechazaría. Si no, las pruebas de abajo no prueban nada.
+  const h0 = abrir({ sesion: sesionOk() }); abiertas.push(h0);
+  const cab = { apikey: 'k', Authorization: 'Bearer tok-1', 'Content-Type': 'application/json' };
+  const r400 = await h0.win.fetch(SB + '/rest/v1/gestion_tramo_manual?select=importe&establecimiento=eq.la_vuelta', { headers: cab });
+  chequear('la base falsa rechaza un select con una columna que no existe (importe)', r400.status === 400 && (await r400.json()).code === '42703');
+  const rNull = await h0.win.fetch(SB + '/rest/v1/gestion_parametros?on_conflict=establecimiento,ejercicio,clave',
+    { method: 'POST', headers: cab, body: JSON.stringify({ establecimiento: 'la_vuelta', ejercicio: 2026, clave: 'superficie', valor: null }) });
+  chequear('la base falsa rechaza valor null en gestion_parametros (23502)', rNull.status === 400 && (await rNull.json()).code === '23502');
+  const rImp = await h0.win.fetch(SB + '/rest/v1/gestion_tramo_manual', { method: 'POST', headers: cab,
+    body: JSON.stringify({ establecimiento: 'la_vuelta', ejercicio: 2026, clase: 'venta', categoria: 'Vacas', cantidad: 1, fecha: '2026-07-01', importe: 10 }) });
+  chequear('la base falsa rechaza un POST con la columna importe (no existe: es importe_usd)', rImp.status === 400);
+  const rFalta = await h0.win.fetch(SB + '/rest/v1/gestion_tramo_manual', { method: 'POST', headers: cab,
+    body: JSON.stringify({ establecimiento: 'la_vuelta', ejercicio: 2026, clase: 'venta', categoria: 'Vacas', cantidad: 1 }) });
+  chequear('la base falsa rechaza un POST sin fecha (NOT NULL, 23502)', rFalta.status === 400 && (await rFalta.json()).code === '23502');
+
+  // 0b. El esquema de la prueba es el del SQL (gestion_tablas.sql) y las fixtures usan solo columnas reales.
+  for (const t of ['gestion_parametros', 'gestion_tramo_manual']) {
+    const sql = columnasSql(t);
+    chequear(`el esquema de ${t} de la prueba coincide con scripts/gestion/gestion_tablas.sql`,
+      !!sql && mismo(sql.cols, COLS[t]) && mismo(sql.nn, NOT_NULL[t]), sql ? JSON.stringify(sql) : 'no se encontró la tabla en el SQL');
+  }
+  const sobrantes = [[EV_LV[0], 'eventos_sync'], [EV_ML[0], 'eventos_sync'], [EV_ARR[0], 'eventos_sync'], [STOCK_1005[0], 'stock_potreros'],
+    [TRAMO_LV[0], 'gestion_tramo_manual'], [TRAMO_VENTA[0], 'gestion_tramo_manual'], [prm('x', 1), 'gestion_parametros']]
+    .reduce((s, [f, t]) => s.concat(Object.keys(f).filter(k => !COLS[t].includes(k)).map(k => t + '.' + k)), []);
+  chequear('las fixtures del test solo tienen columnas que existen', sobrantes.length === 0, sobrantes.join(', '));
 
   // 1. Sin sesión: se ve el login.
   const a1 = abrir(); abiertas.push(a1);
@@ -152,12 +323,13 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   entrar(a, USUARIO, CLAVE);
   const okApp = await esperar(() => visible(a, 'app') && a.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
   chequear('login correcto muestra la app con las tarjetas del resumen', okApp);
-  const sesion = JSON.parse(a.win.sessionStorage.getItem('gestion_sesion') || 'null');
+  const sesion = sesionTokenDe(a);
   chequear('la sesión queda en sessionStorage', !!(sesion && sesion.access_token === 'tok-1'));
   chequear('nada en localStorage', a.win.localStorage.length === 0);
   chequear('el mail del usuario aparece arriba', texto(a, 'usuario') === USUARIO);
   chequear('al entrar se consulta es_usuario_gestion con el Bearer del usuario (POST rpc)',
     a.llamadas.some(l => l.url === SB + '/rest/v1/rpc/es_usuario_gestion' && l.metodo === 'POST' && l.headers.Authorization === 'Bearer tok-1'));
+  chequear('las lecturas del arranque no dan error (el select del tramo es válido)', /Datos al/.test(texto(a, 'estado')), texto(a, 'estado'));
 
   // 4. Lecturas: cabeceras, select, orden y paginación.
   const ev1 = a.llamadas.filter(l => l.url.includes('/rest/v1/eventos_sync'));
@@ -182,21 +354,61 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   chequear('el balance cierra con las existencias', /El balance cierra/.test(texto(a, 'tab-existencias')), texto(a, 'tab-existencias').slice(0, 200));
   chequear('la Carga por mes tiene 12 filas', a.doc.querySelectorAll('#tab-carga tbody tr').length === 12);
 
-  // 7. Escritura de un parámetro: POST con merge-duplicates, fila de vuelta.
+  // 7. Escritura de un parámetro: POST con merge-duplicates y on_conflict, fila de vuelta, y solo lo que cambió.
   $(a, 'p-superficie').value = '500';
   enviar(a, $(a, 'form-params'));
-  await esperar(() => a.llamadas.some(l => l.metodo === 'POST' && l.url.includes('gestion_parametros')));
-  const post = a.llamadas.find(l => l.metodo === 'POST' && l.url.includes('gestion_parametros'));
+  await esperar(() => posts(a, 'gestion_parametros').length > 0);
+  const post = posts(a, 'gestion_parametros')[0];
   chequear('guardar un parámetro hace POST con merge-duplicates y return=representation',
     !!post && /merge-duplicates/.test(post.headers.Prefer) && /return=representation/.test(post.headers.Prefer), post && post.headers.Prefer);
+  chequear('el upsert va a on_conflict=establecimiento,ejercicio,clave',
+    !!post && post.url === SB + '/rest/v1/gestion_parametros?on_conflict=establecimiento,ejercicio,clave', post && post.url);
   chequear('el POST lleva clave superficie y valor 500, con el establecimiento y el ejercicio',
     !!post && post.body.clave === 'superficie' && post.body.valor === 500 && post.body.establecimiento === 'la_vuelta' && post.body.ejercicio === 2026,
     post && JSON.stringify(post.body));
+  chequear('guardar solo superficie escribe una fila (no factor_lana, pesos ni vacío)', posts(a, 'gestion_parametros').length === 1,
+    String(posts(a, 'gestion_parametros').length));
   await esperar(() => /Parámetros guardados/.test(texto(a, 'aviso')));
   chequear('con la fila de vuelta avisa que se guardó', /Parámetros guardados/.test(texto(a, 'aviso')), texto(a, 'aviso'));
 
+  // 7b. Sin cambios no escribe nada (el factor de la lana muestra su default y no es un cambio).
+  const nc = abrir({ sesion: sesionOk() }); abiertas.push(nc);
+  await esperar(() => visible(nc, 'app') && /Datos al/.test(texto(nc, 'estado')));
+  enviar(nc, $(nc, 'form-params'));
+  await esperar(() => /No cambió ningún parámetro/.test(texto(nc, 'aviso')));
+  chequear('sin ningún cambio no se escribe ninguna fila (ni factor_lana por su default)', posts(nc, 'gestion_parametros').length === 0,
+    JSON.stringify(posts(nc, 'gestion_parametros').map(p => p.body)));
+
+  // 7c. Vaciar un número: se escribe {"vacio": true} (nunca null) y al volver se lee como "no cargado".
+  const vac = abrir({ params: [prm('superficie', 500)], sesion: sesionOk() }); abiertas.push(vac);
+  await esperar(() => visible(vac, 'app') && $(vac, 'p-superficie') && $(vac, 'p-superficie').value === '500');
+  chequear('la superficie guardada (500) se muestra en el formulario', $(vac, 'p-superficie').value === '500', $(vac, 'p-superficie').value);
+  $(vac, 'p-superficie').value = '';
+  enviar(vac, $(vac, 'form-params'));
+  await esperar(() => posts(vac, 'gestion_parametros').length > 0);
+  await esperar(() => /Parámetros guardados/.test(texto(vac, 'aviso')));
+  const pv = posts(vac, 'gestion_parametros')[0];
+  chequear('vaciar la superficie escribe {"vacio": true}, no null',
+    !!pv && pv.body.clave === 'superficie' && JSON.stringify(pv.body.valor) === '{"vacio":true}', pv && JSON.stringify(pv.body));
+  chequear('al volver a leer, la superficie vaciada es "no cargado" (campo vacío)', $(vac, 'p-superficie').value === '',
+    $(vac, 'p-superficie').value);
+
+  // 7d. Pesos: vaciar un peso escribe {} (no null) y al volver se lee como "no cargado".
+  const pes = abrir({ params: [prm('pesos', { Vacas: { ini: 200, fin: 210 } })], sesion: sesionOk() }); abiertas.push(pes);
+  await esperar(() => visible(pes, 'app') && pes.doc.querySelector('.p-peso[data-cat="Vacas"][data-momento="ini"]'));
+  chequear('el peso guardado (200) se muestra', pes.doc.querySelector('.p-peso[data-cat="Vacas"][data-momento="ini"]').value === '200');
+  pes.doc.querySelector('.p-peso[data-cat="Vacas"][data-momento="ini"]').value = '';
+  enviar(pes, $(pes, 'form-params'));
+  await esperar(() => posts(pes, 'gestion_parametros').length > 0);
+  await esperar(() => /Parámetros guardados/.test(texto(pes, 'aviso')));
+  const pp = posts(pes, 'gestion_parametros');
+  chequear('vaciar un peso escribe pesos = {} (no null), y solo esa fila',
+    pp.length === 1 && pp[0].body.clave === 'pesos' && JSON.stringify(pp[0].body.valor) === '{}', JSON.stringify(pp.map(p => p.body)));
+  chequear('al volver a leer, los pesos vaciados son "no cargado"',
+    pes.doc.querySelector('.p-peso[data-cat="Vacas"][data-momento="ini"]').value === '');
+
   // 8. Respuesta vacía: avisa que NO se guardó.
-  const b = abrir({ vacioUpsert: true, sesion: { access_token: 'tok-1', refresh_token: 'ref-1', expires_at: Date.now() / 1000 + 3600, email: USUARIO } });
+  const b = abrir({ vacioUpsert: true, sesion: sesionOk() });
   abiertas.push(b);
   await esperar(() => visible(b, 'app') && b.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
   $(b, 'p-superficie').value = '321';
@@ -204,40 +416,85 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   await esperar(() => /NO se guardó/.test(texto(b, 'aviso')));
   chequear('si la respuesta vuelve vacía avisa que NO se guardó', /NO se guardó/.test(texto(b, 'aviso')), texto(b, 'aviso'));
 
+  // 8b. Sin permiso de escritura (403): avisa "sin permiso", no vuelve al login.
+  const pw = abrir({ prohibidoEscribir: true, sesion: sesionOk() }); abiertas.push(pw);
+  await esperar(() => visible(pw, 'app') && pw.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
+  $(pw, 'p-superficie').value = '400';
+  enviar(pw, $(pw, 'form-params'));
+  await esperar(() => /permiso/.test(texto(pw, 'aviso')));
+  chequear('un 403 al guardar dice "no tenés permiso" y no cierra la sesión',
+    /No tenés permiso/.test(texto(pw, 'aviso')) && visible(pw, 'app') && !visible(pw, 'login'), texto(pw, 'aviso'));
+
   // 9. Sesión guardada: entra directo, sin login.
   chequear('con sesión guardada en sessionStorage entra directo a la app', visible(b, 'app') && !visible(b, 'login'));
 
-  // 10. Tramo: anular un renglón hace PATCH con anulado=true.
-  const c = abrir({ tramo: TRAMO_LV, sesion: { access_token: 'tok-1', refresh_token: 'ref-1', expires_at: Date.now() / 1000 + 3600, email: USUARIO } });
+  // 10. Tramo: el renglón muestra importe_usd; anular hace PATCH con anulado=true.
+  const c = abrir({ tramo: TRAMO_LV, sesion: sesionOk() });
   abiertas.push(c);
   await esperar(() => c.doc.querySelector('[data-anular="7"]'));
-  const btn = c.doc.querySelector('[data-anular="7"]');
-  btn.dispatchEvent(new c.win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  chequear('el tramo muestra el importe en US$ (importe_usd = 1500)', /1\.500,00/.test(c.doc.getElementById('tab-datos').textContent));
+  clic(c, c.doc.querySelector('[data-anular="7"]'));
   await esperar(() => c.llamadas.some(l => l.metodo === 'PATCH'));
   const patch = c.llamadas.find(l => l.metodo === 'PATCH');
   chequear('anular un renglón del tramo hace PATCH con anulado=true',
     !!patch && patch.url.includes('gestion_tramo_manual') && patch.url.includes('id=eq.7') && patch.body.anulado === true, patch && patch.url);
+  await esperar(() => /Renglón anulado/.test(texto(c, 'aviso')));
+  chequear('con la fila de vuelta avisa que se anuló', /Renglón anulado/.test(texto(c, 'aviso')), texto(c, 'aviso'));
+
+  // 10b. Agregar un renglón: el POST usa importe_usd (la columna real), no importe.
+  const ag = abrir({ sesion: sesionOk() }); abiertas.push(ag);
+  await esperar(() => visible(ag, 'app') && /Datos al/.test(texto(ag, 'estado')));
+  $(ag, 't-cant').value = '2';
+  $(ag, 't-usd').value = '250';
+  enviar(ag, $(ag, 'form-tramo'));
+  await esperar(() => posts(ag, 'gestion_tramo_manual').length > 0);
+  await esperar(() => /Renglón agregado/.test(texto(ag, 'aviso')));
+  const pt = posts(ag, 'gestion_tramo_manual')[0];
+  chequear('agregar un renglón escribe importe_usd (250) y no existe la columna importe',
+    !!pt && pt.body.importe_usd === 250 && !('importe' in pt.body) && pt.body.ejercicio === 2026 && pt.body.establecimiento === 'la_vuelta',
+    pt && JSON.stringify(pt.body));
+  chequear('agregar un renglón lo deja como fila de vuelta (sin aviso de error)', /Renglón agregado/.test(texto(ag, 'aviso')), texto(ag, 'aviso'));
 
   // 11. Marcación sin vacas (María Laura): dice "falta", no un 0.
-  const m = abrir({ eventos: EV_ML, sesion: { access_token: 'tok-1', refresh_token: 'ref-1', expires_at: Date.now() / 1000 + 3600, email: USUARIO } });
+  const m = abrir({ eventos: EV_ML, sesion: sesionOk() });
   abiertas.push(m);
   await esperar(() => visible(m, 'app') && m.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
   await esperar(() => /Datos al/.test(texto(m, 'estado')));
-  m.doc.querySelector('.campo-btn[data-campo="maria_laura"]').dispatchEvent(new m.win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  clic(m, m.doc.querySelector('.campo-btn[data-campo="maria_laura"]'));
   await esperar(() => /falta vacas entoradas/.test(m.doc.getElementById('tab-resumen').textContent));
   chequear('marcación sin vacas entoradas muestra "falta vacas entoradas"',
     /falta vacas entoradas/.test(m.doc.getElementById('tab-resumen').textContent));
 
-  // 12. 401 en las lecturas: vuelve al login con aviso.
-  const d = abrir({ caido401: true, sesion: { access_token: 'tok-1', refresh_token: 'ref-1', expires_at: Date.now() / 1000 + 3600, email: USUARIO } });
+  // 12. 401 en las lecturas, con el refresh también vencido: vuelve al login con aviso.
+  const d = abrir({ caido401: true, sesion: sesionOk() });
   abiertas.push(d);
   await esperar(() => visible(d, 'login') && texto(d, 'login-aviso').length > 0);
-  chequear('un 401 vuelve al login con aviso de sesión vencida',
+  chequear('un 401 que sigue después de renovar vuelve al login con aviso de sesión vencida',
     visible(d, 'login') && /sesión venció/.test(texto(d, 'login-aviso')), texto(d, 'login-aviso'));
   chequear('un 401 borra la sesión de sessionStorage', d.win.sessionStorage.getItem('gestion_sesion') === null);
 
+  // 12b. 401 una vez: renueva el token UNA vez con el refresh_token, reintenta y entra.
+  const rf = abrir({ expira401Una: true, sesion: sesionOk() }); abiertas.push(rf);
+  await esperar(() => visible(rf, 'app') && rf.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
+  const renovaciones = rf.llamadas.filter(l => l.url.startsWith(SB + '/auth/v1/token?grant_type=refresh_token'));
+  chequear('un 401 renueva el token una sola vez, con el refresh_token guardado',
+    renovaciones.length === 1 && renovaciones[0].body.refresh_token === 'ref-1', JSON.stringify(renovaciones.map(r => r.body)));
+  const rpcs = rf.llamadas.filter(l => l.url === SB + '/rest/v1/rpc/es_usuario_gestion');
+  chequear('el 401 reintenta la misma llamada una vez, con el token nuevo',
+    rpcs.length === 2 && rpcs[0].headers.Authorization === 'Bearer tok-1' && rpcs[1].headers.Authorization === 'Bearer tok-2', JSON.stringify(rpcs.map(r => r.headers.Authorization)));
+  chequear('tras renovar, la app entra y guarda el token nuevo en sessionStorage',
+    visible(rf, 'app') && sesionTokenDe(rf).access_token === 'tok-2');
+
+  // 12c. 401 y la renovación falla: vuelve al login (sin reintentar).
+  const rfa = abrir({ gestion: 'caido', refreshFalla: true, sesion: sesionOk() }); abiertas.push(rfa);
+  await esperar(() => visible(rfa, 'login') && texto(rfa, 'login-aviso').length > 0);
+  chequear('si la renovación falla, un 401 vuelve al login con aviso de sesión vencida',
+    visible(rfa, 'login') && /sesión venció/.test(texto(rfa, 'login-aviso')), texto(rfa, 'login-aviso'));
+  chequear('si la renovación falla no se reintenta la llamada',
+    rfa.llamadas.filter(l => l.url === SB + '/rest/v1/rpc/es_usuario_gestion').length === 1);
+
   // 13. Salir: borra la sesión y vuelve al login.
-  $(a, 'salir').dispatchEvent(new a.win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  clic(a, $(a, 'salir'));
   await esperar(() => visible(a, 'login'));
   chequear('Salir cierra la sesión (login visible y sessionStorage vacío)',
     visible(a, 'login') && a.win.sessionStorage.getItem('gestion_sesion') === null);
@@ -254,6 +511,13 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
     !nh.llamadas.some(l => /\/rest\/v1\/(eventos_sync|stock_potreros|gestion_parametros|gestion_tramo_manual)/.test(l.url)));
   chequear('no habilitado: borra la sesión de sessionStorage', nh.win.sessionStorage.getItem('gestion_sesion') === null);
 
+  // 14b. 403 en el permiso = sin permiso (no sesión vencida): avisa, no renueva el token y no borra la sesión.
+  const pr = abrir({ gestion: 'prohibido', sesion: sesionOk() }); abiertas.push(pr);
+  await esperar(() => visible(pr, 'login') && texto(pr, 'login-aviso').length > 0);
+  chequear('403 al consultar el permiso dice "no tenés permiso" (no "sesión venció")',
+    visible(pr, 'login') && /permiso para la gestión \(403\)/.test(texto(pr, 'login-aviso')) && !/sesión venció/.test(texto(pr, 'login-aviso')), texto(pr, 'login-aviso'));
+  chequear('403 no pide renovar el token', !pr.llamadas.some(l => l.url.includes('grant_type=refresh_token')));
+
   const vacio = abrir({ eventos: [], stock: [], sesion: sesionOk() });
   abiertas.push(vacio);
   await esperar(() => visible(vacio, 'app') && /Datos al/.test(texto(vacio, 'estado')));
@@ -263,12 +527,10 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   const r401 = abrir({ gestion: 'caido', sesion: sesionOk() });
   abiertas.push(r401);
   await esperar(() => visible(r401, 'login') && texto(r401, 'login-aviso').length > 0);
-  chequear('401 al consultar el permiso vuelve al login con aviso de sesión vencida',
+  chequear('401 al consultar el permiso (y renovar no alcanza) vuelve al login con aviso de sesión vencida',
     visible(r401, 'login') && /sesión venció/.test(texto(r401, 'login-aviso')), texto(r401, 'login-aviso'));
 
   // 15. Paginación de stock_potreros: 2 páginas, orden potrero,clave y la columna clave en el select.
-  const STOCK_1005 = Array.from({ length: 1005 }, (_, i) => ({ potrero: 'P' + String(i).padStart(4, '0'), clave: 'k' + i,
-    categoria: 'Vacas', especie: 'bovino', dueno: '', cantidad: 1, ug: 1 }));
   const sk = abrir({ stock: STOCK_1005, sesion: sesionOk() });
   abiertas.push(sk);
   await esperar(() => sk.llamadas.filter(l => l.url.includes('/rest/v1/stock_potreros')).length >= 2);
@@ -280,21 +542,35 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   chequear('stock_potreros lee la columna clave', sl.length > 0 && sl.every(l => /select=[^&]*\bclave\b/.test(l.url)));
 
   // 16. Arranque: seed + ingreso del 11/09 (carga) + nacimiento del 15/09 + venta de tramo en julio (La Vuelta).
-  const EV_ARR = [ev('ingreso', '14', '11/09/2026', { categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: 5 }),
-    ev('nacimiento', '14', '15/09/2026', { categoria: 'Terneros', dueno: '', cantidad: 7 })];
-  const TRAMO_VENTA = [{ id: 8, clase: 'venta', categoria: 'Vaquillonas 1-2 años', cantidad: 4, kilos: null, importe: null,
-    fecha: '2026-07-10', obs: null, anulado: false }];
   const q = abrir({ eventos: EV_ARR, tramo: TRAMO_VENTA, sesion: sesionOk() });
   abiertas.push(q);
   await esperar(() => q.doc.querySelectorAll('#tab-existencias table tbody tr').length > 0);
   chequear('inicial de vaquillonas = seed + ingreso del 11/09 + venta de tramo (4)',
-    celdaTabla(q, 'Vaquillonas 1-2 años', 'Inicial') === seedVaq + 5 + 4, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Inicial')) + ' vs ' + (seedVaq + 9));
+    celdaTabla(q, 'Vaquillonas 1-2 años', 'Inicial') === SEED_VAQ + 5 + 4, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Inicial')) + ' vs ' + (SEED_VAQ + 9));
   chequear('la columna carga de 2026-27 queda en 0 (la carga ya está en el inicial)',
     celdaTabla(q, 'Vaquillonas 1-2 años', 'Carga') === 0, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Carga')));
   chequear('nacimientos: el del 15/09 (7 terneros)', celdaTabla(q, 'Terneros', 'Nacim.') === 7, String(celdaTabla(q, 'Terneros', 'Nacim.')));
   chequear('la venta del tramo se descuenta una sola vez: final = seed + ingreso',
-    celdaTabla(q, 'Vaquillonas 1-2 años', 'Final') === seedVaq + 5, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Final')));
+    celdaTabla(q, 'Vaquillonas 1-2 años', 'Final') === SEED_VAQ + 5, String(celdaTabla(q, 'Vaquillonas 1-2 años', 'Final')));
   chequear('el balance cierra con el arranque y el tramo', /El balance cierra/.test(texto(q, 'tab-existencias')), texto(q, 'tab-existencias').slice(0, 160));
+
+  // 16b. Ejercicio 2027 (no es el arranque): la inicial es la existencia del 30/6/2027 de los hechos, sin el tramo de
+  // 2026 (que es del arranque) y sin cortar en el 30/9/2026. Sin el corte de carga, la inicial incluye el ingreso y el
+  // nacimiento de 2026 (que ocurrieron antes del 30/6/2027).
+  const q27 = abrir({ eventos: EV_ARR, tramo: TRAMO_VENTA, sesion: sesionOk() });
+  abiertas.push(q27);
+  await esperar(() => q27.doc.querySelectorAll('#tab-existencias table tbody tr').length > 0);
+  const sel = q27.doc.getElementById('ejercicio');
+  const op27 = q27.doc.createElement('option'); op27.value = '2027'; op27.textContent = '2027-28';
+  sel.appendChild(op27); sel.value = '2027';
+  sel.dispatchEvent(new q27.win.Event('change', { bubbles: true }));
+  await esperar(() => celdaTabla(q27, 'Vaquillonas 1-2 años', 'Inicial') === SEED_VAQ + 5);
+  chequear('ejercicio 2027: la inicial de vaquillonas es la existencia del 30/6/2027 (seed + ingreso = ' + (SEED_VAQ + 5) + ')',
+    celdaTabla(q27, 'Vaquillonas 1-2 años', 'Inicial') === SEED_VAQ + 5, String(celdaTabla(q27, 'Vaquillonas 1-2 años', 'Inicial')));
+  chequear('ejercicio 2027: el nacimiento de 2026 (7 terneros) está en la inicial (seed de terneros + 7)',
+    celdaTabla(q27, 'Terneros', 'Inicial') === SEED_TER + 7, String(celdaTabla(q27, 'Terneros', 'Inicial')) + ' vs ' + (SEED_TER + 7));
+  chequear('ejercicio 2027 pide el tramo de su propio ejercicio (ejercicio=eq.2027)',
+    q27.llamadas.some(l => l.url.includes('gestion_tramo_manual') && l.url.includes('ejercicio=eq.2027')));
 
   // 17. Marcación: sin vacas entoradas cargadas no usa las preñadas de la app (224 en La Vuelta); solo es pista.
   const sinVacas = abrir({ sesion: sesionOk() });
@@ -304,7 +580,7 @@ const visible = (a, id) => $(a, id) && !$(a, id).hidden;
   chequear('sin vacas entoradas la marcación dice "falta vacas entoradas"', /falta vacas entoradas/.test(tm), tm);
   chequear('la pista muestra las vacas preñadas de la app, sin usarlas como entoradas',
     /en la app figuran 224 vacas preñadas de la temporada/.test(tm) && !/sobre 224/.test(tm), tm);
-  const conVacas = abrir({ params: [{ clave: 'vacas_entoradas', valor: 300 }], sesion: sesionOk() });
+  const conVacas = abrir({ params: [prm('vacas_entoradas', 300)], sesion: sesionOk() });
   abiertas.push(conVacas);
   await esperar(() => tarjetaDe(conVacas, 'Marcación'));
   const tm2 = tarjetaDe(conVacas, 'Marcación').textContent;
