@@ -465,6 +465,29 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('marcación sin vacas entoradas muestra "falta vacas entoradas"',
     /falta vacas entoradas/.test(m.doc.getElementById('tab-resumen').textContent));
 
+  // 11b. Lana: esquilas del ejercicio sin kg muestran "falta kg de lana" (no 0); con kg parcial, total y nota.
+  const lanaSin = abrir({ eventos: [ev('esquila', '14', '15/11/2026', { id: 'e1', lana: [] }),
+    ev('esquila', '14', '20/11/2026', { id: 'e2', lana: [{ tipo: 'vellon', bultos: 2, kg: null }] })], sesion: sesionOk() });
+  abiertas.push(lanaSin);
+  await esperar(() => visible(lanaSin, 'app') && lanaSin.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
+  await esperar(() => /Datos al/.test(texto(lanaSin, 'estado')));
+  const tlSin = tarjetaDe(lanaSin, 'Lana');
+  chequear('lana: esquilas sin kg muestran "falta kg de lana" (no 0)', !!tlSin && /falta kg de lana/.test(tlSin.textContent), tlSin && tlSin.textContent);
+  const lanaParcial = abrir({ eventos: [ev('esquila', '14', '15/11/2026', { id: 'e3', lana: [{ tipo: 'vellon', bultos: 4, kg: 100 }] }),
+    ev('esquila', '14', '20/11/2026', { id: 'e4', lana: [] }),
+    ev('correccion', '14', '21/11/2026', { accion: 'eliminar', tipoOriginal: 'ajuste_manual', fechaOriginal: '20/11/2026',
+      categoria: 'Terneros', cantidad: 35, dueno: '', reversar: { tipo: 'restar', potrero: '14', categoria: 'Terneros', dueno: '', cantidad: 35 } })],
+    sesion: sesionOk() });
+  abiertas.push(lanaParcial);
+  await esperar(() => visible(lanaParcial, 'app') && lanaParcial.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
+  await esperar(() => /Datos al/.test(texto(lanaParcial, 'estado')));
+  const tlPar = tarjetaDe(lanaParcial, 'Lana');
+  chequear('lana parcial: muestra el total (100) y la nota de la esquila sin kg',
+    !!tlPar && /100/.test(tlPar.textContent) && /1 esquila\(s\) sin kg de lana/.test(tlPar.textContent), tlPar && tlPar.textContent);
+  // Pendientes: la corrección de un ajuste que no está en el registro se rotula en español.
+  chequear('pendientes: rotula correccion_sin_original', /Corrección de un ajuste que no está en el registro/.test(lanaParcial.doc.getElementById('tab-pendientes').textContent),
+    lanaParcial.doc.getElementById('tab-pendientes').textContent.slice(0, 200));
+
   // 12. 401 en las lecturas, con el refresh también vencido: vuelve al login con aviso.
   const d = abrir({ caido401: true, sesion: sesionOk() });
   abiertas.push(d);

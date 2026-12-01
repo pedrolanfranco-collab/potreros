@@ -144,6 +144,13 @@ Banderas:
      cierre de ese `casoId` del mismo establecimiento, anterior en `creado_en` y sin usar; se toma el más reciente y
      se le pone `esMuerte: false` y `anulado: true`. Deja de contar como muerte.
   4. Si no hay `reversar` ni original: va a `pendientes` con `motivo: 'correccion_sin_datos'`.
+  5. Si `tipoOriginal` no es un tipo que el motor aplica al stock (`TIPOS_STOCK`, p. ej. `ajuste_manual`) y el original
+     no está en el registro (`eventIdOriginal` ausente o inexistente): **no se reversa**. Va a `pendientes` con
+     `motivo: 'correccion_sin_original'` (fecha, potrero, categoría, cantidad, `tipoOriginal`). El original nunca llegó
+     a `eventos_sync`, así que revertirlo restaría animales que nunca se sumaron.
+  6. Par anulado: si el original se anula por parecido y su reversión suma cero por lugar, categoría y dueño, ambos
+     hechos llevan `parejaAnulada`. El balance los saca de sus columnas (original y reversión). Una reversión sin par
+     queda en `reversiones`.
 - **`anular_traslado`:** descarta los hechos de la `traslado_entrada` con ese `trasladoId`.
 - **`reclasificar`:** al original (por `eventIdOriginal` o por parecido) se le pone `esMuerte: false`. El delta
   queda. Va a `pendientes` con `motivo: 'baja_sin_causa'`.
@@ -175,7 +182,7 @@ Columnas, todas en cabezas:
 | Inicial | `inicial` |
 | Entradas | `nacimientos`, `compras`, `entradas` (`traslado_entrada`, `ingreso`, `encontrado`, `vecino_aparecido`) |
 | Salidas | `ventas`, `muertes` (`muerte`, `vecino_muerte`), `consumo`, `salidas` (`traslado_salida`, `desaparecido`, `vecino_perdida`) |
-| Cambios | `cambioCategoria` (neto), `pasaDeAjeno` (+), `pasaAAjeno` (−), `reversiones` (neto) |
+| Cambios | `cambioCategoria` (neto), `pasaDeAjeno` (+), `pasaAAjeno` (−), `reversiones` (solo reversiones sin par; ver corrección 6) |
 | Carga | `carga`: `ingreso` y `cambio_dueno_carga` que caen dentro del período (también en Pendientes) |
 | Potrero eliminado | `potreroEliminado`: propios que la app pierde al borrar un potrero (negativo) |
 | Cierre | `final` |
@@ -199,7 +206,8 @@ Pendientes que dependen del período y no de un evento solo:
   `ajenos` **por separado** (cantidades de animales, no kilos). Sin animales no se reporta.
 
 Los demás motivos salen de `armarHechos(...).pendientes`: `sin_kilos` y `sin_importe` (compra/venta sin dato),
-`tipo_desconocido`, `correccion_sin_datos` (corrección sin original ni `reversar`), `baja_sin_causa` (`reclasificar`).
+`tipo_desconocido`, `correccion_sin_datos` (corrección sin original ni `reversar`), `correccion_sin_original` (`tipoOriginal` que el
+motor no aplica al stock y sin original en el registro), `baja_sin_causa` (`reclasificar`).
 Además existen `fecha_invalida`, `cantidad_invalida`, `movimiento_sin_destino`, `vecino_sin_nombre`,
 `accion_desconocida`, `reversar_desconocido` y `potrero_eliminado_descartado`.
 
@@ -216,8 +224,9 @@ Además existen `fecha_invalida`, `cantidad_invalida`, `movimiento_sin_destino`,
     `estimados` con `motivo: 'potrero_eliminado'`. El caso se reporta en Pendientes (`potrero_eliminado_con_animales`).
   - Con el peso final la producción queda exactamente igual que si el potrero no se hubiera borrado: como si esos
     animales siguieran en el campo (decisión del 1/12/2026).
-- **`lanaDelEjercicio(filas, ejercicio)`**
+- **`lanaDelEjercicio(filas, ejercicio)`** → `{kg, esquilas, esquilasSinKg}`
   - Suma `lana[].kg` de los `esquila` vigentes, aplicando `esquila_editada` y `esquila_eliminada` por `id`.
+    `esquilasSinKg` cuenta las esquilas del ejercicio sin ningún kg; la página muestra "falta kg de lana" si son todas.
 - **`resultado({ventas, compras, trasladosSalida, trasladosEntrada, valorIni, valorFin, consumo, lana,
   otrosIngresos, costoProduccion, renta, intereses, superficie})`**
   - Devuelve `{pb, costo, ingresoCapital, ingresoNeto, ip, diferenciaInventario, lana, porHa: {pb, costo,

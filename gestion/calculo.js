@@ -34,6 +34,12 @@ const FACTOR_LANA_DEFAULT = 2.48;
 const TIPOS_ANULABLES = ['compra', 'venta', 'muerte', 'vecino_muerte', 'muerte_desaparecido'];
 // Cierres de un desaparecido: la corrección real trae casoId y cantidad, sin categoría ni reversar (datosCorreccionDeCaso).
 const TIPOS_CIERRE_CASO = ['perdida', 'muerte_desaparecido'];
+// Tipos de evento que el motor aplica al stock (los casos de procesarEvento). Una corrección de otro tipo y sin
+// eventIdOriginal en el registro no revierte nada (queda como correccion_sin_original).
+const TIPOS_STOCK = ['nacimiento', 'ingreso', 'encontrado', 'compra', 'venta', 'muerte', 'consumo', 'desaparecido',
+  'perdida', 'muerte_desaparecido', 'traslado_entrada', 'traslado_salida', 'movimiento', 'movimiento_todo',
+  'movimiento_multi', 'movimiento_guia', 'envio_campo_ajeno', 'retorno_campo_ajeno', 'vecino_paso', 'vecino_retorno',
+  'vecino_aparecido', 'vecino_perdida', 'vecino_muerte'];
 const SIN_EFECTO = /^(lluvia|evento_clima|evento_manejo|entore|tarea_|reporte_programado|limpieza_punto|aborto|senalada|esquila|punto_|reporte_|muerte_foto|proximo_confirmado|potrero_creado|potrero_limite)/;
 
 // ---------- utilidades ----------
@@ -153,12 +159,26 @@ function armarHechos(filas, opciones){
       trasladoId: c.trasladoId || null, casoId: c.casoId || null,
       // anulado: el original fue anulado por parecido (o por eventIdOriginal). Su delta queda neteado por la
       // reversión; no cuenta en kilos, muertes ni Pendientes.
-      anulado: false
+      anulado: false,
+      // parejaAnulada: el original y su reversión (par de una corrección por parecido) no cuentan en las columnas.
+      parejaAnulada: false
     };
     hechos.push(h);
     if (!porEvento.has(ctx.eventId)) porEvento.set(ctx.eventId, []);
     porEvento.get(ctx.eventId).push(h);
     return h;
+  }
+  // Un original y su reversión forman un par si, sumados por lugar, categoría y dueño, dan cero en todo.
+  function netoCero(hs, lista){
+    const neto = new Map();
+    const sumar = function(lugar, cat, dueno, d){
+      if (!d) return;
+      const k = [lugar, cat, dueno].join('\u0001');
+      neto.set(k, (neto.get(k) || 0) + d);
+    };
+    hs.forEach(function(h){ sumar(h.lugar, h.categoria, h.dueno, h.delta); });
+    lista.forEach(function(c){ sumar(c.lugar, c.categoria, dueDe(c.dueno), c.delta); });
+    return Array.from(neto.values()).every(function(v){ return v === 0; });
   }
   // Clase de un cambio de dueño o de categoría. Es cambio_dueno solo si cambia propio <-> ajeno;
   // un cambio entre dos propios no toca la existencia propia.
@@ -318,13 +338,20 @@ function armarHechos(filas, opciones){
     }
     // eliminar, editar, vecino_eliminar y las correcciones sin accion
     if (det.eventIdOriginal && existe.has(det.eventIdOriginal)) { anulados.add(det.eventIdOriginal); return; }
+    // Tipo que el motor no aplica al stock y sin eventIdOriginal en el registro: el original nunca llegó a
+    // eventos_sync, así que revertirlo restaría animales que nunca se sumaron. Queda pendiente, sin reversar.
+    if (TIPOS_STOCK.indexOf(det.tipoOriginal) < 0) {
+      const clave = claveDeCorreccion(det);
+      return pendiente(f, 'correccion_sin_original', {
+        fecha: parsearFecha(det.fechaOriginal) || ctx.fecha, categoria: clave.categoria,
+        cantidad: clave.cantidad, tipoOriginal: String(det.tipoOriginal || '')
+      });
+    }
     let hizo = false;
+    let lista = null;
     if (det.reversar && typeof det.reversar === 'object') {
-      const lista = hechosReversar(det.reversar);
+      lista = hechosReversar(det.reversar);
       if (lista === null) return pendiente(f, 'reversar_desconocido', {reversarTipo: det.reversar.tipo});
-      const cctx = Object.assign({}, ctx, {fecha: parsearFecha(det.fechaOriginal) || ctx.fecha});
-      lista.forEach(function(c){ emitir(cctx, Object.assign({clase: 'reversion'}, c)); });
-      hizo = true;
     }
     // Cierre de desaparecido (perdida / muerte_desaparecido) sin eventIdOriginal: por casoId. Se saca la muerte.
     let porCaso = false;
@@ -334,14 +361,27 @@ function armarHechos(filas, opciones){
       if (c) { c.hechos.forEach(function(h){ h.esMuerte = false; h.anulado = true; }); hizo = true; }
     }
     // Sin eventIdOriginal, el original se busca por parecido. Anular: se sacan kilos, importe y la muerte; el
-    // delta queda neteado por la reversión de arriba (ver motor.md).
+    // delta queda neteado por la reversión (ver motor.md).
+    let orig = null;
     if (!porCaso && !det.eventIdOriginal && TIPOS_ANULABLES.indexOf(det.tipoOriginal) >= 0) {
-      const o = buscarOriginal(f, det, ctx, det.tipoOriginal, 'anular');
-      if (o) {
-        o.hechos.forEach(function(h){ h.kilos = null; h.importe = null; h.esMuerte = false; h.anulado = true; });
+      orig = buscarOriginal(f, det, ctx, det.tipoOriginal, 'anular');
+      if (orig) {
+        orig.hechos.forEach(function(h){ h.kilos = null; h.importe = null; h.esMuerte = false; h.anulado = true; });
         hizo = true;
       }
     }
+    // Original y reversión forman un par si al sumarse dan cero: ambos salen de las columnas del balance (su
+    // neto ya es cero en las existencias). Una reversión sin original emparejado sigue en la columna reversiones.
+    const pareja = !!(orig && lista && netoCero(orig.hechos, lista));
+    if (lista) {
+      const cctx = Object.assign({}, ctx, {fecha: parsearFecha(det.fechaOriginal) || ctx.fecha});
+      lista.forEach(function(c){
+        const h = emitir(cctx, Object.assign({clase: 'reversion'}, c));
+        if (pareja) h.parejaAnulada = true;
+      });
+      hizo = true;
+    }
+    if (pareja) orig.hechos.forEach(function(h){ h.parejaAnulada = true; });
     if (!hizo) pendiente(f, 'correccion_sin_datos');
   }
 
@@ -587,7 +627,7 @@ function balance(hechos, opciones, desdeISO, hastaISO, inicial){
   };
   Object.keys(ini).forEach(function(c){ fila(c).inicial = ini[c]; });
   (hechos || []).forEach(function(h){
-    if (h.propio === false || !h.delta) return;
+    if (h.propio === false || !h.delta || h.parejaAnulada) return;
     if (h.fecha < desdeISO || h.fecha > hastaISO) return;
     if (op.cargaEnInicial && CLASES_CARGA.indexOf(h.clase) >= 0) return;
     let col = COL_DE_CLASE[h.clase];
@@ -719,17 +759,22 @@ function vigentesPorId(filas, base, editada, eliminada){
   return Array.from(mapa.values());
 }
 
-// Lana del ejercicio (kg): suma de lana[].kg de las esquilas vigentes.
+// Lana del ejercicio: kg = suma de lana[].kg de las esquilas vigentes. esquilas = esquilas del ejercicio;
+// esquilasSinKg = las que no traen ningún kg (lana vacía o sin kg). La página muestra "falta kg de lana" si
+// todas las esquilas del ejercicio están sin kg, en vez de 0.
 function lanaDelEjercicio(filas, ejercicio){
-  let kg = 0;
+  let kg = 0, esquilas = 0, esquilasSinKg = 0;
   vigentesPorId(filas, 'esquila', 'esquila_editada', 'esquila_eliminada').forEach(function(v){
     if (!v.fecha || ejercicioDe(v.fecha) !== ejercicio) return;
+    esquilas++;
+    let hayKg = false;
     (Array.isArray(v.det.lana) ? v.det.lana : []).forEach(function(l){
       const k = num(l.kg);
-      if (k !== null) kg += k;
+      if (k !== null) { kg += k; hayKg = true; }
     });
+    if (!hayKg) esquilasSinKg++;
   });
-  return kg;
+  return {kg: kg, esquilas: esquilas, esquilasSinKg: esquilasSinKg};
 }
 
 // Resultado económico (formulas.md §6). lana = {kg, precio}; el resto son US$.

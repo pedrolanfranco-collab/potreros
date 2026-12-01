@@ -103,7 +103,7 @@ console.log('Prueba 1: ejemplo de formulas.md §7 (acepta 6.800 kg, 7.792 kg, PB
     bov.kgIni + ' / ' + bov.kgFin);
   chequear('ejemplo 7: producción vacuna 6.800 kg', cerca(bov.produccion, 6800), String(bov.produccion));
   chequear('ejemplo 7: producción ovina 0 kg', cerca(ovi.produccion, 0), String(ovi.produccion));
-  const lana = G.lanaDelEjercicio(filas, 2026);
+  const lana = G.lanaDelEjercicio(filas, 2026).kg;
   chequear('ejemplo 7: lana 400 kg', lana === 400, String(lana));
   chequear('ejemplo 7: carne equivalente 7.792 kg', cerca(G.carneEquivalente(bov.produccion, ovi.produccion, lana), 7792));
 
@@ -730,6 +730,86 @@ console.log('Prueba 28: inicial de un ejercicio que no es el arranque (2027) = e
   chequear('2026 sin tramo: inicial = foto de la carga (100)', i26sin.Vacas === 100, JSON.stringify(i26sin));
   const i27ej = G.inicialPropios([], seed27, PROPIOS, 2027, '2026-09-30', {}, false);
   chequear('2027 sin hechos: inicial = seed (100)', i27ej.Vacas === 100, JSON.stringify(i27ej));
+}
+
+console.log('Prueba 29: corrección de un tipo que el motor no conoce, sin original en el registro, no revierte: queda pendiente (correccion_sin_original)');
+{
+  secuencia = 0;
+  const seedV = seedVacas(20);
+  const aj = correr('ajuste sin original', [
+    ev('correccion', POT, '02/04/2027', {accion: 'eliminar', tipoOriginal: 'ajuste_manual', fechaOriginal: '01/04/2027',
+      categoria: 'Vacas', cantidad: 35, dueno: PROPIO,
+      reversar: {tipo: 'restar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 35}})
+  ], seedV, {});
+  chequear('sin original: no aplica la reversión (existencia queda en 20, no en -15)', celda(aj.exist, POT, 'Vacas', PROPIO) === 20,
+    String(celda(aj.exist, POT, 'Vacas', PROPIO)));
+  chequear('sin original: no hay hechos de reversión', aj.hechos.filter(function(h){ return h.clase === 'reversion'; }).length === 0);
+  const p = aj.pendientes.filter(function(x){ return x.motivo === 'correccion_sin_original'; });
+  chequear('sin original: un pendiente correccion_sin_original', p.length === 1, JSON.stringify(aj.pendientes));
+  chequear('sin original: el pendiente trae fecha, potrero, categoria, cantidad y tipoOriginal',
+    !!p[0] && p[0].fecha === '2027-04-01' && p[0].potrero === POT && p[0].categoria === 'Vacas' && p[0].cantidad === 35 &&
+    p[0].tipoOriginal === 'ajuste_manual', JSON.stringify(p[0]));
+  chequear('sin original: no cae en correccion_sin_datos', !aj.pendientes.some(function(x){ return x.motivo === 'correccion_sin_datos'; }));
+}
+{
+  // El mismo ajuste con su original en el registro (eventIdOriginal presente): se anula por id, sin pendiente.
+  secuencia = 0;
+  const aj2 = correr('ajuste con original', [
+    ev('ajuste_manual', POT, '01/04/2027', {categoria: 'Vacas', cantidad: 5, dueno: PROPIO}, 'AJ-1'),
+    ev('correccion', POT, '02/04/2027', {accion: 'eliminar', tipoOriginal: 'ajuste_manual', eventIdOriginal: 'AJ-1',
+      fechaOriginal: '01/04/2027', categoria: 'Vacas', cantidad: 5, dueno: PROPIO,
+      reversar: {tipo: 'restar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 5}})
+  ], seedVacas(20), {});
+  chequear('ajuste con original en el registro: no queda correccion_sin_original',
+    !aj2.pendientes.some(function(x){ return x.motivo === 'correccion_sin_original'; }), JSON.stringify(aj2.pendientes));
+  chequear('ajuste con original en el registro: el original no queda pendiente como tipo desconocido',
+    !aj2.pendientes.some(function(x){ return x.motivo === 'tipo_desconocido'; }), JSON.stringify(aj2.pendientes));
+}
+
+console.log('Prueba 30: original y reversión anulados por parecido salen de las columnas; una reversión sin par sigue en reversiones');
+{
+  secuencia = 0;
+  const seedC = seedVacas(20);
+  const par = correr('compra de prueba borrada', [
+    ev('compra', POT, '01/03/2027', {categoria: 'Vacas', dueno: PROPIO, cantidad: 211, fin: {kilosPie: 40000, importe: 90000}}, 'C-T'),
+    ev('correccion', POT, '02/03/2027', {accion: 'eliminar', tipoOriginal: 'compra', fechaOriginal: '01/03/2027',
+      categoria: 'Vacas', cantidad: 211, dueno: PROPIO,
+      reversar: {tipo: 'restar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 211}})
+  ], seedC, {});
+  const fp = filaDe(par.rows, 'Vacas');
+  chequear('par: compras en 0 (no +211)', fp.compras === 0, String(fp.compras));
+  chequear('par: reversiones en 0 (no -211)', fp.reversiones === 0, String(fp.reversiones));
+  chequear('par: existencia final sigue igual al seed (20)', fp.final === 20 && celda(par.exist, POT, 'Vacas', PROPIO) === 20, String(fp.final));
+  chequear('par: identidad final = inicial + Σ columnas', fp.final === COLS.reduce(function(s, k){ return s + fp[k]; }, fp.inicial));
+
+  secuencia = 0;
+  const suelta = correr('reversión sin par', [
+    ev('correccion', POT, '02/03/2027', {accion: 'eliminar', tipoOriginal: 'venta', fechaOriginal: '01/03/2027',
+      categoria: 'Vacas', cantidad: 5, dueno: PROPIO,
+      reversar: {tipo: 'sumar', potrero: POT, categoria: 'Vacas', dueno: PROPIO, cantidad: 5}})
+  ], seedC, {});
+  const fs = filaDe(suelta.rows, 'Vacas');
+  chequear('sin par: la reversión queda en reversiones (+5)', fs.reversiones === 5, String(fs.reversiones));
+  chequear('sin par: final = 25 (identidad con existencias)', fs.final === 25 && celda(suelta.exist, POT, 'Vacas', PROPIO) === 25, String(fs.final));
+}
+
+console.log('Prueba 31: lana: esquilas sin kg se cuentan aparte (no suman 0 como si hubiera lana)');
+{
+  const esq = function(id, fecha, lana){ secuencia++; return {id: secuencia, event_id: 'E' + id, establecimiento: 'campo_prueba',
+    tipo: 'esquila', potrero: POT, detalle: {id: id, lana: lana}, fecha_cliente: fecha,
+    creado_en: new Date(Date.UTC(2026, 8, 1) + secuencia * 1000).toISOString()}; };
+  const sol = G.lanaDelEjercicio([esq('e1', '15/11/2026', [{tipo: 'vellon', bultos: 10, kg: 400}])], 2026);
+  chequear('lana: una esquila con kg → kg 400, esquilas 1, sin kg 0', sol.kg === 400 && sol.esquilas === 1 && sol.esquilasSinKg === 0, JSON.stringify(sol));
+  const vacia = G.lanaDelEjercicio([esq('e2', '15/11/2026', [])], 2026);
+  chequear('lana: esquila con lana vacía → sin kg 1, kg 0', vacia.esquilas === 1 && vacia.esquilasSinKg === 1 && vacia.kg === 0, JSON.stringify(vacia));
+  const nula = G.lanaDelEjercicio([esq('e3', '15/11/2026', [{tipo: 'vellon', bultos: 3, kg: null}])], 2026);
+  chequear('lana: kg null → sin kg 1', nula.esquilas === 1 && nula.esquilasSinKg === 1 && nula.kg === 0, JSON.stringify(nula));
+  const mix = G.lanaDelEjercicio([esq('e4', '15/11/2026', [{tipo: 'vellon', bultos: 2, kg: 100}]), esq('e5', '20/11/2026', [])], 2026);
+  chequear('lana: mezcla → kg 100, esquilas 2, sin kg 1', mix.kg === 100 && mix.esquilas === 2 && mix.esquilasSinKg === 1, JSON.stringify(mix));
+  const otro = G.lanaDelEjercicio([esq('e6', '01/11/2025', [{kg: 50}])], 2026);
+  chequear('lana: esquila de otro ejercicio no cuenta', otro.esquilas === 0 && otro.kg === 0, JSON.stringify(otro));
+  const sinEsq = G.lanaDelEjercicio([], 2026);
+  chequear('lana: sin esquilas → 0 y no falta nada', sinEsq.esquilas === 0 && sinEsq.esquilasSinKg === 0 && sinEsq.kg === 0, JSON.stringify(sinEsq));
 }
 
 console.log('');

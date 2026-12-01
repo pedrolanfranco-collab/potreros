@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XhdcqafNoxYQOvzo9/ZsVERZgHPFPcBB0SF7nGpCHCU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Riu3nO7ZFEaoOqENAB+KSPAaC/AflDckweiAzrcZIDY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <title>Gestión del ejercicio</title>
@@ -376,6 +376,14 @@ function tarjeta(titulo, valor, unidad, nota, faltaTxt){
   return '<div class="tarjeta"><span>' + esc(titulo) + '</span>' + v + (nota ? '<small>' + nota + '</small>' : '') + '</div>';
 }
 
+// Lana: si hay esquilas en el ejercicio y ninguna trae kg, "falta kg de lana" (no 0). Si solo algunas faltan, se
+// muestra el total con una nota.
+function tarjetaLana(lana){
+  var sinTodos = lana.esquilas > 0 && lana.esquilasSinKg === lana.esquilas;
+  var nota = !sinTodos && lana.esquilasSinKg > 0 ? lana.esquilasSinKg + ' esquila(s) sin kg de lana' : '';
+  return tarjeta('Lana', sinTodos ? null : fmt(lana.kg, 1), 'kg', esc(nota), 'kg de lana');
+}
+
 function renderResumen(c){
   var r = c.resumen, ini = c.inicial;
   var p = function(x, d){ return fmt(x, d); };
@@ -402,7 +410,7 @@ function renderResumen(c){
       'machos ' + p(r.senalada.machos, 0) + ' · hembras ' + p(r.senalada.hembras, 0) +
         (r.ovejasDeApp && r.ovejas !== null ? ' · sobre ' + p(r.ovejas, 0) + ' ovejas encarneradas (dato de la app)' : ''),
       'ovejas encarneradas (cargalas en Datos del año)') +
-    tarjeta('Lana', p(r.lana, 1), 'kg', '') +
+    tarjetaLana(r.lana) +
     tarjeta('Lluvia del ejercicio', p(r.lluvia, 1), 'mm', '') +
     '</div>' +
     '<p class="referencia">Referencia del Plan Agropecuario, criadores zona Norte, ejercicio 2024-25: 0,75 UG/ha y 82 % de marcación. ' +
@@ -475,7 +483,8 @@ function renderCarga(c){
 
 var MOTIVOS = {
   sin_kilos: 'Compra o venta sin kilos', sin_importe: 'Compra o venta sin importe', tipo_desconocido: 'Tipo de evento desconocido',
-  correccion_sin_datos: 'Corrección sin datos del original', baja_sin_causa: 'Baja sin causa', carga_en_periodo: 'Carga inicial dentro del período',
+  correccion_sin_datos: 'Corrección sin datos del original', correccion_sin_original: 'Corrección de un ajuste que no está en el registro',
+  baja_sin_causa: 'Baja sin causa', carga_en_periodo: 'Carga inicial dentro del período',
   potrero_eliminado_con_animales: 'Potrero eliminado con animales', potrero_eliminado_descartado: 'Evento en un potrero ya eliminado'
 };
 function renderPendientes(c){
@@ -490,7 +499,8 @@ function renderPendientes(c){
     grupos[m].forEach(function(p){
       var fecha = p.fecha || c.fechaDeEv[p.eventId] || '';
       var cant = p.cantidad !== undefined ? p.cantidad : (p.n !== undefined ? p.n : null);
-      var det = p.propios !== undefined ? 'propios ' + p.propios + ', ajenos ' + p.ajenos : (p.detalle || '');
+      var det = p.propios !== undefined ? 'propios ' + p.propios + ', ajenos ' + p.ajenos
+        : p.tipoOriginal ? 'tipo original: ' + p.tipoOriginal : (p.detalle || '');
       html += '<tr><td class="txt">' + esc(fechaDMY(fecha) || '') + '</td><td class="txt">' + esc(p.tipo || '') + '</td><td class="txt">' + esc(p.potrero || '') +
         '</td><td class="txt">' + esc(p.categoria || '') + '</td>' + (cant === null ? '<td></td>' : celda(cant, 0)) + '<td class="txt">' + esc(det) + '</td></tr>';
     });
