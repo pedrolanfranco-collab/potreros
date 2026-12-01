@@ -17,7 +17,7 @@ queda marcada **[decisión]** para que Pedro la confirme o la cambie.
   criterio de la app (`esDuenoAjeno`). Todo lo demás es ajeno. `""` (sin firma) es propio.
 - **Hechos, sin piso** (la app resta con piso 0 por celda, ver `efectos.md` §5): el motor cuenta lo que pasó de verdad
   (ventas, muertes y consumo por su `cantidad`) y no corta en 0. Una celda potrero × categoría × dueño que da
-  negativa es un animal que **faltaba en la app**, y va a Pendientes **[decisión, pregunta 8 de `diseno.md`]**. No se
+  negativa es un animal que **faltaba en la app**, y va a Pendientes (**decisión de Pedro, 1/12/2026: opción A**). No se
   replica el piso de la app (ver `motor.md`).
 - **Especies**: bovino y ovino entran en producción y resultados. Los equinos cuentan solo en la carga (UG) y, si se
   venden, como venta **[decisión]**.

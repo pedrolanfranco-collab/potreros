@@ -288,7 +288,7 @@ adelante); el tramo julio–agosto se carga a mano; se empieza de cero, sin la C
 6. ¿Tenés la declaración jurada DICOSE al 30/06/2026? Sirve para controlar la existencia al 1/jul calculada hacia
    atrás.
 7. ~~Ingresos de septiembre y período de carga~~ Resuelto: período de carga hasta el 30/09/2026 en los dos campos.
-8. Cuando la app no tenía el stock de lo que se vendió, murió o se consumió, ¿la Carpeta cuenta lo que pasó de verdad
-   (recomendado; la diferencia aparece en el cuadre como "faltaba en la app") o solo lo que la app pudo restar?
+8. ~~Stock que faltaba en la app~~ Resuelto (opción A): la Carpeta cuenta lo que pasó de verdad; lo que faltaba en la
+   app queda negativo y va a Pendientes.
 9. Compras de prueba del 8 y 9/10/2026 en La Vuelta ("PRUEBA", "Remate" de 100 Terneros, etc.): la mayoría se
    borraron. El motor va a listar en Pendientes las compras que sigan vigentes, para que confirmes cuáles son reales.
