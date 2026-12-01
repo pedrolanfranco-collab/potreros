@@ -18,7 +18,10 @@ Agropecuario; se toma su método para que los números sean comparables con el m
 **Qué es propio y qué es ajeno**
 - La Vuelta: **propios** = Pedro Lanfranco, Silvia Dutra y Fideicomiso, una sola firma. **Ajeno** = Walter
   Lanfranco (Pichino).
-- María Laura: **a definir** (Silvia, Perico, Mili, Juan Pablo, Fito).
+- María Laura (decisión de Pedro, 1/12/2026, "en principio"): **propio** = Silvia. **Ajenos** = Perico, Mili, Juan
+  Pablo y Fito.
+- Consolidada: propios = Pedro Lanfranco, Silvia Dutra y Fideicomiso en La Vuelta, más Silvia en María Laura (en la
+  app de María Laura figura como "Silvia" y se mapea a "Silvia Dutra", `mapeoDuenos`).
 - Ojo: la app considera ajeno a quien no está en `CONFIG.duenos` (`esDuenoAjeno()`), y Walter sí está. La página de
   gestión usa su propia lista (`gestion.duenosAjenos` en el config) **sin cambiar el comportamiento de las apps**.
 
@@ -152,7 +155,7 @@ Se reusa la extracción de la skill `zureo-carpeta-verde` (`cargar_zureo.py`) y 
 
 ## 9. Preguntas abiertas para Pedro
 
-1. María Laura: de Silvia, Perico, Mili, Juan Pablo y Fito, ¿quiénes son propios y quiénes ajenos?
+1. ~~María Laura: ¿quiénes son propios?~~ Resuelto: solo Silvia (1/12/2026).
 2. María Laura: ¿qué querés ver en su carpeta? ¿Tiene contabilidad propia en Zureo, cuentas separadas o va por fuera?
 3. Superficie de pastoreo de cada campo, y el área de los 3 potreros de María Laura que no la tienen.
 4. Clasificación de los gastos: ¿qué códigos son de la casa o la familia (no entran en el costo de producción)?
