@@ -1,0 +1,49 @@
+# Gestión del ejercicio
+
+Página que lleva el ejercicio ganadero de La Vuelta y María Laura: existencias propias, balance por categoría,
+carga por mes, pendientes y los datos que se cargan a mano del año. Calcula todo desde los eventos que cargan las apps
+de potreros (`eventos_sync`) y el stock (`stock_potreros`). **Solo escribe** en `gestion_parametros` y
+`gestion_tramo_manual`; el resto es lectura.
+
+## Dónde está y cómo entrar
+
+- Dirección: `pedrolanfranco-collab.github.io/potreros/gestion/`
+- Entrar con un usuario de Supabase Auth que esté en la tabla `gestion_usuarios`. El alta (crear el usuario en el panel
+  y agregar la fila) está en `scripts/gestion/README.md`.
+
+## Qué muestra cada pestaña
+
+- **Resumen físico:** superficie de pastoreo, existencias propias al inicio y a hoy (o al cierre), carga UG/ha del
+  último mes cerrado y promedio, nacimientos, marcación, muertes y mortandad, consumo, señalada, lana y lluvia.
+  Al pie, la referencia del Plan Agropecuario.
+- **Existencias:** el balance por categoría (solo dueños propios: inicial, columnas y final) y el cuadre contra
+  `stock_potreros`. Si lo que calcula la app no coincide con la foto de stock, el cuadre lo muestra categoría por
+  categoría.
+- **Carga por mes:** UG total, UG ajena y UG/ha de cada mes cerrado.
+- **Pendientes:** eventos que el cálculo no pudo aplicar, agrupados por motivo. Se corrigen en la app de potreros, no acá.
+- **Datos del año:** parámetros del ejercicio (factor de lana, pesos por categoría), tramo manual del 1/jul al arranque,
+  y las cifras que no vienen de eventos (vacas entoradas, ovejas encarneradas).
+
+## Dónde están las fórmulas
+
+- `docs/carpeta-verde/`: `formulas.md` (cada indicador), `motor.md` (cómo cada evento suma o resta, y los pendientes),
+  `efectos.md` (efecto por tipo de evento) y `diseno.md`.
+- El motor es `gestion/calculo.js`. Sus pruebas: `node tests/probar_gestion.js` y
+  `node tests/probar_gestion_pagina.js gestion/index.html`.
+
+## Mantenimiento
+
+- **Regenerar `gestion/datos-campos.js`** (datos de los campos y superficies, desde `template/configs/`), desde la raíz
+  del repo:
+
+  ```
+  node gestion/generar.js
+  ```
+
+  Con `--check` solo verifica que esté al día.
+- **CSP:** la página tiene Content-Security-Policy. Después de editar su `<script>`, correr:
+
+  ```
+  node template/csp_paginas.js
+  ```
+  (con `--check` solo verifica). Sin eso, el navegador puede bloquear el script sin avisar.
