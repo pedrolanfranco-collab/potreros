@@ -142,7 +142,9 @@ cod, out, err = correr(["--tipo", "evento", "--potrero", "11"], fake)
 chequear("evento sin --trabajo: no carga", cod == 1 and not fake.posts() and "NO SE CARGA" in err, (cod, err))
 
 fake = FakeSupa()
-cod, out, err = correr(["--tipo", "evento", "--trabajo", "Pesada", "--fecha", "30/11/2026"], fake)
+# 1/12/2026: era "30/11/2026" fijo y la prueba empezó a fallar ese día (dejó de ser futura).
+FUTURA = (datetime.date.today() + datetime.timedelta(days=30)).strftime("%d/%m/%Y")
+cod, out, err = correr(["--tipo", "evento", "--trabajo", "Pesada", "--fecha", FUTURA], fake)
 chequear("hecho con fecha futura: no carga", cod == 1 and not fake.posts(), (cod, err))
 
 fake = FakeSupa()

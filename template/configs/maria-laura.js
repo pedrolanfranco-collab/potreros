@@ -250,7 +250,7 @@ module.exports = {
   "themeColor": "#7a5236",
   "nombre": "María Laura",
   "subtitulo": "Gestión de hacienda por potrero y dueño",
-  "versionPc": "4.15",
+  "versionPc": "4.16",
   "versionMovil": "4.13",
   "manejo": true,
   "entore": true,
