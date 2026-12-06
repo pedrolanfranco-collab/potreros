@@ -767,6 +767,16 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('CSP: manifest y service worker salen de self (default-src y script-src \'self\', sin none ni externos)',
     /default-src 'self'/.test(cspMeta) && /script-src 'self'/.test(cspMeta) && !/(worker|manifest)-src/.test(cspMeta));
 
+  // Formato de números: nunca "-0" (6/12/2026: la tarjeta de consumo mostraba "-0 cab."). Se toma fmt() del HTML.
+  {
+    const srcFmt = (/function fmt\(n, d\)\{[\s\S]*?\n\}/.exec(htmlOriginal) || [])[0];
+    let fw = null;
+    if (srcFmt) { const cx = {}; require('vm').createContext(cx); require('vm').runInContext(srcFmt + '; this.fmt = fmt;', cx); fw = cx.fmt; }
+    chequear('fmt: -0, -0,2 y -0,004 se muestran como 0 (sin "-0")',
+      typeof fw === 'function' && fw(-0) === '0' && fw(-0.2) === '0' && fw(-0.004, 2) === '0,00' && fw(-3) === '-3' && fw(1012) === '1.012',
+      typeof fw === 'function' ? [fw(-0), fw(-0.2), fw(-0.004, 2), fw(-3), fw(1012)].join(' | ') : 'no encontré fmt() en el HTML');
+  }
+
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);
   chequear('no hubo errores de JavaScript en la página', errores.length === 0, errores.slice(0, 3).join(' | '));
