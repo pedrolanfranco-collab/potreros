@@ -15,12 +15,15 @@ const PREFIJO = CACHE.replace(/[0-9.]+$/, '');
 const SHELL = ['index.html', 'calculo.js', 'datos-campos.js', 'manifest.json',
   'icon-48x48.png', 'icon-72x72.png', 'icon-96x96.png', 'icon-144x144.png', 'icon-192x192.png', 'icon-512x512.png'];
 const ALCANCE = self.registration.scope;           // https://.../potreros/gestion/
+const ORIGEN = new URL(ALCANCE).origin;            // el de la app (no depende de self.location)
 const RUTA_ALCANCE = new URL(ALCANCE).pathname;    // /potreros/gestion/
+// Lo que se precarga al instalar (mismo nombre que en las demás apps: lo revisa tests/probar_sw_offline.js).
+const PRECACHE_URLS = ['.', ...SHELL];
 
 // Clave de caché de una URL de la app shell, o null si esa URL no es parte de la shell.
 // "" (la raíz del alcance) y "index.html" son la misma página, y la query (?campo=...) no cambia el archivo.
 function claveShell(url){
-  if (url.origin !== self.location.origin) return null;          // nunca cross-origin
+  if (url.origin !== ORIGEN) return null;                         // nunca cross-origin
   if (/(^|\.)supabase\.co$/.test(url.hostname)) return null;     // nunca Supabase
   if (!url.pathname.startsWith(RUTA_ALCANCE)) return null;       // solo dentro del alcance
   const nombre = url.pathname.slice(RUTA_ALCANCE.length) || 'index.html';
@@ -31,7 +34,7 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE).then(cache => Promise.all(
       // de a uno: si un archivo falla, los demás igual se guardan
-      ['.', ...SHELL].map(n => cache.add(claveShell(new URL(n, ALCANCE)) || new URL(n, ALCANCE).href).catch(() => {}))
+      PRECACHE_URLS.map(n => cache.add(claveShell(new URL(n, ALCANCE)) || new URL(n, ALCANCE).href).catch(() => {}))
     )).catch(() => {})
   );
   self.skipWaiting();
