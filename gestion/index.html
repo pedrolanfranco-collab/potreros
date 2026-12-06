@@ -2,9 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Riu3nO7ZFEaoOqENAB+KSPAaC/AflDckweiAzrcZIDY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V+FE/z87eaAmDgzOdg+oUvNE5KGjdn6zLWUOgVhkIu0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192x192.png">
 <title>Gestión del ejercicio</title>
 <!--
   Gestión del ejercicio (Fase 2, docs/carpeta-verde/pagina.md). Página hecha a mano, PC y celular.
@@ -44,6 +46,7 @@ label{font-size:13px;color:var(--suave);display:inline-flex;flex-direction:colum
 #estado{font-size:13px;color:var(--suave);margin:6px 0 0}
 #estado.mal{color:var(--rojo);font-weight:600}
 main{padding:14px 16px 40px;max-width:1100px;margin:0 auto}
+footer.pie{max-width:1100px;margin:0 auto;padding:0 16px 20px;color:var(--suave);font-size:12px;text-align:right}
 .aviso{background:var(--ocre-claro);border:2px solid var(--ocre);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .aviso.mal{background:var(--rojo-claro);border-color:var(--rojo);color:var(--rojo)}
 .aviso[hidden]{display:none}
@@ -129,6 +132,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
+<footer class="pie">Gestión <span id="version">v1.0</span></footer>
 
 <script src="calculo.js"></script>
 <script src="datos-campos.js"></script>
@@ -794,6 +798,15 @@ async function accion(fn, msg){
 }
 
 eventos();
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.0). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.0';
+document.getElementById('version').textContent = VERSION_PAGINA;
+// Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){ /* sin caché: la página sigue andando con red */ });
+  });
+}
 (async function arrancar(){
   var s = await sesionVigente();
   if (!s) { mostrarLogin(''); return; }
