@@ -269,6 +269,37 @@ python scripts\hermes\anotar_trabajo.py --tipo anular --event-id 0bc31e29-7883-4
 El id que va en `--event-id` es el del **manejo** (`detalle.id`, el que imprime la simulación), no el `event_id`
 de la fila. Corregir y anular no tocan el stock.
 
+## Perfiles de WhatsApp: consulta y carga por MCP (6/12/2026)
+
+La gente de los campos habla con Hermes por WhatsApp, cada número con su **perfil** (`profile_routes` en el
+`config.yaml` del gateway; los números viven solo ahí, nunca en el repo). Los perfiles los arma
+`armar_perfiles_consulta.py` (corre con el Python de Hermes, que tiene PyYAML; es repetible):
+
+```
+C:\Users\Pedro\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe scripts\hermes\armar_perfiles_consulta.py          # todos
+C:\Users\Pedro\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe scripts\hermes\armar_perfiles_consulta.py felipe   # uno
+```
+
+- Todos consultan con `consultar_mcp.py` (nivel y campos por perfil). Sin terminal, archivos, memoria ni skills.
+- **`platform_toolsets.whatsapp` nombra los servidores** (`[consulta]`, o `[consulta, carga]`). Desde Hermes v0.23 una
+  lista vacía apaga también los MCP: el 6/12/2026 los perfiles quedaron sin datos hasta que se cambió. Después de
+  cada actualización de Hermes: `hermes -p duenos chat -q "cuantos terneros hay en La Vuelta"` tiene que usar herramientas.
+- El perfil **felipe** además **carga** con `cargar_mcp.py`: mover animales (misma categoría y dueño), nacimiento,
+  muerte, vacas al entore y tactos. No anula ni corrige cargas.
+  - **El candado**: antes de escribir, el servidor le pregunta a la persona por WhatsApp (MCP *elicitation*) un
+    resumen y "¿Lo cargo? SI / NO". Solo con SI escribe; NO, sin respuesta en 5 minutos o cualquier error = no
+    escribe. El modelo no puede contestar esa pregunta.
+  - Necesita `protocol: legacy` (con `auto` no hay pregunta y la carga no escribe) y `timeout` de la herramienta
+    (420) mayor que `elicitation.timeout` (300). El script los deja así.
+  - Cada evento sale firmado (`detalle.usuario` = la firma, `detalle.v` = `hermes-mcp-1.0`, `dispositivo` =
+    `hermes-script`). Después de cada carga, y también cuando "no se sabe" si entró, Hermes le avisa a Pedro con
+    `hermes send` (`HERMES_CARGA_AVISAR`).
+  - Auditar: `select * from eventos_sync where detalle->>'v' = 'hermes-mcp-1.0' order by creado_en desc;`
+  - Pruebas: `probar_cargar_mcp.py` (red falsa; con el venv de los MCP también prueba el servidor MCP de verdad
+    en memoria). Para probar un perfil sin la rama mergeada: `POTREROS_HERMES_SCRIPTS=<carpeta de la rama>`.
+  - **No** probar cargas con `hermes chat -q` contra la base real: la primera carga de un perfil nuevo se prueba
+    por WhatsApp con Pedro mirando (primero un NO, después un SI).
+
 ## Qué no hace
 
 - No compra ni vende hacienda, no registra guías, no hace caravanas ni sanidad, no toca el campo ajeno ni los
