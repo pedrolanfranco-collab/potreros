@@ -14,6 +14,9 @@
  * parámetro sin mandar null, aviso si la respuesta vuelve vacía, tramo con importe_usd, PATCH anulado=true, 401 renueva
  * el token una vez y reintenta (y vuelve al login si sigue fallando), 403 = sin permiso (no sesión vencida), inicial de
  * un ejercicio posterior (2027), sesión guardada, salir, y que no haya onclick= en el HTML.
+ * PWA (bloque 20): manifest.json (campos, iconos con dimensiones reales leídas del IHDR), sw.js (CACHE = pie de la
+ * página, solo la app shell, nunca Supabase ni POST, network-first, limpieza solo de cachés propias), registro de sw.js
+ * en la página y CSP (csp_paginas.js) al día.
  * Uso: node tests/probar_gestion_pagina.js gestion/index.html
  */
 const fs = require('fs');
@@ -199,6 +202,7 @@ function abrir(o = {}){
     beforeParse(win){
       win.addEventListener('error', e => errores.push('window.error: ' + e.message));
       if (o.sesion) win.sessionStorage.setItem('gestion_sesion', JSON.stringify(o.sesion));
+      if (o.serviceWorker) Object.defineProperty(win.navigator, 'serviceWorker', { value: o.serviceWorker, configurable: true });
       win.fetch = async (url, opt = {}) => {
         const metodo = opt.method || 'GET', h = opt.headers || {};
         const body = opt.body !== undefined ? JSON.parse(opt.body) : undefined;
@@ -633,6 +637,135 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   } else {
     chequear('mortandad sin meses cerrados muestra "falta existencia promedio"', /falta existencia promedio/.test(tmu), tmu);
   }
+
+  // 20. PWA: manifest, iconos, sw.js (app shell solamente) y registro. Sin red: todo local y con fetch falso.
+  const dirG = path.join(raiz, 'gestion');
+  const man = JSON.parse(fs.readFileSync(path.join(dirG, 'manifest.json'), 'utf8'));
+  chequear('manifest: nombre, nombre corto, descripción, display standalone y colores de la app',
+    man.name === 'Gestión del ejercicio' && man.short_name === 'Gestión' && /La Vuelta y María Laura/.test(man.description || '')
+    && man.display === 'standalone' && man.background_color === '#f3ecd9' && man.theme_color === '#2b3a24');
+  chequear('manifest: start_url y scope dentro de /potreros/gestion/',
+    man.start_url === '/potreros/gestion/' && man.scope === '/potreros/gestion/' && man.start_url.startsWith(man.scope));
+  const TAMANOS = [48, 72, 96, 144, 192, 512];
+  chequear('manifest: iconos de 48, 72, 96, 144, 192 y 512, y el 512 es "any maskable"',
+    TAMANOS.every(t => (man.icons || []).some(i => i.sizes === t + 'x' + t && i.type === 'image/png'))
+    && (man.icons || []).some(i => i.sizes === '512x512' && /maskable/.test(i.purpose || '') && /any/.test(i.purpose || '')));
+  for (const i of man.icons || []) {
+    const ruta = path.join(dirG, i.src);
+    let dims = null, esPng = false;
+    if (fs.existsSync(ruta)) {
+      const b = fs.readFileSync(ruta);
+      esPng = b.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+      dims = esPng ? b.readUInt32BE(16) + 'x' + b.readUInt32BE(20) : null;   // IHDR: ancho y alto
+    }
+    chequear('icono ' + i.src + ' existe, es PNG y mide ' + i.sizes, esPng && dims === i.sizes, dims + ' vs ' + i.sizes);
+  }
+
+  // sw.js: se evalúa en una vm con self, caches y fetch falsos. No hay red ni service worker real.
+  const swSrc = fs.readFileSync(path.join(dirG, 'sw.js'), 'utf8');
+  const ORIGEN = 'https://ejemplo.github.io', ALC = ORIGEN + '/potreros/gestion/';
+  const cacheVersion = (/const CACHE = '([^']+)'/.exec(swSrc) || [])[1];
+  const pieVersion = (/var VERSION_PAGINA = '([^']+)'/.exec(htmlOriginal) || [])[1];
+  chequear('sw.js CACHE (' + cacheVersion + ') = gestion-' + pieVersion + ' del pie de la página',
+    !!cacheVersion && !!pieVersion && cacheVersion === 'gestion-' + pieVersion, cacheVersion + ' vs ' + pieVersion);
+  chequear('el pie de la página muestra "Gestión " + la misma versión',
+    new RegExp('<footer class="pie">Gestión <span id="version">' + pieVersion + '</span></footer>').test(htmlOriginal));
+
+  const almacen = {};
+  let redFalla = false, pedidosRed = [];
+  const cachesFake = {
+    open: async n => { almacen[n] = almacen[n] || new Map(); const m = almacen[n];
+      return { put: async (k, v) => { m.set(k, v); }, add: async k => { m.set(k, new Response('shell', { status: 200 })); } }; },
+    match: async k => { for (const m of Object.values(almacen)) if (m.has(k)) return m.get(k); return undefined; },
+    keys: async () => Object.keys(almacen),
+    delete: async n => { delete almacen[n]; return true; },
+  };
+  const fetchFake = async req => { pedidosRed.push(req.url); if (redFalla) throw new TypeError('sin red');
+    return new Response('nuevo', { status: 200 }); };
+  function cargarSw(){
+    const escuchas = {}, promesas = [];
+    const S = { location: new URL(ALC + 'sw.js'), registration: { scope: ALC }, clients: { claim() {} }, skipWaiting() {},
+      addEventListener(t, f){ escuchas[t] = f; } };
+    vm.runInNewContext(swSrc, { self: S, caches: cachesFake, fetch: fetchFake, Response, URL, Promise, console });
+    return { escuchas, promesas };
+  }
+  // Un evento fetch falso: dice si el worker respondió (respondWith) y con qué promesa.
+  async function pedir(sw, url, metodo = 'GET'){
+    let rs = null;
+    sw.escuchas.fetch({ request: { url, method: metodo, mode: 'navigate' }, respondWith(p){ rs = p; } });
+    return { respondido: rs !== null, resp: rs ? await rs : null };
+  }
+  const sw = cargarSw();
+  chequear('sw: Supabase (GET) no se intercepta ni se cachea',
+    !(await pedir(sw, 'https://skkknfjpwcstefcroqjt.supabase.co/rest/v1/eventos_sync?select=id')).respondido);
+  chequear('sw: Supabase (POST) no se intercepta',
+    !(await pedir(sw, 'https://skkknfjpwcstefcroqjt.supabase.co/rest/v1/gestion_parametros', 'POST')).respondido);
+  chequear('sw: un POST de la misma página no se intercepta',
+    !(await pedir(sw, ALC + 'index.html', 'POST')).respondido);
+  chequear('sw: un GET de otro origen no se intercepta',
+    !(await pedir(sw, 'https://cdn.ejemplo.test/x.js')).respondido);
+  chequear('sw: una página de otra carpeta (fuera del alcance) no se intercepta',
+    !(await pedir(sw, ORIGEN + '/potreros/la-vuelta-pc/index.html')).respondido);
+  chequear('sw: un archivo del alcance que no es app shell (datos) no se intercepta',
+    !(await pedir(sw, ALC + 'eventos.json')).respondido);
+  chequear('sw: index.html (GET de la página) sí responde con network-first',
+    (await pedir(sw, ALC + 'index.html')).respondido);
+  chequear('sw: la raíz del alcance y ?query también son la app shell',
+    (await pedir(sw, ALC)).respondido && (await pedir(sw, ALC + '?campo=la_vuelta')).respondido);
+  chequear('sw: calculo.js y datos-campos.js responden', (await pedir(sw, ALC + 'calculo.js')).respondido
+    && (await pedir(sw, ALC + 'datos-campos.js')).respondido);
+
+  // Install: guarda la app shell (y no toca la red de Supabase). Activate: borra solo cachés de esta app.
+  const insta = cargarSw();
+  let esperoInstall = null;
+  insta.escuchas.install({ waitUntil(p){ esperoInstall = p; } });
+  await esperoInstall;
+  chequear('sw install: guarda index.html del alcance en ' + cacheVersion,
+    !!almacen[cacheVersion] && almacen[cacheVersion].has(ALC + 'index.html') && almacen[cacheVersion].has(ALC + 'icon-192x192.png'));
+  almacen['gestion-v0.9'] = new Map(); almacen['la-vuelta-pc-v4.18'] = new Map();
+  let esperoAct = null;
+  insta.escuchas.activate({ waitUntil(p){ esperoAct = p; } });
+  await esperoAct;
+  chequear('sw activate: borra cachés viejas de ESTA app y deja las de las otras apps del origen',
+    !almacen['gestion-v0.9'] && !!almacen['la-vuelta-pc-v4.18'] && !!almacen[cacheVersion]);
+
+  // Network-first: con red, la respuesta nueva; sin red, la copia guardada (no un 503 si hay copia).
+  redFalla = false;
+  const conRed = await pedir(sw, ALC + 'index.html');
+  chequear('sw network-first: con red responde lo nuevo', conRed.resp && (await conRed.resp.text()) === 'nuevo');
+  redFalla = true;
+  const sinRed = await pedir(sw, ALC + 'index.html');
+  chequear('sw network-first: sin red responde la copia guardada (no 503)', sinRed.resp && sinRed.resp.status === 200
+    && (await sinRed.resp.text()) === 'nuevo' && sinRed.resp.status !== 503);
+  redFalla = false;
+
+  // La página registra sw.js (con navigator.serviceWorker falso, al cargar).
+  const registros = [];
+  const swFalso = { register(u){ registros.push(u); return Promise.resolve({}); }, addEventListener(){} };
+  const reg = abrir({ sesion: sesionOk(), serviceWorker: swFalso });
+  abiertas.push(reg);
+  await esperar(() => registros.length > 0 && !reg.doc.getElementById('barra').hidden);   // espera a que termine de arrancar
+  chequear('la página registra sw.js al cargar (si el navegador tiene service worker)', registros.length === 1 && registros[0] === 'sw.js',
+    JSON.stringify(registros));
+  const sinSw = abrir({ sesion: sesionOk() });   // navegador sin service worker: no debe fallar
+  abiertas.push(sinSw);
+  await esperar(() => !sinSw.doc.getElementById('barra').hidden);
+  chequear('sin service worker la página carga y muestra la versión del pie',
+    sinSw.doc.getElementById('version').textContent === pieVersion, String(sinSw.doc.getElementById('version').textContent));
+
+  // Manifest y worker enlazados desde la página; y la shell que se precachea existe en la carpeta.
+  chequear('la página enlaza manifest.json, apple-touch-icon y theme-color',
+    /<link rel="manifest" href="manifest.json">/.test(htmlOriginal) && /<link rel="apple-touch-icon" href="icon-192x192.png">/.test(htmlOriginal)
+    && /<meta name="theme-color" content="#2b3a24">/.test(htmlOriginal));
+  const shellFaltan = ['index.html', 'calculo.js', 'datos-campos.js', 'manifest.json'].filter(f => !fs.existsSync(path.join(dirG, f)));
+  chequear('los archivos de la app shell existen en gestion/', shellFaltan.length === 0, shellFaltan.join(', '));
+
+  // CSP: la meta que tiene la página es la que genera csp_paginas.js, y deja manifest y worker a 'self'.
+  const { conCsp } = require('../template/csp_paginas.js');
+  chequear('CSP de gestion/index.html al día (node template/csp_paginas.js no cambia nada)', conCsp(htmlOriginal) === htmlOriginal);
+  const cspMeta = (/http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(htmlOriginal) || [])[1] || '';
+  chequear('CSP: manifest y service worker salen de self (default-src y script-src \'self\', sin none ni externos)',
+    /default-src 'self'/.test(cspMeta) && /script-src 'self'/.test(cspMeta) && !/(worker|manifest)-src/.test(cspMeta));
 
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);
