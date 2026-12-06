@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V+FE/z87eaAmDgzOdg+oUvNE5KGjdn6zLWUOgVhkIu0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EcfqnKBH7yJ7tJ3u5VEojKgMAvp0OeDVJ0cS3SH7p64='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -132,7 +132,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
-<footer class="pie">Gestión <span id="version">v1.0</span></footer>
+<footer class="pie">Gestión <span id="version">v1.1</span></footer>
 
 <script src="calculo.js"></script>
 <script src="datos-campos.js"></script>
@@ -163,7 +163,9 @@ var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct
 // Números en formato uruguayo. null = no se puede calcular (se muestra "falta X", nunca un 0).
 function fmt(n, d){
   if (n === null || n === undefined || !isFinite(n)) return null;
-  return Number(n).toLocaleString('es-UY', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
+  var f = Math.pow(10, d || 0), x = Math.round(Number(n) * f) / f;
+  if (x === 0) x = 0;   // sin "-0": un número que redondea a cero se muestra como 0
+  return x.toLocaleString('es-UY', {minimumFractionDigits: d || 0, maximumFractionDigits: d || 0});
 }
 function falta(txt){ return '<span class="falta">falta ' + esc(txt) + '</span>'; }
 function celda(n, d, txtFalta){
@@ -798,8 +800,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.0). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.0';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.1). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.1';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
