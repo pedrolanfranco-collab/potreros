@@ -89,7 +89,8 @@ async function probarPc(archivo){
   chequear('existe el menú de la izquierda', !!rail);
   if(!rail) return;
   const item = sec => rail.querySelector(`[data-pc-seccion="${sec}"]`);
-  chequear('12 secciones', rail.querySelectorAll('[data-pc-seccion]').length === 12);
+  // 13 desde la v4.19 / 3.18: + "📈 Gestión del ejercicio" (se esconde sola en Pone Chico, ver probar_boton_gestion.js)
+  chequear('13 secciones', rail.querySelectorAll('[data-pc-seccion]').length === 13);
   chequear('"🗺 Mapa" arranca marcado', item('mapa').classList.contains('activo'));
 
   // tarjetas nuevas: Cabezas = vacunos + ovinos + equinos; Con animales = "N de M"

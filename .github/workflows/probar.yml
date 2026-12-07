@@ -256,6 +256,9 @@ jobs:
       - name: Gestión del ejercicio -- página (gestion/index.html) con login y fetch falso, nunca contra Supabase
         run: node tests/probar_gestion_pagina.js gestion/index.html
 
+      - name: "Boton 📈 Gestion del ejercicio (PC) -- en Herramientas y en la barra solo La Vuelta y Maria Laura, abre gestion/?campo=<campo> en otra pestana; Pone Chico y movil/Campo sin boton"
+        run: node tests/probar_boton_gestion.js la-vuelta-pc/index.html maria-laura-pc/index.html pone-chico-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html pone-chico-movil/index.html pone-chico-movil-campo/index.html
+
       - name: "Completar sanidad del baston (18/10/2026) -- el export de Datamars sale igual, con PRODUCTO/DOSIS/POTRERO del catalogo; nunca escribe"
         run: node tests/probar_completar_sanidad.js completar-sanidad/index.html
 

@@ -798,6 +798,7 @@
   <button data-pc-seccion="dicose" title="Movimientos DICOSE"><span aria-hidden="true">📑</span> <span class="pr-txt">Movimientos DICOSE</span></button>
   <button data-pc-seccion="puntos" title="Puntos y reportes"><span aria-hidden="true">📍</span> <span class="pr-txt">Puntos y reportes</span></button>
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
+  <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
   <div class="pr-pie">v__VERSION_PC__ (completa)</div>
 </nav>
@@ -977,6 +978,7 @@
             <button class="btn btn-json" id="btn-lecturas-stock" style="display:none;">📋 Lecturas vs stock</button>
             <button class="btn btn-json" id="btn-faltantes" style="display:none;">⚠ Datos faltantes</button>
             <button class="btn btn-json" id="btn-snig-sin-lectura" style="display:none;">🧾 SNIG sin lectura</button>
+            <button class="btn btn-json" id="btn-gestion" style="display:none;">📈 Gestión del ejercicio</button>
           </div>
         </div>
         <div class="hg">
@@ -8561,6 +8563,7 @@ const SECCIONES_PC = {
   dicose:      { titulo: '📑 Movimientos DICOSE', ids: ['btn-guias'] },
   puntos:      { titulo: '📍 Puntos y reportes', ids: ['btn-puntos', 'btn-limpiezas', 'btn-resync-puntos', 'btn-infraestructura', 'btn-capin-annoni'] },
   exportar:    { titulo: '⬇ Exportar y respaldo', ids: ['btn-exportar-kmz', 'btn-exportar-pdf', 'btn-exportar-pdf-animales', 'btn-exportar-pdf-historial', 'btn-exportar-excel', 'btn-exportar-json', 'btn-importar-json'] },
+  gestion:     { titulo: '📈 Gestión del ejercicio', ids: ['btn-gestion'] },
   dispositivo: { titulo: '⚙ Este dispositivo', ids: ['btn-sincronizar', 'btn-usuario', 'btn-clave-campo', 'btn-instructivo', 'btn-restablecer', 'btn-herramientas'] }
 };
 function botonesSeccionPC(sec){
@@ -8628,6 +8631,14 @@ document.getElementById('pc-seccion').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if(e.key === 'Escape' && document.getElementById('pc-seccion').style.display === 'flex') cerrarSeccionPC();
 });
+/* 📈 Gestión del ejercicio (v4.19 La Vuelta / v4.17 María Laura; Pone Chico no la tiene): abre la página de gestion/ en otra
+   pestaña, con el campo que se está mirando (?campo=). La Gestión pide su propio mail y contraseña. */
+if(CONFIG.gestion){
+  const btnGestion = document.getElementById('btn-gestion');
+  btnGestion.style.display = '';
+  btnGestion.addEventListener('click', ()=> window.open('../gestion/?campo=' + encodeURIComponent(ESTABLECIMIENTO), '_blank'));
+}
+actualizarRailPC();   // la entrada de la barra sigue al botón: en Pone Chico queda escondida
 setTimeout(actualizarRailPC, 0);
 // @pc:end
 document.getElementById('modal-herramientas').addEventListener('click', (e)=>{

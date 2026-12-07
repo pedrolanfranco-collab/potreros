@@ -198,7 +198,7 @@ function abrir(o = {}){
     gestion_tramo_manual: (o.tramo || []).map(t => Object.assign({}, t)),
   };
   let pendiente401 = o.expira401Una ? 1 : 0;
-  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/', virtualConsole: vc,
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/' + (o.query || ''), virtualConsole: vc,
     beforeParse(win){
       win.addEventListener('error', e => errores.push('window.error: ' + e.message));
       if (o.sesion) win.sessionStorage.setItem('gestion_sesion', JSON.stringify(o.sesion));
@@ -804,6 +804,29 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   const notaTab = ($(vec, 'tab-existencias') && $(vec, 'tab-existencias').textContent) || '';
   chequear('pestaña Existencias: la misma separación bajo el total (en vecinos 5)',
     /Existencias propias al .*en potreros [\d.]+ · en vecinos 5/.test(notaTab), notaTab.slice(-200));
+
+  // 22. ?campo= (v1.3, lo manda el botón 📈 de la app de potreros PC): deja elegido el campo de la URL, como si se
+  // apretara su botón. Cualquier otro valor se ignora (queda La Vuelta). Nunca pide datos de otro campo.
+  const qML = abrir({ query: '?campo=maria_laura', sesion: sesionOk() });
+  abiertas.push(qML);
+  await esperar(() => visible(qML, 'app') && qML.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
+  const botonML = qML.doc.querySelector('.campo-btn[data-campo="maria_laura"]');
+  const botonLV = qML.doc.querySelector('.campo-btn[data-campo="la_vuelta"]');
+  chequear('?campo=maria_laura: el botón María Laura queda elegido y La Vuelta no',
+    botonML.getAttribute('aria-pressed') === 'true' && botonLV.getAttribute('aria-pressed') === 'false',
+    botonML.getAttribute('aria-pressed') + ' / ' + botonLV.getAttribute('aria-pressed'));
+  chequear('?campo=maria_laura: las lecturas van a María Laura (establecimiento=eq.maria_laura), no a La Vuelta',
+    qML.llamadas.some(l => l.url.includes('eventos_sync') && l.url.includes('establecimiento=eq.maria_laura'))
+    && !qML.llamadas.some(l => l.url.includes('eventos_sync') && l.url.includes('establecimiento=eq.la_vuelta')));
+  const xyz = abrir({ query: '?campo=xyz', sesion: sesionOk() });
+  abiertas.push(xyz);
+  await esperar(() => visible(xyz, 'app') && xyz.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);
+  chequear('?campo=xyz: se ignora y queda La Vuelta elegida',
+    xyz.doc.querySelector('.campo-btn[data-campo="la_vuelta"]').getAttribute('aria-pressed') === 'true'
+    && xyz.doc.querySelector('.campo-btn[data-campo="maria_laura"]').getAttribute('aria-pressed') === 'false');
+  chequear('?campo=xyz: las lecturas van a La Vuelta y a ningún otro valor',
+    xyz.llamadas.some(l => l.url.includes('eventos_sync') && l.url.includes('establecimiento=eq.la_vuelta'))
+    && !xyz.llamadas.some(l => l.url.includes('establecimiento=eq.xyz')));
 
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);
