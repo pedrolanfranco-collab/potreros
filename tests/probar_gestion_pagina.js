@@ -777,6 +777,34 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
       typeof fw === 'function' ? [fw(-0), fw(-0.2), fw(-0.004, 2), fw(-3), fw(1012)].join(' | ') : 'no encontré fmt() en el HTML');
   }
 
+  // 21. Nota de existencias por lugar (potreros / vecinos / campo ajeno): el total no cambia, y la nota separa lo que
+  // no cuenta la app (vecinos) de lo que sí (potreros). Fixture: un vecino_paso de 5 vaquillonas propias.
+  const vecinoPaso = ev('vecino_paso', '14', '15/10/2026', { vecino: 'Vecino Juan', categoria: 'Vaquillonas 1-2 años', dueno: '', cantidad: 5 });
+  const sinVec = abrir({ eventos: [], sesion: sesionOk() });
+  abiertas.push(sinVec);
+  const vec = abrir({ eventos: [vecinoPaso], sesion: sesionOk() });
+  abiertas.push(vec);
+  await esperar(() => tarjetaDe(vec, 'Existencias propias a hoy') && /en vecinos/.test(tarjetaDe(vec, 'Existencias propias a hoy').textContent));
+  const tarjVec = tarjetaDe(vec, 'Existencias propias a hoy');
+  const tarjSin = tarjetaDe(sinVec, 'Existencias propias a hoy');
+  const nVec = (tarjVec && /en vecinos ([\d.]+)/.exec(tarjVec.textContent)) || null;
+  const nPot = (tarjVec && /en potreros ([\d.]+)/.exec(tarjVec.textContent)) || null;
+  const aNum = t => Number(String(t).replace(/\./g, ''));
+  const valorTarjeta = t => aNum((/^[\d.]+/.exec(t.querySelector('b').textContent.trim()) || [''])[0]);
+  const totVec = tarjVec ? valorTarjeta(tarjVec) : NaN;
+  chequear('existencias a hoy: la nota muestra "en vecinos 5" (el vecino_paso)', !!nVec && aNum(nVec[1]) === 5, tarjVec && tarjVec.textContent);
+  chequear('existencias a hoy: "en potreros" = total − vecinos (lo que cuenta la app)',
+    !!nPot && aNum(nPot[1]) === totVec - 5, (nPot ? nPot[1] : 'sin nota') + ' vs ' + totVec);
+  chequear('existencias a hoy: la nota no menciona campo ajeno si es cero', tarjVec && !/campo ajeno/.test(tarjVec.textContent));
+  chequear('existencias a hoy sin vecinos: no hay nota de vecinos ni de campo ajeno',
+    tarjSin && !/en vecinos|campo ajeno/.test(tarjSin.textContent), tarjSin && tarjSin.textContent);
+  chequear('la nota de vecinos no cambia el total de existencias a hoy',
+    tarjSin && tarjVec && valorTarjeta(tarjSin) === totVec,
+    (tarjSin && valorTarjeta(tarjSin)) + ' vs ' + totVec);
+  const notaTab = ($(vec, 'tab-existencias') && $(vec, 'tab-existencias').textContent) || '';
+  chequear('pestaña Existencias: la misma separación bajo el total (en vecinos 5)',
+    /Existencias propias al .*en potreros [\d.]+ · en vecinos 5/.test(notaTab), notaTab.slice(-200));
+
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);
   chequear('no hubo errores de JavaScript en la página', errores.length === 0, errores.slice(0, 3).join(' | '));

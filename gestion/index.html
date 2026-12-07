@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EcfqnKBH7yJ7tJ3u5VEojKgMAvp0OeDVJ0cS3SH7p64='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nt0wjkTNBFA2Qbgi8ExOhFOijP0euqhTMXMCGvCDrEU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -132,7 +132,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
-<footer class="pie">Gestión <span id="version">v1.1</span></footer>
+<footer class="pie">Gestión <span id="version">v1.2</span></footer>
 
 <script src="calculo.js"></script>
 <script src="datos-campos.js"></script>
@@ -300,7 +300,7 @@ function calcular(){
   var C = CAMPOS[st.campo], ej = st.ejercicio, P = st.params;
   var desde = ej + '-07-01', fin = (ej + 1) + '-06-30', hoy = hoyISO();
   var hasta = hoy < fin ? hoy : fin;
-  var opts = {seed: C.seed, duenosPropios: C.duenosPropios, cargaHasta: C.cargaHasta};
+  var opts = {seed: C.seed, duenosPropios: C.duenosPropios, cargaHasta: C.cargaHasta, nombresViejos: C.nombresViejos};
   var ah = G.armarHechos(st.filas, opts);
   var hechos = ah.hechos;
   var th = hechosTramo();
@@ -314,6 +314,7 @@ function calcular(){
   var bal = G.balance(conTramo, Object.assign({cargaEnInicial: true}, opts), desde, hasta, inicial);
   var exHasta = G.existencias(hechos, C.seed, hasta);
   var propHoy = G.propiosPorCategoria(exHasta, C.duenosPropios);
+  var lugarHoy = G.propiosPorLugar(exHasta, C.duenosPropios);
   var totIni = sumaMapa(inicial), totHoy = sumaMapa(propHoy);
   // El balance cierra si su final por categoría es igual a las existencias propias a la fecha.
   var finPorCat = {};
@@ -364,7 +365,7 @@ function calcular(){
     inicial: inicial, totIni: totIni, totHoy: totHoy, bal: bal, cuadra: cuadra,
     cuadre: cuadrePotreros(exHasta, st.stock), pend: pend, fechaDeEv: fechaDeEv, meses: meses,
     resumen: {
-      sup: sup, ini: totIni, hoy: totHoy, nac: sumaCol(bal, 'nacimientos'), muertes: muertes,
+      sup: sup, ini: totIni, hoy: totHoy, lugarHoy: lugarHoy, nac: sumaCol(bal, 'nacimientos'), muertes: muertes,
       mortandad: mort, existenciaPromedio: promProp,
       ugUltimo: ultimo ? ultimo.ugha : null, ugUltimoAjena: ultimo && sup > 0 ? ultimo.ajena / sup : null,
       ultimoMes: ultimo ? ultimo.mes + '/' + ultimo.anio : null,
@@ -390,6 +391,16 @@ function tarjetaLana(lana){
   return tarjeta('Lana', sinTodos ? null : fmt(lana.kg, 1), 'kg', esc(nota), 'kg de lana');
 }
 
+// Nota con cómo se reparten las existencias propias de hoy entre potreros, vecinos y campo ajeno. Solo muestra las partes
+// que no son cero; el total de arriba no cambia. Los potreros son lo que cuenta la app (stock_potreros).
+function notaLugares(d){
+  var partes = [];
+  if (d.potreros) partes.push('en potreros ' + fmt(d.potreros, 0));
+  if (d.vecinos) partes.push('en vecinos ' + fmt(d.vecinos, 0));
+  if (d.campoAjeno) partes.push('en campo ajeno ' + fmt(d.campoAjeno, 0));
+  return partes.join(' · ');
+}
+
 function renderResumen(c){
   var r = c.resumen, ini = c.inicial;
   var p = function(x, d){ return fmt(x, d); };
@@ -400,7 +411,8 @@ function renderResumen(c){
   var html = '<div class="tarjetas">' +
     tarjeta('Superficie de pastoreo', c.sup > 0 ? p(c.sup, 1) : null, 'ha', esc(detalle), 'superficie') +
     tarjeta('Existencias propias al inicio', p(r.ini, 0), 'cab.', esc(fechaDMY(c.desde))) +
-    tarjeta('Existencias propias ' + (c.hasta < c.fin ? 'a hoy' : 'al cierre'), p(r.hoy, 0), 'cab.', esc(fechaDMY(c.hasta))) +
+    tarjeta('Existencias propias ' + (c.hasta < c.fin ? 'a hoy' : 'al cierre'), p(r.hoy, 0), 'cab.',
+      esc(fechaDMY(c.hasta)) + (notaLugares(r.lugarHoy) ? '<br>' + esc(notaLugares(r.lugarHoy)) : '')) +
     tarjeta('Carga del último mes cerrado', r.ugUltimo !== null ? p(r.ugUltimo, 2) : null, 'UG/ha',
       r.ugUltimo !== null ? 'mes ' + esc(MESES[r.ultimoMes ? Number(r.ultimoMes.split('/')[0]) - 1 : 0]) + ' ' + esc(r.ultimoMes.split('/')[1]) +
         ' · de ellas ajenas ' + p(r.ugUltimoAjena, 2) + ' UG/ha' : '', 'meses cerrados (no hay)') +
@@ -450,6 +462,7 @@ function renderExistencias(c){
   html += '<tr class="total"><td class="txt">Total</td>' + COLS_BAL.map(function(x){
     return '<td' + (totales[x[0]] < 0 ? ' class="neg"' : '') + '>' + fmt(totales[x[0]], 0) + '</td>'; }).join('') + '</tr>';
   html += '</tbody></table></div>';
+  if (notaLugares(c.resumen.lugarHoy)) html += '<p class="nota">Existencias propias al ' + esc(fechaDMY(c.hasta)) + ': ' + esc(notaLugares(c.resumen.lugarHoy)) + '.</p>';
   html += '<p class="control' + (c.cuadra ? '' : ' mal') + '">' + (c.cuadra
     ? 'El balance cierra con las existencias propias al ' + esc(fechaDMY(c.hasta)) + '.'
     : 'El balance NO cierra con las existencias al ' + esc(fechaDMY(c.hasta)) + ': revisar el tramo manual y los potreros eliminados.') + '</p>';
@@ -800,8 +813,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.1). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.1';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.2). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.2';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {

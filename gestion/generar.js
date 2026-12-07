@@ -45,10 +45,13 @@ function campoDatos(c){
   const dobles = Object.keys(cfg.potrerosDobles || {}).map(d => ({ doble: d, partes: cfg.potrerosDobles[d] }));
   const seed = {};
   Object.keys(cfg.cargaInicialSeed || {}).forEach(p => { seed[p] = { animales: cfg.cargaInicialSeed[p].animales || {} }; });
+  // Potreros renombrados (config nombresViejosPotrero, ej. "Cerro" -> "Rincon"): la app los traduce al leer eventos viejos.
+  const nombresViejos = Object.assign({}, cfg.nombresViejosPotrero || {});
   return {
     nombre: cfg.nombre,
     seed,
     potreros,
+    nombresViejos,
     dobles,
     duenosPropios: c.duenosPropios,
     cargaHasta: CARGA_HASTA,

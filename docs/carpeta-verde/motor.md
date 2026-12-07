@@ -20,6 +20,13 @@ diferencia contra la app sale sola, sin replicar el piso.
 `filas`: renglones de `eventos_sync` con `{id, event_id, establecimiento, tipo, potrero, detalle, fecha_cliente,
 creado_en}`. Se ordenan por `creado_en` y después por `id`.
 
+**Potreros renombrados (`nombresViejos`).** Un evento viejo puede decir el nombre anterior de un potrero (en María
+Laura, "Cerro" es "Rincon" desde el 10/09/2026). La app los traduce al leer cada evento (`aplicarEventoRemoto()`), así
+que el motor hace lo mismo, con los mismos campos y antes de cualquier otra cosa: `row.potrero`, `detalle.destino` y
+`detalle.reversar.origen`, `.destino` y `.potrero`. No toca `detalle.items`, `detalle.origen` ni `potrero_eliminado`,
+porque la app tampoco los traduce. Las filas de entrada no se modifican (se trabaja con copias). Sin
+`nombresViejos` el motor no traduce nada, como antes.
+
 `opciones` (por campo):
 
 | Campo | Qué es |
@@ -30,6 +37,7 @@ creado_en}`. Se ordenan por `creado_en` y después por `id`.
 | `fechaSeed` | `'2026-08-20'`. Solo informativo: el seed se aplica siempre, como `estadoInicial()` en la app |
 | `duenosPropios` | Por ejemplo `['Pedro Lanfranco', 'Silvia Dutra', 'Fideicomiso', '']` |
 | `cargaHasta` | ISO. Los `ingreso` y los cambios de dueño con `fecha_cliente` ≤ esta fecha son carga inicial |
+| `nombresViejos` | `CONFIG.nombresViejosPotrero` del campo, ej. `{Cerro: 'Rincon'}` (María Laura). Cada nombre viejo se traduce al nuevo **antes** de armar los hechos. Sin la opción (o `{}`) los nombres no se tocan |
 | (no es opción) | La especie sale de `ESPECIES` (`especieDe(cat)`). `kilosProducidos` recibe `especie` aparte |
 
 ## 1. `parsearFecha(texto)` → `'AAAA-MM-DD'` o `null`
@@ -158,6 +166,13 @@ Banderas:
   original. El original sale por `eventIdOriginal` o por parecido, con su propia bandera. Sin original:
   `correccion_sin_datos`.
 - **`agregar_guia`, `agregar_caravana`:** ningún efecto.
+
+## 3 bis. `propiosPorLugar(exist, duenosPropios)` → `{potreros, vecinos, campoAjeno}`
+
+Las mismas existencias propias que `propiosPorCategoria`, separadas por lugar: `potreros` (lo que cuenta la app, la
+foto de `stock_potreros`), `vecinos` (los `vecino:<nombre>`) y `campoAjeno`. La suma de las tres es el total de
+`propiosPorCategoria`. La página la muestra como nota ("en potreros N · en vecinos N · en campo ajeno N", solo las
+partes distintas de cero) para que el total se pueda comparar con la app.
 
 ## 4. `existencias(hechos, seed, hastaISO, filtro?)` → mapa
 
