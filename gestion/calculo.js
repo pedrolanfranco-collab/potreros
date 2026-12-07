@@ -132,11 +132,33 @@ function extraerFin(fin, tipo){
 }
 
 // Convierte eventos en hechos (deltas por lugar, categoría y dueño). Ver motor.md §3.
+// Traduce los nombres de potrero viejos (opciones.nombresViejos, ej. {Cerro: 'Rincon'}) en los mismos campos que la app
+// traduce en aplicarEventoRemoto(): row.potrero, detalle.destino y detalle.reversar.{origen,destino,potrero}. Devuelve
+// copias: las filas originales no se tocan.
+function traducirNombresViejos(f, nombresViejos){
+  const ren = function(n){ return (typeof n === 'string' && Object.prototype.hasOwnProperty.call(nombresViejos, n)) ? nombresViejos[n] : n; };
+  const out = Object.assign({}, f, {potrero: ren(f.potrero)});
+  if (f.detalle && typeof f.detalle === 'object') {
+    const d = Object.assign({}, f.detalle);
+    if (d.destino) d.destino = ren(d.destino);
+    if (d.reversar && typeof d.reversar === 'object') {
+      const r = Object.assign({}, d.reversar);
+      if (r.origen) r.origen = ren(r.origen);
+      if (r.destino) r.destino = ren(r.destino);
+      if (r.potrero) r.potrero = ren(r.potrero);
+      d.reversar = r;
+    }
+    out.detalle = d;
+  }
+  return out;
+}
+
 function armarHechos(filas, opciones){
   const op = opciones || {};
   const propios = op.duenosPropios || null;
   const cargaHasta = op.cargaHasta || null;
-  const ord = ordenar(filas || []);
+  const nv = op.nombresViejos && Object.keys(op.nombresViejos).length ? op.nombresViejos : null;
+  const ord = ordenar((filas || []).map(function(f){ return nv ? traducirNombresViejos(f, nv) : f; }));
   const hechos = [];
   const pend = [];
   const anulados = new Set();
@@ -483,7 +505,7 @@ function armarHechos(filas, opciones){
         });
       }
       case 'potrero_eliminado': {
-        const nom = String(det.potrero || lugar);
+        const nom = String(lugar || det.potrero);   // la app usa row.potrero (ya traducido), no detalle.potrero
         eliminados.add(nom);
         return emitir(ctx, {clase: 'potrero_eliminado', lugar: nom, categoria: '', dueno: '', delta: 0, n: 0});
       }
@@ -575,6 +597,20 @@ function propiosPorCategoria(exist, propios){
       const pc = partesClave(k);
       if (!esPropio(pc.dueno, propios)) return;
       m[pc.cat] = (m[pc.cat] || 0) + exist[lug][k];
+    });
+  });
+  return m;
+}
+
+// Mismas existencias propias que propiosPorCategoria, separadas por lugar: potreros de la app (los que cuenta
+// stock_potreros), vecinos (vecino:<nombre>) y campo ajeno. Sirve para explicar por qué el total no coincide con la app.
+function propiosPorLugar(exist, propios){
+  const m = {potreros: 0, vecinos: 0, campoAjeno: 0};
+  Object.keys(exist || {}).forEach(function(lug){
+    const parte = lug === 'campoAjeno' ? 'campoAjeno' : (lug.indexOf('vecino:') === 0 ? 'vecinos' : 'potreros');
+    Object.keys(exist[lug]).forEach(function(k){
+      if (!esPropio(partesClave(k).dueno, propios)) return;
+      m[parte] += exist[lug][k];
     });
   });
   return m;
@@ -924,7 +960,7 @@ const API = {
   mortandad: mortandad, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
   valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
   ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
-  propiosPorCategoria: propiosPorCategoria, inicialPropios: inicialPropios, pendientesDelPeriodo: pendientesDelPeriodo,
+  propiosPorCategoria: propiosPorCategoria, propiosPorLugar: propiosPorLugar, inicialPropios: inicialPropios, pendientesDelPeriodo: pendientesDelPeriodo,
   perdidasPorPotrero: perdidasPorPotrero, lluviaDelEjercicio: lluviaDelEjercicio
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

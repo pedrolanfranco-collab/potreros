@@ -208,6 +208,7 @@ window.GESTION_CAMPOS = {
     "ha": 13
    }
   ],
+  "nombresViejos": {},
   "dobles": [
    {
     "doble": "1+2",
@@ -281,6 +282,9 @@ window.GESTION_CAMPOS = {
     "ha": 18.23
    }
   ],
+  "nombresViejos": {
+   "Cerro": "Rincon"
+  },
   "dobles": [],
   "duenosPropios": [
    "Silvia",

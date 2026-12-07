@@ -812,6 +812,37 @@ console.log('Prueba 31: lana: esquilas sin kg se cuentan aparte (no suman 0 como
   chequear('lana: sin esquilas → 0 y no falta nada', sinEsq.esquilas === 0 && sinEsq.esquilasSinKg === 0 && sinEsq.kg === 0, JSON.stringify(sinEsq));
 }
 
+// Potreros renombrados (config nombresViejosPotrero de María Laura: 'Cerro' -> 'Rincon'). La app traduce el nombre
+// viejo en row.potrero y detalle.destino; el motor tiene que hacer lo mismo si recibe opciones.nombresViejos.
+{
+  const seedRincon = {Rincon: {animales: {['Vacas||' + PROPIO]: 5}}};
+  const muerteCerro = [ev('muerte', 'Cerro', '10/09/2026', {categoria: 'Vacas', dueno: PROPIO, cantidad: 1}, 'muerte-cerro')];
+  const conAlias = correr('alias: muerte en Cerro con nombresViejos', muerteCerro, seedRincon, {nombresViejos: {Cerro: 'Rincon'}});
+  const sinAlias = correr('alias: muerte en Cerro sin nombresViejos', muerteCerro, seedRincon, {});
+  chequear('alias: con nombresViejos la muerte resta de Rincon (5 -> 4)', celda(conAlias.exist, 'Rincon', 'Vacas', PROPIO) === 4, JSON.stringify(conAlias.exist));
+  chequear('alias: con nombresViejos no queda nada en Cerro', !celda(conAlias.exist, 'Cerro', 'Vacas', PROPIO), JSON.stringify(conAlias.exist));
+  chequear('alias: sin nombresViejos la muerte queda en Cerro (-1)', celda(sinAlias.exist, 'Cerro', 'Vacas', PROPIO) === -1, JSON.stringify(sinAlias.exist));
+  chequear('alias: sin nombresViejos Rincon sigue en 5', celda(sinAlias.exist, 'Rincon', 'Vacas', PROPIO) === 5, JSON.stringify(sinAlias.exist));
+  const destino = [ev('movimiento_multi', 'Rincon', '10/09/2026', {destino: 'Cerro', items: [{categoria: 'Vacas', dueno: PROPIO, cantidad: 2}]}, 'mov-destino')];
+  const movAlias = correr('alias: movimiento con destino Cerro', destino, {Rincon: {animales: {['Vacas||' + PROPIO]: 5}}}, {nombresViejos: {Cerro: 'Rincon'}});
+  chequear('alias: detalle.destino Cerro se traduce a Rincon (sin potrero Cerro)', !movAlias.exist.Cerro && celda(movAlias.exist, 'Rincon', 'Vacas', PROPIO) === 5, JSON.stringify(movAlias.exist));
+  const original = muerteCerro[0];
+  G.armarHechos(muerteCerro, {nombresViejos: {Cerro: 'Rincon'}, duenosPropios: PROPIOS});
+  chequear('alias: no modifica las filas de entrada', original.potrero === 'Cerro', original.potrero);
+}
+
+// Existencias propias por lugar (propiosPorLugar): suma lo mismo que propiosPorCategoria, separado en potreros,
+// vecinos y campo ajeno. Los no propios no cuentan.
+{
+  const exist = {Rincon: {['Vacas||' + PROPIO]: 10, ['Vacas||' + AJENO]: 3}, 'vecino:Juan': {['Vacas||' + PROPIO]: 4},
+    campoAjeno: {['Terneros||' + PROPIO2]: 2, ['Terneros||' + AJENO]: 7}};
+  const lug = G.propiosPorLugar(exist, PROPIOS);
+  chequear('propiosPorLugar: potreros 10, vecinos 4, campo ajeno 2 (sin los no propios)',
+    lug.potreros === 10 && lug.vecinos === 4 && lug.campoAjeno === 2, JSON.stringify(lug));
+  const cat = G.propiosPorCategoria(exist, PROPIOS);
+  chequear('propiosPorLugar: la suma es igual a propiosPorCategoria', lug.potreros + lug.vecinos + lug.campoAjeno === Object.values(cat).reduce((a, b) => a + b, 0));
+}
+
 console.log('');
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }
