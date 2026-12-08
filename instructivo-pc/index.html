@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">4.18</span></li>
-    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">4.16</span></li>
-    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">3.17</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">4.19</span></li>
+    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">4.17</span></li>
+    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">3.18</span></li>
   </ul>
   <p class="nota">La versión de tu PC está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.81 (completa)</b>). Si tu número es más viejo, abrí la app con conexión y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>📈 Gestión del ejercicio</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo en 🛠 Herramientas › Consultar y una entrada propia en el menú de la izquierda. Abre la Carpeta Verde del ejercicio en otra pestaña, ya con el campo que estás mirando. Ver <a href="#gestion">📈 Gestión del ejercicio</a>.</li>
     <li><b>⬇ PDF: Animales por potrero en una sola hoja</b>: el PDF ahora entra en una hoja A4 acostada. Si hay muchos potreros, la letra se achica sola para que entre. Ver <a href="#exportar">⬇ Exportar y respaldo</a>.</li>
     <li><b>🐄 Arrastrar animales y ocultar el panel</b>: el botón <span class="b">⟩</span>, en el borde derecho del mapa, oculta la lista de potreros para ver el mapa más grande (tocar un potrero sigue abriendo su ficha); <span class="b">⟨ Potreros</span> la vuelve a mostrar y cada equipo se acuerda. Con <span class="b">🐄 Arrastrar animales</span> (arriba a la derecha del mapa) apretás en un potrero con animales y soltás en otro: se abre <span class="b">⇄ Mover una categoría</span> con ese destino ya elegido. Ver <a href="#mapa-arrastrar">🐄 Arrastrar animales</a>.</li>
     <li><b>🐂 Entore</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo en 🛠 Herramientas › Consultar. Lleva el servicio de las vacas: IATF, monta natural y tactos. Ver <a href="#entore">🐂 Entore</a>.</li>
@@ -162,6 +163,7 @@
         <li><a href="#entore">🐂 Entore</a></li>
         <li><a href="#tareas">✅ Tareas</a></li>
         <li><a href="#calendario">📅 Calendario</a></li>
+        <li><a href="#gestion">📈 Gestión del ejercicio</a></li>
         <li><a href="#csv-baston">📂 Completar lectura del bastón (CSV)</a></li>
         <li><a href="#lluvias">🌧 Lluvias y otros eventos</a></li>
         <li><a href="#limpiezas">🧽 Limpiezas</a></li>
@@ -232,6 +234,7 @@
   <tr><td>✅ Tareas</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
   <tr><td>📅 Calendario</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
   <tr><td>🐂 Entore</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
+  <tr><td>📈 Gestión del ejercicio</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
   <tr><td>🔗 Potreros unidos (1+2 y 19+20)</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura"><b>No está</b></td><td data-campo="Pone Chico"><b>No está</b></td></tr>
 </table>
 <p class="nota">Todo lo demás es igual en los tres campos. En las explicaciones, donde dice “dueño” en La Vuelta es la “firma”.</p>
@@ -263,6 +266,7 @@
   <li><span class="b">🏥 Sanidad e insumos</span>: Sanidad e Insumos.</li>
   <li><span class="b">🌧 Lluvias y eventos</span>: abre <a href="#lluvias">🌧 Lluvias y otros eventos</a>.</li>
   <li><span class="b">📑 Movimientos DICOSE</span>: abre <a href="#dicose">📑 Movimientos DICOSE</a>.</li>
+  <li><span class="b">📈 Gestión del ejercicio</span>: abre <a href="#gestion">📈 Gestión del ejercicio</a> (La Vuelta y María Laura).</li>
   <li><span class="b">📍 Puntos y reportes</span>: Aguadas / instalaciones, <a href="#limpiezas">🧽 Limpiezas</a>, Resincronizar mis puntos, Infraestructura y Capín Annoni.</li>
   <li><span class="b">⬇ Exportar y respaldo</span>: KMZ, PDF, Excel y el backup.</li>
   <li><span class="b">⚙ Este dispositivo</span>: Sincronizar, Quién soy, Clave del campo, Instructivo, Restablecer y 🛠 Herramientas.</li>
@@ -813,6 +817,18 @@
     <li>La tabla trae la <b>caravana</b>, la <b>sesión</b>, la <b>fecha</b> y qué <b>falta</b>, y debajo de cada una qué pasó: si el tratamiento pasó a Sanidad con la categoría de la ficha del animal, si pasó como “Sin categoría” (en rojo: corregilo en Sanidad o en la Planilla) o por qué no pasó.</li>
     <li>Una lectura sale de la lista recién a los 60 días. Si la categoría de un animal está mal en su ficha, se corrige en <code>correcciones.csv</code> del Lector.</li>
     <li><span class="b">⬇ Descargar CSV</span> baja la lista.</li>
+  </ul>
+</div>
+
+<div class="fn" id="gestion">
+  <h3>📈 Gestión del ejercicio</h3>
+  <p class="para">Para qué sirve: abrir la Carpeta Verde del ejercicio (existencias, movimientos y cifras del ejercicio) sin salir de la app de potreros. <span class="campo">Solo en La Vuelta y María Laura; Pone Chico no la tiene.</span></p>
+  <ul>
+    <li>Tocá <span class="b">📈 Gestión del ejercicio</span> en 🛠 Herramientas › Consultar, o en el menú de la izquierda. Se abre en <b>otra pestaña</b>, así que esta app queda como estaba.</li>
+    <li>Se abre con el campo que estás mirando: La Vuelta o María Laura.</li>
+    <li>La Gestión <b>pide su propio mail y contraseña</b>. No usa la clave de esta app.</li>
+    <li>Se puede instalar como app aparte, desde el menú del navegador (opción “Instalar”).</li>
+    <li>Sin señal, la página se abre igual, pero no muestra cifras.</li>
   </ul>
 </div>
 

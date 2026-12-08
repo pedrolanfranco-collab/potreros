@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nt0wjkTNBFA2Qbgi8ExOhFOijP0euqhTMXMCGvCDrEU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-14aC5PM6NuJbgeCa8+XXY4t0+huDBCS8NS/cDVYUPGQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -132,7 +132,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
-<footer class="pie">Gestión <span id="version">v1.2</span></footer>
+<footer class="pie">Gestión <span id="version">v1.3</span></footer>
 
 <script src="calculo.js"></script>
 <script src="datos-campos.js"></script>
@@ -813,8 +813,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.2). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.2';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.3). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.3';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
@@ -822,7 +822,16 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function(){ /* sin caché: la página sigue andando con red */ });
   });
 }
+// v1.3: ?campo=la_vuelta|maria_laura (lo manda el botón 📈 de la app de potreros PC) deja elegido ese campo, igual que
+// apretar su botón. Cualquier otro valor se ignora y queda La Vuelta.
+function campoDeLaUrl(){
+  var c = null;
+  try { c = new URLSearchParams(location.search).get('campo'); } catch (e) { /* URL rara: sigue con La Vuelta */ }
+  if (c === 'la_vuelta' || c === 'maria_laura') st.campo = c;
+  document.querySelectorAll('.campo-btn').forEach(function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-campo') === st.campo ? 'true' : 'false'); });
+}
 (async function arrancar(){
+  campoDeLaUrl();
   var s = await sesionVigente();
   if (!s) { mostrarLogin(''); return; }
   st.sesion = s;

@@ -22,7 +22,7 @@ abre la última versión vista; los datos NO se guardan en el equipo: sin señal
 ## Cada cambio de la página sube la versión de sw.js y del pie
 
 Cualquier cambio publicado en `gestion/` sube la versión en **dos lugares a la vez**: `CACHE` en `sw.js`
-(`gestion-v1.2`) y `VERSION_PAGINA` en `index.html` (que se muestra como "Gestión v1.2" en el pie). Si no se sube,
+(`gestion-v1.3`) y `VERSION_PAGINA` en `index.html` (que se muestra como "Gestión v1.3" en el pie). Si no se sube,
 los celulares con la app instalada siguen con la versión vieja. La prueba `tests/probar_gestion_pagina.js` falla si no coinciden.
 
 ## Qué muestra cada pestaña
