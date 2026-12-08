@@ -209,6 +209,49 @@ animal y `sanidad_puente.py` crea el tratamiento. Las filas que ya traían produ
   producto o peso, en María Laura, fuera de `Entrada\`, ni para un archivo reemplazado (la sesión ya estaba en `sesiones.csv`). Test: 9 controles en
   `probar_vigilar.py` (verificado con mutaciones). Pedro hizo `git pull` en la PC y la prueba dio "todo bien".
 
+### Recaravaneo (8/12/2026, a pedido de Pedro, `CONFIG.recaravaneo`: La Vuelta y María Laura, PC y móvil; Pone Chico no)
+
+**Qué es.** Un animal pierde la caravana y le ponen una nueva con **otro número**. La app lo carga y lo muestra enseguida, y
+la PC junta la historia bajo la caravana nueva. Los datos viven en la tabla `recaravaneos` (SQL en
+`scripts/caravanas/recaravaneos.sql`, deshacer en `recaravaneos_deshacer.sql`). **Antes de publicar la app hay que correr ese
+SQL en Supabase** (regla 11 de CLAUDE.md): sin la tabla la lista queda vacía y el botón no tiene dónde guardar.
+
+**Cómo se carga.** Botón "🔁 Recaravanear" al lado de "🔎 Buscar caravana", o desde la ficha de una caravana (precarga la vieja).
+El modal pide: caravana vieja, caravana nueva, fecha (hoy por defecto), motivo (Perdió el botón / Perdió la tarjeta / Caravana
+rota / Otro), "Declarado al SNIG" y nota. Al escribir la vieja aparece de qué animal se trata (categoría, gen, sexo y carencia con
+`carenciaHoy`). Si la vieja no está en el padrón, hay que tildar "Confirmo que la caravana vieja es correcta". Se bloquea si la
+nueva es igual a la vieja, si tiene menos de 8 dígitos, si la nueva es un animal activo del padrón, o si la nueva ya figura en un
+recaravaneo vigente (y si la vieja ya es la nueva de otro). Los 15 dígitos (EID) se guardan si se tipearon completos; el id de
+comparación es siempre el de 8 (`normalizarCaravana()`).
+
+**Qué se ve enseguida.** Buscar la vieja muestra "🔁 Reemplazada por <nueva> el dd/mm/aaaa" y la ficha de la nueva (si está en el
+padrón; si no, la de la vieja). Buscar la nueva, que todavía no bajó al padrón, muestra la ficha de la vieja con "🔁 Caravana
+nueva desde dd/mm/aaaa (antes <vieja>)". La ficha tiene la línea "Caravanas anteriores" (las del padrón, `caravanas_anteriores`, o
+las de la cadena de recaravaneos). El cartel de baja sigue primero. "Cargar tratamiento" avisa "Reemplazada por" en la línea
+"quién es" sin bloquear. Los eventos de manejo de la ficha incluyen los de las caravanas anteriores.
+
+**Sin señal.** Un recaravaneo cargado sin señal queda en la cola `estado.colaRecaravaneos` (en el equipo, como la de Sanidad) y se
+manda en la siguiente sincronización. Un `23505` cuenta como ya enviado. En el celular la lista sale de la copia del padrón
+(`recaravaneos` viaja con el padrón, IndexedDB); con señal se lee la base directo.
+
+**La PC junta la historia.** Lee `recaravaneos` y publica en el padrón `caravanas_anteriores` (jsonb =
+`[{"id8":"…","hasta":"aaaa-mm-dd","motivo":"…"}]`); la PC lo hace en ≤10 min. Si la columna todavía no existe en Supabase, la app
+lee el padrón sin ella (una vez por sesión, con aviso en consola) y la búsqueda sigue andando.
+
+**Anular (solo PC).** En la ficha, "✖ Anular recaravaneo <vieja> → <nueva>" pide confirmación e inserta otra fila con `anula` = id de
+la que se anula, copiando vieja y nueva. Nada se borra ni se edita. Una anulación deja de contar en todas las búsquedas.
+
+**Cadena.** Si la caravana nueva se reemplaza de nuevo es legítimo (el animal perdió la caravana otra vez): A→B y después B→C. 
+`resolverCaravana()` da C para A, B o C, y `anterioresDe(C)` da [A, B]; la búsqueda muestra el mismo animal con "Caravanas anteriores".
+La regla de carga bloquea solo estos casos (mensaje en el cartel del modal):
+- **(a)** la vieja ya fue reemplazada (es `id8_anterior` de un vigente): "Esa caravana ya fue reemplazada por X; usá X como caravana vieja";
+- **(b)** la nueva ya es `id8_nueva` o `id8_anterior` de un vigente;
+- **(c)** la nueva es un animal activo del padrón distinto;
+- **(d)** la nueva es igual a la vieja.
+
+Test: `tests/probar_recaravaneo.js` (en el workflow). Números de versión y fecha: el encabezado muestra `v<versión> · dd/mm/aaaa`, con
+la fecha de la config (`fechaVersion*`), nunca del reloj.
+
 ## Propietario del SNIG (9/11/2026)
 
 A pedido de Pedro: el propietario sale del SNIG, animal por animal. Está en La Vuelta y María Laura (`CONFIG.propietarioSnig`, objeto con `mapaDuenos`). Pone Chico lo tiene apagado (`false`): tiene SNIG pero todavía no está operativo.

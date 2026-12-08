@@ -2608,8 +2608,10 @@ module.exports = {
   "themeColor": "#2b3a24",
   "nombre": "La Vuelta",
   "subtitulo": "Rivera, Uruguay · Gestión de hacienda por potrero",
-  "versionPc": "4.19",
-  "versionMovil": "4.14",
+  "versionPc": "5.0",
+  "fechaVersionPc": "08/12/2026",
+  "versionMovil": "5.0",
+  "fechaVersionMovil": "08/12/2026",
   "manejo": true,
   "entore": true,
   "ipasto": {
@@ -2617,7 +2619,8 @@ module.exports = {
     "cruce": {"7":"LV 7","8":"LV 8","9":"LV 9","10":"LV 10","OMBU":"LV 10","11":"LV 11","18":"LV 11","12":"LV 12","BOMBA":"LV 12","13":"LV 13","CERRO":"LV 13","14":"LV 14","15":"LV 15","TAJAMAR":"LV 15","16":"LV 16","17":"LV 16","19":"LV 16","20":"LV 16","21":"LV 16","TRI":"LV 16","26":"LV 20","PAST":"LV 21","23":"LV 23","CALLE":"Calle","CERRITO":"Calle","EMBARCADERO":"Embarcadero"}
   },
   "simpleHabilitado": true,
-  "versionMovilSimple": "2.14",
+  "versionMovilSimple": "3.0",
+  "fechaVersionMovilSimple": "08/12/2026",
   "duenoLabel": "Firma",
   "duenoObligatorio": false,
   "textoSinAsignar": "(sin firma)",
@@ -2641,6 +2644,7 @@ module.exports = {
     "mapeoDuenos": {"Silvia Dutra": "Silvia"}
   },
   "caravanasHabilitado": true,
+  "recaravaneo": true,
   "pesadasHistorial": true,
   "padronOffline": true,
   "propietarioSnig": {"mapaDuenos": {"Silvia": "Silvia Dutra"}},

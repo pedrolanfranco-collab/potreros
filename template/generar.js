@@ -145,6 +145,12 @@ function generar(templateText, config, variant) {
   const valorVersion = esPc ? config.versionPc : esSimple ? config.versionMovilSimple : config.versionMovil;
   // en todas las apariciones (el encabezado y la constante VERSION_APP del script), no solo la primera
   texto = texto.split(placeholderVersion).join(valorVersion);
+  // 8/12/2026: la fecha de la versión sale de la config (fechaVersionPc / fechaVersionMovil / fechaVersionMovilSimple),
+  // NUNCA del reloj: así `--check` da lo mismo siempre. Sin fecha en la config, no se genera.
+  const valorFecha = esPc ? config.fechaVersionPc : esSimple ? config.fechaVersionMovilSimple : config.fechaVersionMovil;
+  if(!valorFecha) throw new Error(`${config.nombre} (${variant}): falta la fecha de versión en la config (fechaVersion...)`);
+  texto = texto.split('__FECHA_VERSION__').join(valorFecha);
+  if(texto.includes('__FECHA_VERSION__')) throw new Error(`${config.nombre} (${variant}): quedó sin reemplazar el marcador __FECHA_VERSION__`);
 
   texto = texto.replace('<!DOCTYPE html>\n', `<!DOCTYPE html>\n${CABECERA_GENERADO}`);
 

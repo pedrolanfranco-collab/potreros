@@ -66,6 +66,7 @@
 --        sanidad_carga_maria_laura   clave de maria_laura      todo con la clave de maria_laura
 --        sanidad_carga_pone_chico    campo abierto (o clave)   todo, mientras pone_chico este en campos_abiertos
 --        animales_caravana           clave del campo           nadie (la escribe la PC con la clave privada)
+--        recaravaneos (8/12/2026)    clave del campo           INSERT con la clave; SELECT con la clave; sin UPDATE ni DELETE (scripts/caravanas)
 --        productos_catalogo          todos (sin clave)         nadie (la escribe la PC con la clave privada)
 --        maestros_dicose             cualquier campo           INSERT con la clave de cualquier campo
 --        sanidad_ultimos             clave o campo abierto     nadie (la escribe la PC con la clave privada)

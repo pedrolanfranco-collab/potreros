@@ -196,6 +196,9 @@ jobs:
       - name: "Padron sin senal (La Vuelta y Maria Laura, movil y Campo) -- copia en IndexedDB, diferencias por ultima_lectura, carga completa diaria, aviso de fecha, restablecer la borra"
         run: node tests/probar_padron_offline.js la-vuelta-movil/index.html la-vuelta-movil-campo/index.html la-vuelta-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html maria-laura-pc/index.html pone-chico-movil/index.html
 
+      - name: "Recaravaneo (La Vuelta y Maria Laura, PC y movil; Pone Chico no) -- cargar con y sin senal, bloqueos, cadena vieja/nueva, anular solo en la PC, padron sin caravanas_anteriores, version y fecha"
+        run: node tests/probar_recaravaneo.js la-vuelta-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html maria-laura-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html pone-chico-movil/index.html
+
       - name: "Reportes de campo (Infraestructura / Capin Annoni) -- GPS de un toque, tocar el mapa, marcar resuelto, sincronizado"
         run: node tests/probar_infraestructura.js la-vuelta-pc/index.html la-vuelta-movil/index.html maria-laura-pc/index.html maria-laura-movil/index.html pone-chico-pc/index.html pone-chico-movil/index.html
 
@@ -344,8 +347,16 @@ jobs:
       - name: "Fase 3 de la auditoria, paso 5 (12/10/2026) -- Verificar stock (solo PC): rearma el stock desde el registro en memoria y lo compara; no cambia estado, localStorage, POTREROS_GEO ni mapa; la cola sin subir no es diferencia; CSV"
         run: node tests/probar_verificar_stock.js la-vuelta-pc/index.html maria-laura-pc/index.html pone-chico-pc/index.html
 
-      - name: "Fase 4 de la auditoria, release 1 (13/10/2026) -- clave del campo: encabezado x-clave-campo, ventana (se abre sola, Mas tarde, formato, verificar_clave false/true/error), aviso del pie, no sale en backup ni en la copia de colas, Restablecer no la borra, anular_traslado con origenEstablecimiento"
-        run: node tests/probar_clave_campo.js la-vuelta-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html maria-laura-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html pone-chico-pc/index.html pone-chico-movil/index.html pone-chico-movil-campo/index.html
+      # 8/12/2026: con 9 paginas en una sola invocacion la prueba se quedaba sin memoria en la 9a (jsdom no cierra
+      # las ventanas y el heap llega al limite). Mismo total de paginas, en 3 invocaciones de 3.
+      - name: "Fase 4 de la auditoria, release 1 (13/10/2026) -- clave del campo (1/3: La Vuelta) -- encabezado x-clave-campo, ventana (se abre sola, Mas tarde, formato, verificar_clave false/true/error), aviso del pie, no sale en backup ni en la copia de colas, Restablecer no la borra, anular_traslado con origenEstablecimiento"
+        run: node tests/probar_clave_campo.js la-vuelta-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html
+
+      - name: "Fase 4 de la auditoria, release 1 (13/10/2026) -- clave del campo (2/3: Maria Laura)"
+        run: node tests/probar_clave_campo.js maria-laura-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html
+
+      - name: "Fase 4 de la auditoria, release 1 (13/10/2026) -- clave del campo (3/3: Pone Chico)"
+        run: node tests/probar_clave_campo.js pone-chico-pc/index.html pone-chico-movil/index.html pone-chico-movil-campo/index.html
 
       - name: "Avisos visibles -- errores del vecino y confirmación de guardado"
         run: node tests/probar_avisos_visibles.js la-vuelta-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html maria-laura-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html pone-chico-pc/index.html pone-chico-movil/index.html pone-chico-movil-campo/index.html
