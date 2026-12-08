@@ -189,7 +189,7 @@ async function probarSimple(archivo){
     chequear(`cartel: ${id} visible en Campo`, !!el && win.getComputedStyle(el.parentElement).display !== 'none');
     chequear(`cartel: ${id} muestra un número`, !!el && /^\d+$/.test(el.textContent.trim()), el && el.textContent);
   });
-  chequear('cartel: el subtítulo de Campo es solo la versión', /^v\d+\.\d+$/.test(doc.querySelector('header .sub').textContent.trim()), doc.querySelector('header .sub').textContent);
+  chequear('cartel: el subtítulo de Campo es la versión y la fecha (08/12/2026)', /^v\d+\.\d+ · \d{2}\/\d{2}\/\d{4}$/.test(doc.querySelector('header .sub').textContent.trim()), doc.querySelector('header .sub').textContent);
 
   // ---- Historial: 3/10/2026, a pedido de Pedro, Campo muestra TAMBIÉN lo que
   // cargaron otros usuarios desde otros dispositivos (antes, desde el

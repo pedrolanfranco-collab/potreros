@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-4XaZMnsszoXp/g+ybnpvKIWVMHtrrzlrtRoKsnAOs3Q=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-iSY67j+SKVM7hZa+fBabv8ZX4Cy0GcK8SrcLf1KZDm4=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -715,14 +715,14 @@
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v4.17 (completa)</div>
+  <div class="pr-pie">v5.0 (completa) · 08/12/2026</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v4.17 (completa)</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v5.0 (completa) · 08/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -813,6 +813,7 @@
             <button class="btn btn-json" id="btn-desaparecidos">❓ Desaparecidos</button>
             <button class="btn btn-json" id="btn-vecinos">🏡 Vecinos</button>
             <button class="btn btn-json" id="btn-caravana" style="display:none;">🔎 Buscar caravana</button>
+            <button class="btn btn-json" id="btn-recaravanear" style="display:none;">🔁 Recaravanear</button>
             <button class="btn btn-json" id="btn-pesadas" style="display:none;">⚖️ Pesadas</button>
             <button class="btn btn-json" id="btn-reproduccion" style="display:none;">🐄 Reproducción</button>
             <button class="btn btn-json" id="btn-alertas">🔔 Alertas</button>
@@ -1556,6 +1557,48 @@
     <div class="form-botones"><button class="btn btn-secundario" id="caravana-cerrar">Cerrar</button></div>
   </div>
 </div>
+<div id="modal-recaravaneo" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🔁 Recaravanear</h3>
+    <button class="btn-cerrar-x" id="recar-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
+    <p class="modal-info">Un animal perdió la caravana y le pusieron una nueva con otro número. Cargá el cambio: la app lo muestra enseguida y la PC junta la historia bajo la caravana nueva.</p>
+    <div class="form-row">
+      <label for="recar-vieja">Caravana vieja (la que perdió)</label>
+      <input type="tel" id="recar-vieja" inputmode="numeric" placeholder="Ej: 57179343" maxlength="15">
+    </div>
+    <div id="recar-vieja-quien"></div>
+    <div id="recar-confirma-wrap" style="display:none;">
+      <label><input type="checkbox" id="recar-confirma"> Confirmo que la caravana vieja es correcta</label>
+    </div>
+    <div class="form-row">
+      <label for="recar-nueva">Caravana nueva</label>
+      <input type="tel" id="recar-nueva" inputmode="numeric" placeholder="Ej: 57180001" maxlength="15">
+    </div>
+    <div class="form-row">
+      <label for="recar-fecha">Fecha del cambio</label>
+      <input type="date" id="recar-fecha">
+    </div>
+    <div class="form-row">
+      <label for="recar-motivo">Motivo</label>
+      <select id="recar-motivo">
+        <option>Perdió el botón</option>
+        <option>Perdió la tarjeta</option>
+        <option>Caravana rota</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label><input type="checkbox" id="recar-snig"> Declarado al SNIG</label>
+    </div>
+    <div class="form-row">
+      <label for="recar-nota">Nota</label>
+      <input type="text" id="recar-nota" maxlength="200">
+    </div>
+    <div id="recar-aviso"></div>
+    <div class="form-botones"><button class="btn btn-agregar" id="recar-guardar">Guardar recaravaneo</button></div>
+    <div class="form-botones"><button class="btn btn-secundario" id="recar-cerrar">Cerrar</button></div>
+  </div>
+</div>
 <div id="modal-pesadas" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
   <div class="modal-box">
     <h3>⚖️ Pesadas por lote</h3>
@@ -1953,7 +1996,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.17","versionMovil":"4.14","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"2.14","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.0","fechaVersionPc":"08/12/2026","versionMovil":"5.0","fechaVersionMovil":"08/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.0","fechaVersionMovilSimple":"08/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2762,7 +2805,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-4.17';
+const VERSION_APP = 'pc-5.0';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -4622,6 +4665,7 @@ async function sincronizar(mostrarToast){
     await vaciarColaSync();
     await vaciarColaFotos(); // 24/10/2026: fotos de reportes pendientes (después de los movimientos, así reporte_foto sale detrás de su reporte)
     await vaciarColaSanidad();
+    await vaciarColaRecaravaneos(); // 8/12/2026: recaravaneos que quedaron sin señal
     await vaciarColaStock();
     // 9/10/2026: altas de catálogos que quedaron sin señal (solo la PC las crea; no agrega ninguna consulta si no hay pendientes)
     if(typeof vaciarColaMaestros === 'function' && (estado.colaMaestros || []).length) await vaciarColaMaestros(client);
@@ -5121,13 +5165,19 @@ function contarTrabados(){
   const f = estado.fallos || {};
   return {
     sync: (f.sync && f.sync.permanente) ? (estado.colaSync||[]).length : 0,
-    sanidad: (f.sanidad && f.sanidad.permanente) ? (estado.colaSanidad||[]).length : 0
+    sanidad: (f.sanidad && f.sanidad.permanente) ? (estado.colaSanidad||[]).length : 0,
+    recaravaneos: (f.recaravaneos && f.recaravaneos.permanente) ? (estado.colaRecaravaneos||[]).length : 0
   };
 }
 function textoTrabados(t){
-  if(t.sync && t.sanidad) return plural(t.sync, 'movimiento', 'movimientos') + ' y ' + plural(t.sanidad, 'carga', 'cargas') + ' de Sanidad trabados';
-  if(t.sync) return plural(t.sync, 'movimiento trabado', 'movimientos trabados');
-  return plural(t.sanidad, 'carga de Sanidad trabada', 'cargas de Sanidad trabadas');
+  // cada cola con su nombre; con una sola, la frase de siempre
+  const tipos = [];
+  if(t.sync) tipos.push({n: t.sync, uno: 'movimiento', varios: 'movimientos', solo: ['movimiento trabado', 'movimientos trabados']});
+  if(t.sanidad) tipos.push({n: t.sanidad, uno: 'carga de Sanidad', varios: 'cargas de Sanidad', solo: ['carga de Sanidad trabada', 'cargas de Sanidad trabadas']});
+  if(t.recaravaneos) tipos.push({n: t.recaravaneos, uno: 'recaravaneo', varios: 'recaravaneos', solo: ['recaravaneo trabado', 'recaravaneos trabados']});
+  if(tipos.length === 1) return plural(tipos[0].n, tipos[0].solo[0], tipos[0].solo[1]);
+  const frases = tipos.map(x => plural(x.n, x.uno, x.varios));
+  return frases.slice(0, -1).join(', ') + ' y ' + frases[frases.length - 1] + ' trabados';
 }
 function horaCorta(iso){
   const d = new Date(iso);
@@ -5136,7 +5186,7 @@ function horaCorta(iso){
 function renderAvisoTrabado(){
   let el = document.getElementById('aviso-trabado');
   const t = contarTrabados();
-  if(!t.sync && !t.sanidad){ if(el) el.remove(); return; }
+  if(!t.sync && !t.sanidad && !t.recaravaneos){ if(el) el.remove(); return; }
   const footer = document.getElementById('footer-tools');
   if(!footer || !footer.parentNode) return;
   if(!el){
@@ -5153,9 +5203,9 @@ function renderAvisoTrabado(){
     footer.parentNode.insertBefore(el, footer);
   }
   const f = estado.fallos || {};
-  const codigos = [...new Set([t.sync && f.sync.codigo, t.sanidad && f.sanidad.codigo].filter(Boolean))];
+  const codigos = [...new Set([t.sync && f.sync.codigo, t.sanidad && f.sanidad.codigo, t.recaravaneos && f.recaravaneos.codigo].filter(Boolean))];
   // Fase 4: un rechazo de permisos (42501, 401, 403) es, casi seguro, la clave del campo (falta o cambió)
-  const porPermisos = [t.sync && f.sync, t.sanidad && f.sanidad].filter(Boolean)
+  const porPermisos = [t.sync && f.sync, t.sanidad && f.sanidad, t.recaravaneos && f.recaravaneos].filter(Boolean)
     .some(x => x.codigo === '42501' || x.status === 401 || x.status === 403);
   el.innerHTML = '<div style="font-weight:700;font-size:16px;">⛔ ' + esc(textoTrabados(t)) + '</div>' +
     '<div style="margin-top:2px;">Supabase los rechaza (código ' + esc(codigos.join(', ')) + '). Están guardados en ' + ESTE_EQUIPO + ', no se pierden.</div>' +
@@ -5171,6 +5221,7 @@ async function reintentarColas(){
   await vaciarColaSync();
   await vaciarColaFotos();
   await vaciarColaSanidad();
+  await vaciarColaRecaravaneos();
   const t = contarTrabados();
   toast((t.sync || t.sanidad) ? 'Sigue trabado: Supabase lo vuelve a rechazar' : 'Listo, se mandó todo');
   actualizarEstadoSync();
@@ -5179,6 +5230,7 @@ function descargarCopiaColas(){
   const copia = {
     establecimiento: ESTABLECIMIENTO, dispositivo: idDispositivo(), generado: new Date().toISOString(),
     colaSync: estado.colaSync || [], colaSanidad: estado.colaSanidad || [], colaMaestros: estado.colaMaestros || [],
+    colaRecaravaneos: estado.colaRecaravaneos || [],
     fallos: estado.fallos || {}
   };
   const d = new Date(), p = n => String(n).padStart(2, '0');
@@ -5193,20 +5245,22 @@ function descargarCopiaColas(){
 }
 function textoEstadoSyncOrdenada(){
   const nSync = (estado.colaSync||[]).length, nSan = (estado.colaSanidad||[]).length, nMae = (estado.colaMaestros||[]).length;
+  const nRec = (estado.colaRecaravaneos||[]).length;
   const nFotos = _fotosPendientesN; // 24/10/2026: fotos de reportes que todavía no llegaron a Storage
   const f = estado.fallos || {};
   const t = contarTrabados();
-  if(t.sync || t.sanidad) return { texto: '⛔ ' + textoTrabados(t), color: '#a1402e', negrita: true };
+  if(t.sync || t.sanidad || t.recaravaneos) return { texto: '⛔ ' + textoTrabados(t), color: '#a1402e', negrita: true };
   // la falla que cuenta es la de una cola que todavía tiene algo (otra pestaña pudo haberla vaciado)
-  const fallosVivos = [nSync && f.sync, nSan && f.sanidad, nFotos && f.fotos, f.lectura].filter(Boolean);
+  const fallosVivos = [nSync && f.sync, nSan && f.sanidad, nRec && f.recaravaneos, nFotos && f.fotos, f.lectura].filter(Boolean);
   const ultimoFallo = fallosVivos.sort((a, b)=> String(b.fecha).localeCompare(String(a.fecha)))[0];
-  const total = nSync + nSan + nMae + nFotos;
+  const total = nSync + nSan + nMae + nRec + nFotos;
   if(total > 0){
     if(ultimoFallo && navigator.onLine) return { texto: `⚠ ${total} sin sincronizar · falló el último intento ${horaCorta(ultimoFallo.fecha)}`, color: '#8f5f12', negrita: true };
     const partes = [];
     if(nSync) partes.push(plural(nSync, 'movimiento', 'movimientos'));
     if(nSan) partes.push(plural(nSan, 'carga', 'cargas') + ' de Sanidad');
     if(nMae) partes.push(nMae + ' de catálogos');
+    if(nRec) partes.push(plural(nRec, 'recaravaneo', 'recaravaneos'));
     const pendFotos = nFotos ? plural(nFotos, 'foto', 'fotos') + ' sin subir' : '';
     const texto = [partes.length ? partes.join(' y ') + ' sin sincronizar' : '', pendFotos].filter(Boolean).join(' y ');
     return { texto: '⏳ ' + texto, color: '#a1402e' };
@@ -7907,7 +7961,7 @@ document.getElementById('herramientas-cerrar').addEventListener('click', ()=>{
 const SECCIONES_PC = {
   stock:       { titulo: '📊 Stock total', ids: ['btn-stock'] },
   potreros:    { titulo: '🌾 Potreros', ids: ['btn-importar-kml', 'btn-dibujar-potrero', 'btn-coeficientes', 'btn-ranking-pasto'] },
-  hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura'] },
+  hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-recaravanear', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura'] },
   sanidad:     { titulo: '🏥 Sanidad e insumos', ids: ['btn-sanidad', 'btn-insumos', 'btn-bano'] },
   lluvias:     { titulo: '🌧 Lluvias y eventos', ids: ['btn-lluvias', 'btn-esquila'] },
   tareas:      { titulo: '✅ Tareas', ids: ['btn-tareas'] },
@@ -10650,7 +10704,7 @@ function validarBackup(parsed){
     }
     if(p.historial !== undefined && !Array.isArray(p.historial)) return 'El historial del potrero "' + nombre + '" tiene un formato inválido.';
   }
-  for(const campo of ['puntos','transacciones','lluvias','historialSanidad','colaSync','colaSanidad','colaStock','colaMaestros']){
+  for(const campo of ['puntos','transacciones','lluvias','historialSanidad','colaSync','colaSanidad','colaStock','colaMaestros','colaRecaravaneos']){
     if(parsed[campo] !== undefined && !Array.isArray(parsed[campo])) return '"' + campo + '" tiene un formato inválido.';
   }
   for(const campo of ['ugCoef','config','maestros']){
@@ -10681,7 +10735,7 @@ function importarBackupTexto(texto){
   try{ parsed = JSON.parse(texto); }catch(e){ return {ok:false, error:'El archivo no es un JSON válido.'}; }
   const problema = validarBackup(parsed);
   if(problema) return {ok:false, error: problema};
-  const pendientes = ['colaSync','colaSanidad','colaStock','colaMaestros'].reduce((s,c)=> s + ((estado[c]||[]).length), 0);
+  const pendientes = ['colaSync','colaSanidad','colaStock','colaMaestros','colaRecaravaneos'].reduce((s,c)=> s + ((estado[c]||[]).length), 0);
   const resumen = 'Importar este backup REEMPLAZA los datos de este equipo.\n\n' +
     'Backup: ' + Object.keys(parsed.potreros).length + ' potreros, ' + totalAnimalesDe(parsed.potreros) + ' animales' +
       (parsed.ultimaSincronizacion ? ', última sincronización ' + String(parsed.ultimaSincronizacion).slice(0, 10) : '') + '.\n' +
@@ -10695,6 +10749,7 @@ function importarBackupTexto(texto){
     colaSanidad: unirColaSinRepetir(estado.colaSanidad, parsed.colaSanidad),
     colaStock: unirColaSinRepetir(estado.colaStock, parsed.colaStock),
     colaMaestros: unirColaSinRepetir(estado.colaMaestros, parsed.colaMaestros),
+    colaRecaravaneos: unirColaSinRepetir(estado.colaRecaravaneos, parsed.colaRecaravaneos),
     fallos: estado.fallos
   });
   let rawPrevio = null;
@@ -12631,7 +12686,8 @@ function normalizarCaravana(txt){
    Se baja desde sincronizar(): entera la primera vez y una vez por día; si no, diferencias (ultima_lectura >=) cada 30 min.
    Vale solo para el ID de dispositivo que la bajó. Sin IndexedDB queda en memoria, como la cola de fotos.
    Si la ficha empieza a mostrar una columna nueva, agregarla a PADRON_COLUMNAS. Detalle en CLAUDE.md. */
-const PADRON_COLUMNAS = 'id8,sexo,categoria,gen,propietario,potrero,estado_carencia,fecha_apto,producto_carencia,proximo_tratamiento,ultimo_peso,peso_fecha,ultima_lectura,estado_vida,baja_motivo,baja_fecha,baja_guia,pesadas,ganancia_diaria,rodeo,rodeo_fecha,nota,nota_fecha,en_snig,propietario_snig,campo_snig,snig_ingreso';
+const PADRON_COLUMNAS_BASE = 'id8,sexo,categoria,gen,propietario,potrero,estado_carencia,fecha_apto,producto_carencia,proximo_tratamiento,ultimo_peso,peso_fecha,ultima_lectura,estado_vida,baja_motivo,baja_fecha,baja_guia,pesadas,ganancia_diaria,rodeo,rodeo_fecha,nota,nota_fecha,en_snig,propietario_snig,campo_snig,snig_ingreso';
+const PADRON_COLUMNAS = PADRON_COLUMNAS_BASE + ',caravanas_anteriores'; // 8/12/2026: si la columna no existe todavía, leerPadronCon() la saca
 const PADRON_CADA_MS = 30 * 60 * 1000;          // diferencias: cada media hora como mucho
 const PADRON_COMPLETA_MS = 24 * 60 * 60 * 1000; // bajada entera: una vez por día
 const PADRON_VIEJO_DIAS = 7;                    // desde ahí la ficha avisa que la copia es vieja
@@ -12700,11 +12756,11 @@ function actualizarPadronLocal(){
       const completa = !previo || !previo.maxLectura || !(ahora - Date.parse(previo.completaEn) < PADRON_COMPLETA_MS);
       if(!completa && ahora - Date.parse(previo.actualizadoEn) < PADRON_CADA_MS) return previo;
       const desde = completa ? null : previo.maxLectura;
-      const res = await traerTodo(()=>{
-        let q = client.from(TABLA_CARAVANAS).select(PADRON_COLUMNAS).eq('establecimiento', ESTABLECIMIENTO);
+      const res = await leerPadronCon(cols => traerTodo(()=>{
+        let q = client.from(TABLA_CARAVANAS).select(cols).eq('establecimiento', ESTABLECIMIENTO);
         if(desde) q = q.gte('ultima_lectura', desde);
         return q;
-      }, null, 'id8');
+      }, null, 'id8'));
       if(!res || res.error || !Array.isArray(res.data)) return previo;
       const filas = limpiarTextoRemoto(res.data);
       if(completa && !filas.length && previo && previo.n > 0) return previo; // vacío = clave mala / RLS: no se pisa
@@ -12716,7 +12772,9 @@ function actualizarPadronLocal(){
         if(l && (!maxLectura || l > maxLectura)) maxLectura = l;
       });
       const iso = new Date().toISOString();
-      const rec = { establecimiento: ESTABLECIMIENTO, dispositivo: idDispositivo(), animales, n: Object.keys(animales).length,
+      const recar = await bajarRecaravaneos(client); // 8/12/2026: los recaravaneos viajan con el padrón (ver RECARAVANEO)
+      // una caída de red no vacía la lista offline: si no se pudo bajar, queda la de la copia anterior
+      const rec = { establecimiento: ESTABLECIMIENTO, dispositivo: idDispositivo(), animales, n: Object.keys(animales).length, recaravaneos: recar || (previo && previo.recaravaneos) || [],
         maxLectura, completaEn: completa ? iso : previo.completaEn, actualizadoEn: iso };
       await padronLocal.guardar(rec);
       return rec;
@@ -12762,6 +12820,288 @@ async function mostrarEstadoCopiaPadron(){
     : 'Todavía no hay copia del padrón en este celular: abrí la app con señal (y con la clave del campo) para que se baje sola.';
 }
 
+/* ---------- RECARAVANEO (8/12/2026, CONFIG.recaravaneo: La Vuelta y María Laura) ----------
+   Un animal pierde la caravana y le ponen una nueva con OTRO número. La app carga el cambio en `recaravaneos`
+   (solo agregar: scripts/caravanas/recaravaneos.sql) y lo muestra enseguida. La PC junta la historia bajo la
+   caravana nueva y publica en el padrón `caravanas_anteriores` (en ≤10 min). Anular = otra fila con `anula` = id de
+   la que se anula: nada se borra ni se edita. Lo de la base y lo de la cola sin enviar se juntan en recarListaCompleta(). */
+const TABLA_RECARAVANEOS = 'recaravaneos';
+const RECAR_MOTIVOS = ['Perdió el botón', 'Perdió la tarjeta', 'Caravana rota', 'Otro'];
+const ES_PC_APP = true;
+let recarLista = [];              // filas de recaravaneos de este establecimiento, tal como están en la base (o en la copia)
+let _sinColCaravanasAnt = false;  // true si Supabase todavía no tiene caravanas_anteriores: el padrón se lee sin ella
+
+function colsPadron(){ return _sinColCaravanasAnt ? PADRON_COLUMNAS_BASE : PADRON_COLUMNAS; }
+/* Si el padrón todavía no tiene la columna caravanas_anteriores (no corrió el SQL), el select entero falla. Se reintenta
+   una vez sin ella y se recuerda en la sesión (con aviso en consola): la búsqueda sigue andando. */
+function errorSinColCaravanasAnt(error){
+  const t = String((error && error.message) || '') + ' ' + String((error && error.details) || '');
+  return t.indexOf('caravanas_anteriores') !== -1 && ((error && error.code === '42703') || /does not exist|no existe/i.test(t));
+}
+async function leerPadronCon(armar){
+  let res = await armar(colsPadron());
+  if(res && res.error && !_sinColCaravanasAnt && errorSinColCaravanasAnt(res.error)){
+    _sinColCaravanasAnt = true;
+    console.warn('animales_caravana todavía no tiene caravanas_anteriores: el padrón se lee sin esa columna (falta correr scripts/caravanas/recaravaneos.sql)');
+    res = await armar(colsPadron());
+  }
+  return res;
+}
+/* Todas las filas de recaravaneos del establecimiento, anuladas incluidas. Si la tabla no existe o no contesta, null. */
+async function bajarRecaravaneos(client){
+  try{
+    const res = await traerTodo(()=> client.from(TABLA_RECARAVANEOS).select('*').eq('establecimiento', ESTABLECIMIENTO), null, 'id');
+    if(res.error || !Array.isArray(res.data)) return null;
+    return limpiarTextoRemoto(res.data);
+  }catch(e){ return null; }
+}
+/* Filas que valen: sin las anulaciones (`anula`) y sin las anuladas. */
+function recarVigentes(lista){
+  const anuladas = new Set((lista || []).filter(r => r && r.anula).map(r => r.anula));
+  return (lista || []).filter(r => r && r.id8_anterior && r.id8_nueva && !r.anula && !anuladas.has(r.id));
+}
+/* Lo de la base más lo que está en la cola sin enviar (sin repetir ids). */
+function recarListaCompleta(){
+  const ids = new Set(recarLista.map(r => r.id));
+  return recarLista.concat((estado.colaRecaravaneos || []).filter(r => !ids.has(r.id)));
+}
+/* Deja recarLista al día. Con señal, de la base (así lo recién cargado se ve enseguida, aunque la copia del padrón
+   tenga hasta 30 min). Sin señal: en el celular sale de la copia del padrón (que la baja junto con el padrón). */
+async function refrescarRecaravaneos(){
+  const client = clienteSupabase();
+  const remota = client && navigator.onLine ? await bajarRecaravaneos(client) : null;
+  if(remota){ recarLista = remota; return; }
+  if(PADRON_OFFLINE){
+    const copia = await padronLocal.leer();
+    if(copia && Array.isArray(copia.recaravaneos)) recarLista = copia.recaravaneos;
+    return;
+  }
+  if(client && navigator.onLine) recarLista = []; // la PC con señal, pero la tabla no contesta: sin cambios que mostrar
+}
+/* Sigue la cadena vieja → nueva hasta la caravana actual (A→B y B→C: A da C). */
+function resolverCaravana(id8){
+  const vig = recarVigentes(recarListaCompleta());
+  let cur = id8;
+  const vistos = new Set([cur]);
+  for(;;){
+    const r = vig.find(x => x.id8_anterior === cur && !vistos.has(x.id8_nueva));
+    if(!r) return cur;
+    cur = r.id8_nueva;
+    vistos.add(cur);
+  }
+}
+/* Las caravanas que tuvo antes el animal de id8 (la cadena hacia atrás). Devuelve [{id8, fecha, motivo}]. */
+function anterioresDe(id8){
+  const vig = recarVigentes(recarListaCompleta());
+  const salida = [];
+  const vistos = new Set([id8]);
+  let frontera = [id8];
+  while(frontera.length){
+    const nuevas = [];
+    frontera.forEach(n => vig.forEach(x => {
+      if(x.id8_nueva !== n || vistos.has(x.id8_anterior)) return;
+      vistos.add(x.id8_anterior);
+      salida.push({id8: x.id8_anterior, fecha: x.fecha, motivo: x.motivo || ''});
+      nuevas.push(x.id8_anterior);
+    }));
+    frontera = nuevas;
+  }
+  return salida;
+}
+function masRecienteRecar(lista){
+  if(!lista.length) return null;
+  return lista.slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.creado_en || '').localeCompare(String(a.creado_en || '')))[0];
+}
+/* La caravana vieja id8 fue reemplazada: la fila vigente más reciente donde es la anterior. */
+function reemplazoDe(id8){
+  return masRecienteRecar(recarVigentes(recarListaCompleta()).filter(x => x.id8_anterior === id8 && x.id8_nueva !== id8));
+}
+/* id8 es una caravana nueva que reemplazó a otra: la fila vigente más reciente donde es la nueva. */
+function origenDe(id8){
+  return masRecienteRecar(recarVigentes(recarListaCompleta()).filter(x => x.id8_nueva === id8 && x.id8_anterior !== id8));
+}
+/* Regla de carga: la nueva no puede estar ya en ningún recaravaneo vigente (ni como nueva ni como vieja). */
+function nuevaYaUsada(id8){ return recarVigentes(recarListaCompleta()).some(x => x.id8_nueva === id8 || x.id8_anterior === id8); }
+function animalActivo(a){ return !!a && !(a.estado_vida && a.estado_vida !== 'ACTIVO'); }
+function fechaHoyISO(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function fechaRecarDisplay(f){ return fechaISOaDisplay(String(f || '').slice(0, 10)); }
+function ideDeCaravana(txt){ const d = String(txt || '').replace(/\D/g, ''); return d.length === 15 ? d : null; }
+
+/* "Caravanas anteriores" de la ficha: las del padrón (la PC las junta) y las de la base/cola de recaravaneos. */
+function textoCaravanasAnteriores(a){
+  const mapa = new Map();
+  (Array.isArray(a.caravanas_anteriores) ? a.caravanas_anteriores : []).forEach(x => { if(x && x.id8) mapa.set(String(x.id8), {id8: String(x.id8), f: x.hasta || ''}); });
+  anterioresDe(a.id8).forEach(x => { if(!mapa.has(x.id8)) mapa.set(x.id8, {id8: x.id8, f: x.fecha || ''}); });
+  if(!mapa.size) return null;
+  return [...mapa.values()].map(x => x.id8 + (x.f ? ` (hasta ${fechaRecarDisplay(x.f)})` : '')).join(', ');
+}
+function cartelReemplazoHTML(id8){
+  const rep = reemplazoDe(id8);
+  if(!rep) return '';
+  return `<p class="modal-info" style="color:#8f5f12;font-weight:600;">🔁 Reemplazada por <b>${esc(resolverCaravana(id8))}</b> el ${esc(fechaRecarDisplay(rep.fecha))}</p>`;
+}
+function cartelNuevaHTML(id8){
+  const org = origenDe(id8);
+  if(!org) return '';
+  return `<p class="modal-info" style="color:#8f5f12;font-weight:600;">🔁 Caravana nueva desde ${esc(fechaRecarDisplay(org.fecha))} (antes <b>${esc(org.id8_anterior)}</b>)</p>`;
+}
+/* Botones de la ficha: "Recaravanear" (precarga la vieja con esta caravana) y, solo en la PC, "Anular" de cada
+   recaravaneo vigente que toque a este animal. Sin onclick (CSP): el clic lo atiende el contenedor de resultados. */
+function recarBotonesFichaHTML(a){
+  if(!CONFIG.recaravaneo || !a || !a.id8) return '';
+  let h = `<div class="form-botones" style="margin-top:10px;"><button class="btn btn-json" data-recar-cargar="${esc(a.id8)}">🔁 Recaravanear</button>`;
+  if(ES_PC_APP){
+    recarVigentes(recarListaCompleta()).filter(x => x.id8_anterior === a.id8 || x.id8_nueva === a.id8).forEach(x => {
+      h += `<button class="btn btn-secundario" data-recar-anular="${esc(x.id)}">✖ Anular recaravaneo ${esc(x.id8_anterior)} → ${esc(x.id8_nueva)}</button>`;
+    });
+  }
+  return h + '</div>';
+}
+
+/* La cola sin enviar: la fila entra a la lista de este equipo ya, y sale a Supabase en el orden de siempre. */
+function encolarRecaravaneo(fila){
+  recarLista = recarLista.concat([fila]);
+  estado.colaRecaravaneos = estado.colaRecaravaneos || [];
+  estado.colaRecaravaneos.push(fila);
+  guardarEstado();
+  return vaciarColaRecaravaneos();
+}
+function vaciarColaRecaravaneos(){
+  if(!(estado.colaRecaravaneos || []).length) return Promise.resolve();
+  return vueltaDeCola('recaravaneos', vaciarColaRecaravaneosUnaVuelta);
+}
+async function vaciarColaRecaravaneosUnaVuelta(){
+  const client = clienteSupabase();
+  while(client && navigator.onLine && (estado.colaRecaravaneos || []).length){
+    const fila = estado.colaRecaravaneos[0];
+    let res;
+    try{ res = await client.from(TABLA_RECARAVANEOS).insert(fila); }
+    catch(e){ registrarFalloCola('recaravaneos', e, 0); return; }
+    // 23505 = ya había llegado (un reintento): cuenta como enviado, igual que en Sanidad y en los eventos
+    if(res.error && res.error.code !== '23505'){ registrarFalloCola('recaravaneos', res.error, res.status); return; }
+    estado.colaRecaravaneos = estado.colaRecaravaneos.filter(x => x.id !== fila.id);
+    limpiarFalloCola('recaravaneos');
+    guardarEstado();
+  }
+}
+
+/* ----- Modal "🔁 Recaravanear" ----- */
+function cerrarRecaravaneo(){
+  document.getElementById('modal-recaravaneo').style.display = 'none';
+  document.getElementById('recar-confirma').checked = false; // la confirmación vale solo para la caravana vieja que se tildó
+}
+async function mostrarQuienVieja(){
+  const quien = document.getElementById('recar-vieja-quien');
+  const conf = document.getElementById('recar-confirma-wrap');
+  const id8 = normalizarCaravana(document.getElementById('recar-vieja').value);
+  conf.style.display = 'none';
+  // al cambiar el número la confirmación de la caravana anterior ya no vale: hay que volver a tildarla
+  document.getElementById('recar-confirma').checked = false;
+  if(!id8){ quien.innerHTML = ''; return; }
+  quien.innerHTML = '<p class="modal-info">Buscando…</p>';
+  await refrescarRecaravaneos().catch(()=>{});
+  const r = await buscarCaravana(id8);
+  if(r.error){
+    quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">Sin señal para ver de qué animal es la caravana ${esc(id8)}. Se puede guardar igual si tildás la confirmación.</p>`;
+    conf.style.display = '';
+    return;
+  }
+  if(!r.animal){
+    quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${esc(id8)}</b> no está en el padrón${r.deCache ? ' de la copia de este celular' : ''}. Revisá el número. Si igual es la correcta, tildá la confirmación.</p>`;
+    conf.style.display = '';
+    return;
+  }
+  const a = r.animal;
+  const car = carenciaHoy(a);
+  const carencia = car.estado === 'NO APTO' ? `NO APTO hasta el ${a.fecha_apto || '?'}`
+    : car.estado === 'CARENCIA DESCONOCIDA' ? 'carencia sin confirmar' : 'apto';
+  const datos = [a.categoria, a.gen, a.sexo && a.sexo.toLowerCase(), carencia].filter(Boolean).join(', ');
+  const baja = animalActivo(a) ? '' : ' <b style="color:#5a6572;">📤 YA NO ESTÁ EN EL CAMPO</b>';
+  quien.innerHTML = cartelReemplazoHTML(id8) + `<p class="modal-info" style="color:#1e7b34;">✓ <b>${esc(id8)}</b>: ${esc(datos)}${baja}</p>`;
+}
+function abrirRecaravaneo(id8Vieja){
+  document.getElementById('recar-vieja').value = id8Vieja || '';
+  document.getElementById('recar-nueva').value = '';
+  document.getElementById('recar-fecha').value = fechaHoyISO();
+  document.getElementById('recar-motivo').value = RECAR_MOTIVOS[0];
+  document.getElementById('recar-snig').checked = false;
+  document.getElementById('recar-nota').value = '';
+  document.getElementById('recar-confirma').checked = false;
+  document.getElementById('recar-aviso').innerHTML = '';
+  document.getElementById('recar-vieja-quien').innerHTML = '';
+  document.getElementById('recar-confirma-wrap').style.display = 'none';
+  document.getElementById('modal-recaravaneo').style.display = 'flex';
+  refrescarRecaravaneos().catch(()=>{});
+  if(id8Vieja) mostrarQuienVieja();
+}
+async function guardarRecaravaneo(){
+  const aviso = document.getElementById('recar-aviso');
+  const decir = t => { aviso.innerHTML = t ? `<p class="modal-info" style="color:var(--rojo-hacienda);">${esc(t)}</p>` : ''; };
+  const txtVieja = document.getElementById('recar-vieja').value;
+  const txtNueva = document.getElementById('recar-nueva').value;
+  const vieja = normalizarCaravana(txtVieja);
+  const nueva = normalizarCaravana(txtNueva);
+  const fecha = document.getElementById('recar-fecha').value;
+  if(!vieja){ decir('Escribí la caravana vieja.'); return; }
+  if(!nueva || txtNueva.replace(/\D/g, '').length < 8){ decir('La caravana nueva tiene que tener 8 dígitos (o 15 si es el EID).'); return; }
+  if(nueva === vieja){ decir('La caravana nueva es igual a la vieja: no hay recaravaneo.'); return; }
+  if(!fecha){ decir('Poné la fecha del cambio.'); return; }
+  if(nuevaYaUsada(nueva)){ decir(`La caravana nueva ${nueva} ya figura en un recaravaneo vigente.`); return; }
+  const yaReemplazada = reemplazoDe(vieja);
+  if(yaReemplazada){ decir(`Esa caravana ya fue reemplazada por ${yaReemplazada.id8_nueva}; usá ${yaReemplazada.id8_nueva} como caravana vieja.`); return; }
+  const rn = await buscarCaravana(nueva);
+  if(rn.animal && animalActivo(rn.animal)){
+    decir(`La caravana nueva ${nueva} ya es de un animal activo del padrón (${rn.animal.categoria || 'sin categoría'}). Revisá el número.`);
+    return;
+  }
+  const rv = await buscarCaravana(vieja);
+  const confirma = document.getElementById('recar-confirma');
+  if(!rv.animal && !(confirma && confirma.checked)){
+    decir('La caravana vieja no está en el padrón. Si igual es la correcta, tildá "Confirmo que la caravana vieja es correcta".');
+    return;
+  }
+  const fila = {
+    id: `rc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    establecimiento: ESTABLECIMIENTO,
+    id8_anterior: vieja, ide_anterior: ideDeCaravana(txtVieja),
+    id8_nueva: nueva, ide_nueva: ideDeCaravana(txtNueva),
+    fecha,
+    motivo: document.getElementById('recar-motivo').value || null,
+    snig_declarado: document.getElementById('recar-snig').checked,
+    nota: document.getElementById('recar-nota').value.trim() || null,
+    dispositivo: idDispositivo(),
+    usuario: ES_PC_APP ? null : (usuarioActual() || null),
+    anula: null
+  };
+  await encolarRecaravaneo(fila);
+  const pendiente = (estado.colaRecaravaneos || []).some(x => x.id === fila.id);
+  const rechazado = pendiente && !!(estado.fallos && estado.fallos.recaravaneos && estado.fallos.recaravaneos.permanente);
+  cerrarRecaravaneo();
+  // un error que no es de red (la base lo rechazó) no se presenta como guardado: queda trabado y lo dice el cartel
+  if(rechazado) toast('No se mandó: Supabase lo rechazó. Queda en este equipo, ver el aviso ⛔');
+  else toast(pendiente ? 'Recaravaneo guardado en este equipo: se manda cuando haya señal' : 'Recaravaneo guardado');
+}
+/* Solo PC: anula con otra fila (anula = id de la que se anula). Nada se borra. */
+async function anularRecaravaneo(idRecar){
+  const orig = recarListaCompleta().find(x => x.id === idRecar);
+  if(!orig){ toast('No encuentro ese recaravaneo'); return; }
+  if(!confirm(`¿Anular el recaravaneo ${orig.id8_anterior} → ${orig.id8_nueva}? Queda registrado como anulado: no se borra nada y la PC deja de juntar esa historia.`)) return;
+  await encolarRecaravaneo({
+    id: `rc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    establecimiento: ESTABLECIMIENTO,
+    id8_anterior: orig.id8_anterior, ide_anterior: orig.ide_anterior || null,
+    id8_nueva: orig.id8_nueva, ide_nueva: orig.ide_nueva || null,
+    fecha: fechaHoyISO(), motivo: 'Anulado', snig_declarado: !!orig.snig_declarado, nota: null,
+    dispositivo: idDispositivo(), usuario: null, anula: orig.id
+  });
+  toast('Recaravaneo anulado');
+  const cv = document.getElementById('cv-numero');
+  if(cv && cv.value && document.getElementById('modal-caravana').style.display !== 'none') ejecutarBusquedaCaravana();
+}
+
 async function buscarCaravana(id8){
   const client = clienteSupabase();
   // 31/10/2026 (CONFIG.padronOffline): sin señal va directo a la copia del celular, si la hay
@@ -12804,8 +13144,8 @@ async function buscarCaravanasLote(ids){
   try{
     const mapa = {};
     for(let i = 0; i < lista.length; i += 100){
-      const res = await client.from(TABLA_CARAVANAS).select(PADRON_COLUMNAS)
-        .eq('establecimiento', ESTABLECIMIENTO).in('id8', lista.slice(i, i + 100));
+      const res = await leerPadronCon(cols => client.from(TABLA_CARAVANAS).select(cols)
+        .eq('establecimiento', ESTABLECIMIENTO).in('id8', lista.slice(i, i + 100)));
       if(res.error) throw new Error(res.error.message || 'error de consulta');
       limpiarTextoRemoto(res.data || []).forEach(a=>{ if(a && a.id8) mapa[a.id8] = a; });
     }
@@ -13089,8 +13429,8 @@ async function padronParaStockSnig(){
   };
   if(!client || !navigator.onLine) return (await copia()) || {error: 'sin conexión'};
   try{
-    const res = await traerTodo(()=> client.from(TABLA_CARAVANAS).select(PADRON_COLUMNAS)
-      .eq('establecimiento', ESTABLECIMIENTO), null, 'id8');
+    const res = await leerPadronCon(cols => traerTodo(()=> client.from(TABLA_CARAVANAS).select(cols)
+      .eq('establecimiento', ESTABLECIMIENTO), null, 'id8'));
     if(!res.error) return {filas: limpiarTextoRemoto(res.data || [])};
     return (await copia()) || {error: res.error.message || 'error de consulta'};
   }catch(e){
@@ -13425,7 +13765,9 @@ function snigBloqueHTML(a){
     + (s.alerta ? `<div style="font-size:12px;color:#8f5f12;font-weight:600;">${esc(s.alerta)}</div>` : '');
 }
 
-function fichaCaravanaHTML(a){
+/* cartelDebajo (recaravaneo): el cartel de reemplazo/caravana nueva va justo debajo del bloque de estado, así el banner
+   de BAJA ("YA NO ESTÁ EN EL CAMPO") queda primero. */
+function fichaCaravanaHTML(a, cartelDebajo){
   const snig = propietarioSnigDe(a);
   const filas = [
     ['Categoría', a.categoria],
@@ -13434,6 +13776,7 @@ function fichaCaravanaHTML(a){
     ...(snig ? [['Propietario (SNIG)', snig.texto]] : []),
     [CONFIG.duenoLabel, a.propietario],
     ['Potrero', a.potrero],
+    ['Caravanas anteriores', textoCaravanasAnteriores(a)],
     /* 13/10/2026: rodeo y nota que el bastón anotó en la ULTIMA lectura que los
        trae, con la fecha de esa lectura (el rodeo es un lote de trabajo y cambia;
        la nota mezcla etiquetas de sesión con observaciones). Los publica la PC en
@@ -13505,13 +13848,14 @@ function fichaCaravanaHTML(a){
   return `<div class="modal-info" style="border-left:4px solid ${color};padding-left:10px;margin:10px 0;">
       <div style="font-weight:700;color:${color};font-size:15px;">${estado}</div>
       <div>${esc(detalle)}</div>
-    </div>${snig && snig.alerta ? `<div style="color:#8f5f12;font-weight:600;margin:-4px 0 8px;">${esc(snig.alerta)}</div>` : ''}
+    </div>${cartelDebajo || ''}${snig && snig.alerta ? `<div style="color:#8f5f12;font-weight:600;margin:-4px 0 8px;">${esc(snig.alerta)}</div>` : ''}
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
       ${filas.map(([k,v])=>`<tr><td style="padding:3px 6px;color:#5a6572;">${k}</td><td style="padding:3px 6px;font-weight:600;">${esc(v)}</td></tr>`).join('')}
-    </table>${CONFIG.pesadasHistorial ? pesadasFichaHTML(a) : ''}${CONFIG.reproduccion ? reproFichaHTML(a) : ''}${CONFIG.manejo && typeof eventosManejoFichaHTML==='function' ? eventosManejoFichaHTML(a.id8) : ''}`;
+    </table>${CONFIG.pesadasHistorial ? pesadasFichaHTML(a) : ''}${CONFIG.reproduccion ? reproFichaHTML(a) : ''}${CONFIG.manejo && typeof eventosManejoFichaHTML==='function' ? eventosManejoFichaHTML(a.id8) : ''}${recarBotonesFichaHTML(a)}`;
 }
 function eventosManejoFichaHTML(id8){
-  const lista=(estado.eventosManejo||[]).filter(e=>!e.eliminado&&(e.caravanas||[]).includes(id8)).sort((a,b)=>parseFechaDMY(b.fecha)-parseFechaDMY(a.fecha));
+  const ids=new Set([id8,...anterioresDe(id8).map(x=>x.id8)]); // 8/12/2026: también los de las caravanas anteriores
+  const lista=(estado.eventosManejo||[]).filter(e=>!e.eliminado&&(e.caravanas||[]).some(c=>ids.has(c))).sort((a,b)=>parseFechaDMY(b.fecha)-parseFechaDMY(a.fecha));
   return `<details class="historial-det"><summary>Eventos de manejo (${lista.length})</summary>${lista.length?lista.map(e=>`<div>${esc(e.fecha)} · ${esc(textoManejoSeguro(e.tipo,60)||'Sin tipo')}${textoManejoSeguro(e.obs,500)?` — ${esc(textoManejoSeguro(e.obs,500))}`:''}</div>`).join(''):'<p>Sin eventos de manejo para esta caravana.</p>'}</details>`;
 }
 
@@ -13520,23 +13864,53 @@ async function ejecutarBusquedaCaravana(){
   const id8 = normalizarCaravana(document.getElementById('cv-numero').value);
   if(!id8){ toast('Escribí el número de la caravana'); return; }
   caja.innerHTML = '<p class="modal-info">Buscando…</p>';
-  const r = await buscarCaravana(id8);
+  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.recaravaneo ? refrescarRecaravaneos().catch(()=>{}) : null]);
   if(r.error){
     caja.innerHTML = `<p class="modal-info" style="color:var(--rojo-hacienda);">No se pudo consultar (${esc(r.error)}). Necesitás señal para buscar una caravana.</p>`;
     return;
   }
   // 31/10/2026: si vino de la copia del celular, arriba de todo dice de qué fecha son los datos
   const avisoCopia = r.deCache ? avisoCopiaPadronHTML(r) : '';
-  if(!r.animal){
+  // 8/12/2026 (recaravaneo): una caravana VIEJA reemplazada muestra la ficha de la NUEVA (si está en el padrón; si no, la
+  // de la vieja). Una NUEVA que todavía no está en el padrón muestra la ficha de la VIEJA. El cartel de baja sigue primero.
+  let animal = r.animal;
+  let cartel = '';
+  if(reemplazoDe(id8)){
+    cartel = cartelReemplazoHTML(id8);
+    const rn = await buscarCaravana(resolverCaravana(id8));
+    if(rn.animal) animal = rn.animal;
+  }else if(origenDe(id8)){
+    const org = origenDe(id8);
+    cartel = cartelNuevaHTML(id8);
+    if(!animal){ const rv = await buscarCaravana(org.id8_anterior); if(rv.animal) animal = rv.animal; }
+  }
+  if(!animal){
     const snigAusente = !r.deCache && propietarioSnigAusente() ? `<p class="modal-info" style="color:#8f5f12;">${esc(propietarioSnigAusente())}</p>` : '';
-    caja.innerHTML = avisoCopia + (r.deCache
+    caja.innerHTML = avisoCopia + cartel + (r.deCache
       ? `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en la copia del padrón de este celular. Puede ser un animal que todavía no bajó a la copia, uno que nunca pasó por la manga, o un número mal tipeado. Con señal se puede volver a buscar.</p>`
       : `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en el padrón. Puede ser un animal que nunca pasó por la manga, o un número mal tipeado.</p>`) + snigAusente;
     return;
   }
-  caja.innerHTML = avisoCopia + fichaCaravanaHTML(r.animal);
+  caja.innerHTML = avisoCopia + fichaCaravanaHTML(animal, cartel);
 }
 
+if(CONFIG.recaravaneo){
+  const br = document.getElementById('btn-recaravanear');
+  if(br){ br.style.display = ''; br.addEventListener('click', ()=> abrirRecaravaneo('')); }
+  document.getElementById('recar-vieja').addEventListener('change', ()=> mostrarQuienVieja());
+  document.getElementById('recar-guardar').addEventListener('click', ()=> guardarRecaravaneo());
+  document.getElementById('recar-cerrar').addEventListener('click', cerrarRecaravaneo);
+  document.getElementById('recar-cerrar-x').addEventListener('click', cerrarRecaravaneo);
+  // Los botones de la ficha no llevan onclick (CSP): el clic llega al contenedor de resultados
+  document.getElementById('cv-resultado').addEventListener('click', e => {
+    const cargar = e.target.closest('[data-recar-cargar]');
+    if(cargar){ document.getElementById('modal-caravana').style.display = 'none'; abrirRecaravaneo(cargar.dataset.recarCargar); return; }
+    const anular = e.target.closest('[data-recar-anular]');
+    if(anular) anularRecaravaneo(anular.dataset.recarAnular);
+  });
+}else{
+  ['btn-recaravanear', 'modal-recaravaneo'].forEach(id => { const el = document.getElementById(id); if(el) el.remove(); });
+}
 if(CONFIG.caravanasHabilitado){
   const bc = document.getElementById('btn-caravana');
   if(bc){
@@ -15435,14 +15809,16 @@ scc.addEventListener('change', async ()=>{
   const id8 = normalizarCaravana(scc.value);
   if(!id8){ quien.innerHTML = ''; return; }
   quien.innerHTML = '<p class="modal-info">Buscando…</p>';
+  if(CONFIG.recaravaneo) await refrescarRecaravaneos().catch(()=>{}); // 8/12/2026: si la caravana tipeada fue reemplazada, avisa por qué nueva
+  const cartelRec = cartelReemplazoHTML(id8);
   const r = await buscarCaravana(id8);
   const deCopia = r.deCache ? ` <span style="color:#8f5f12;">(sin señal: padrón del ${esc(textoFechaCopia(r.fechaCache))})</span>` : '';
   if(r.error){
-    quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">Sin señal para verificar la caravana ${id8}. Se va a guardar igual.</p>`;
+    quien.innerHTML = cartelRec + `<p class="modal-info" style="color:#8f5f12;">Sin señal para verificar la caravana ${id8}. Se va a guardar igual.</p>`;
   }else if(!r.animal){
-    quien.innerHTML = r.deCache
+    quien.innerHTML = cartelRec + (r.deCache
       ? `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en la copia del padrón de este celular. Revisá el número.${deCopia}</p>`
-      : `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en el padrón. Revisá el número.</p>`;
+      : `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en el padrón. Revisá el número.</p>`);
   }else{
     const a = r.animal;
     const partes = [a.categoria, a.sexo && a.sexo.toLowerCase(), a.propietario,
@@ -15458,7 +15834,7 @@ scc.addEventListener('change', async ()=>{
        una carga con un número a revisar. Mismo criterio que "no está en el
        padrón", acá al lado, que también deja guardar. */
     if(a.estado_vida && a.estado_vida !== 'ACTIVO'){
-      quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">📤 <b>${esc(id8)}</b>: ${esc(partes.join(', '))} — <b>YA NO ESTÁ EN EL CAMPO</b> (${esc(resumenBaja(a))}). Revisá el número.${deCopia}</p>` + snigBloqueHTML(a);
+      quien.innerHTML = cartelRec + `<p class="modal-info" style="color:#8f5f12;">📤 <b>${esc(id8)}</b>: ${esc(partes.join(', '))} — <b>YA NO ESTÁ EN EL CAMPO</b> (${esc(resumenBaja(a))}). Revisá el número.${deCopia}</p>` + snigBloqueHTML(a);
       return;
     }
     // Por carenciaHoy() y no por a.estado_carencia: si el plazo venció entre
@@ -15473,9 +15849,9 @@ scc.addEventListener('change', async ()=>{
       const dichoQuien = pendQuien
         ? `pendiente de primera lectura (SNIG desde ${fechaISOaDisplay(String(a.snig_ingreso).slice(0, 10))}), sin datos sanitarios.`
         : 'vivo sin registro en el predio, sin datos sanitarios.';
-      quien.innerHTML = `<p class="modal-info" style="color:${pendQuien ? '#8f5f12' : '#8a4b0f'};">${iconoQuien} <b>${esc(id8)}</b>: ${esc(partes.join(', '))} — ${esc(dichoQuien)}${deCopia}</p>` + snigBloqueHTML(a);
+      quien.innerHTML = cartelRec + `<p class="modal-info" style="color:${pendQuien ? '#8f5f12' : '#8a4b0f'};">${iconoQuien} <b>${esc(id8)}</b>: ${esc(partes.join(', '))} — ${esc(dichoQuien)}${deCopia}</p>` + snigBloqueHTML(a);
     }else{
-      quien.innerHTML = `<p class="modal-info" style="color:#1e7b34;">✓ <b>${esc(id8)}</b>: ${esc(partes.join(', '))}${aviso}${deCopia}</p>` + snigBloqueHTML(a);
+      quien.innerHTML = cartelRec + `<p class="modal-info" style="color:#1e7b34;">✓ <b>${esc(id8)}</b>: ${esc(partes.join(', '))}${aviso}${deCopia}</p>` + snigBloqueHTML(a);
     }
   }
 });
@@ -18664,9 +19040,11 @@ document.getElementById('btn-restablecer').addEventListener('click', ()=>{
   const total = POTREROS_GEO.reduce((s,p)=> s + totalPotrero(p.nombre), 0);
   const pendSync = (estado.colaSync||[]).length;
   const pendSanidad = (estado.colaSanidad||[]).length;
+  const pendRecar = (estado.colaRecaravaneos||[]).length;
   const partesPendientes = [];
   if(pendSync>0) partesPendientes.push(`${pendSync} movimiento${pendSync===1?'':'s'}`);
   if(pendSanidad>0) partesPendientes.push(`${pendSanidad} carga${pendSanidad===1?'':'s'} de Sanidad`);
+  if(pendRecar>0) partesPendientes.push(`${pendRecar} recaravaneo${pendRecar===1?'':'s'}`);
   const avisoPendientes = partesPendientes.length ? ` Ojo: hay ${partesPendientes.join(' y ')} sin mandar todavía a Supabase -- se van a perder.` : '';
   const confirmar = window.confirm(
     (total > 0

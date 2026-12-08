@@ -448,7 +448,7 @@ async function probarArchivo(archivo){
     // Maria Laura/Pone Chico no tienen padron propio -- "quien es" no
     // encuentra nada, pero eso no impide cargar la caravana (mas abajo).
     chequear('sin padron, "quien es" avisa que no esta (no rompe ni inventa)',
-      /no está en el padrón/.test(quien));
+      /no está en el padrón/.test(quien), quien);
   }
 
   // Sin caravana Y sin confirmar "no tiene" -> bloquea.

@@ -46,11 +46,11 @@ const SOLO_PC = {
 };
 const PAGINAS = [
   {
-    id: 'campo', dir: 'instructivo-campo', nombre: 'Campo', version: 'versionMovilSimple',
+    id: 'campo', dir: 'instructivo-campo', nombre: 'Campo', version: 'versionMovilSimple', fecha: 'fechaVersionMovilSimple',
     variante: c => c + '-movil-campo',
-    encabezado: v => `<div class="sub">v${v}</div>`,
+    encabezado: (v, f) => `<div class="sub">v${v} · ${f}</div>`,
     excepciones: SOLO_PC,
-    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-insumos': 'insumos', 'btn-bano': 'bano' },
+    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-recaravanear': 'recaravaneo', 'btn-insumos': 'insumos', 'btn-bano': 'bano' },
     /* lo que la tabla "Según tu campo" de esta página da por hecho */
     esperado: {
       'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, completarCsvBaston: true, caravanasHabilitado: true,  duenoLabel: 'Firma', padronOffline: true },
@@ -59,11 +59,11 @@ const PAGINAS = [
     },
   },
   {
-    id: 'movil', dir: 'instructivo-movil', nombre: 'móvil completa', version: 'versionMovil',
+    id: 'movil', dir: 'instructivo-movil', nombre: 'móvil completa', version: 'versionMovil', fecha: 'fechaVersionMovil',
     variante: c => c + '-movil',
-    encabezado: v => `· v${v}</div>`,
+    encabezado: (v, f) => `· v${v} · ${f}</div>`,
     excepciones: SOLO_PC,
-    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial', 'btn-voz': 'siempre', 'btn-insumos': 'insumos', 'btn-bano': 'bano', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo', 'btn-entore': 'entore' },
+    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-recaravanear': 'recaravaneo', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial', 'btn-voz': 'siempre', 'btn-insumos': 'insumos', 'btn-bano': 'bano', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo', 'btn-entore': 'entore' },
     esperado: {
       'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, manejo: true, entore: true, completarCsvBaston: true, caravanasHabilitado: true,  duenoLabel: 'Firma',  duenoObligatorio: false, guiasHabilitado: true,  dicoseHabilitado: true,  trasladoHabilitado: true,  pesadasHistorial: true,  usaExcelBridge: true,  mapLabels: false, padronOffline: true },
       'maria-laura': { claveCampo: true, insumos: true,  bano: true, manejo: true, entore: true, completarCsvBaston: false, caravanasHabilitado: true,  duenoLabel: 'Dueño', duenoObligatorio: true,  guiasHabilitado: true,  dicoseHabilitado: false, trasladoHabilitado: false, pesadasHistorial: false, usaExcelBridge: false, mapLabels: true, padronOffline: true },
@@ -71,13 +71,13 @@ const PAGINAS = [
     },
   },
   {
-    id: 'pc', dir: 'instructivo-pc', nombre: 'PC', version: 'versionPc',
+    id: 'pc', dir: 'instructivo-pc', nombre: 'PC', version: 'versionPc', fecha: 'fechaVersionPc',
     variante: c => c + '-pc',
-    encabezado: v => `· v${v} (completa)</div>`,
+    encabezado: (v, f) => `· v${v} (completa) · ${f}</div>`,
     excepciones: {
       'sl-csv': 'Botón "⬇ CSV" del modal 🧾 SNIG sin lectura (solo PC, 9/11/2026, paso 3D): aparece al cargar la lista, como df-csv, y se documenta junto con el botón cuando salga la versión que lo incluye (paso 4).',
     },
-    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial',
+    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-recaravanear': 'recaravaneo', 'btn-guias': 'guiasHabilitado', 'btn-pesadas': 'pesadasHistorial',
       'btn-faltantes': 'datosFaltantes', 'btn-reproduccion': 'reproduccion', 'btn-lecturas-stock': 'lecturaStock', 'btn-csv-baston': 'completarCsvBaston', 'btn-voz': 'siempre', 'btn-insumos': 'insumos', 'btn-bano': 'bano',
       'vs-csv': 'siempre', 'df-csv': 'datosFaltantes', 'btn-eventos-manejo': 'manejo', 'btn-tareas': 'manejo', 'btn-calendario': 'manejo', 'btn-entore': 'entore',
       'btn-snig-sin-lectura': 'propietarioSnig', 'btn-ranking-pasto': 'ipasto', 'btn-gestion': 'gestion' },
@@ -223,7 +223,7 @@ async function levantar(archivo, enLinea, cache) {
       chequear(`${c}: la página dice ${versionesPagina[c]} y ${P.version} es ${real}`, versionesPagina[c] === real,
         `actualizá "Actualizado para" y "Novedades de esta versión" en ${P.dir}/index.html`);
       const html = leer(P.variante(c) + '/index.html');
-      chequear(`${P.variante(c)}: el encabezado de la app muestra v${real}`, html.includes(P.encabezado(real)), 'regenerá con node template/generar.js');
+      chequear(`${P.variante(c)}: el encabezado de la app muestra v${real}`, html.includes(P.encabezado(real, cfgs[c][P.fecha])), 'regenerá con node template/generar.js');
     }
     const cajaNovedades = (pagina.match(/id="novedades"[\s\S]*?<\/div>/) || [''])[0];   // solo la caja, no un <li> cualquiera más abajo
     chequear('hay una sección "Novedades de esta versión" con al menos un renglón', /<h2>Novedades de esta versión<\/h2>/.test(cajaNovedades) && /<li>/.test(cajaNovedades));
