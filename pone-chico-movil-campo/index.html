@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-nYjGZSnPcmcEM8+nqd7JGF2TV91qcnqbN961tkk7HqI=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-qVInmi7KXLF3fckZF9+YMsKE0jt927Ao/JZJU/3D9fo=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pone Chico — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -700,7 +700,7 @@
     <div class="brand">
       <div>
         <h1>Pone Chico <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">v3.0 · 08/12/2026</div>
+        <div class="sub">v3.1 · 09/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -940,6 +940,10 @@
     <div class="form-row">
       <label for="recar-nueva">Caravana nueva</label>
       <input type="tel" id="recar-nueva" inputmode="numeric" placeholder="Ej: 57180001" maxlength="15">
+    </div>
+    <div id="recar-nueva-quien"></div>
+    <div id="recar-mismo-wrap" style="display:none;">
+      <label><input type="checkbox" id="recar-mismo"> Es el mismo animal: le puse la caravana nueva antes de cargar el cambio</label>
     </div>
     <div class="form-row">
       <label for="recar-fecha">Fecha del cambio</label>
@@ -1218,7 +1222,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.0","fechaVersionPc":"08/12/2026","manejo":false,"entore":false,"versionMovil":"4.0","fechaVersionMovil":"08/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.0","fechaVersionMovilSimple":"08/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.1","fechaVersionPc":"09/12/2026","manejo":false,"entore":false,"versionMovil":"4.1","fechaVersionMovil":"09/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.1","fechaVersionMovilSimple":"09/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2017,7 +2021,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'campo-3.0';
+const VERSION_APP = 'campo-3.1';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = !!CONFIG.padronOffline && !!CONFIG.caravanasHabilitado;
@@ -9076,6 +9080,9 @@ async function vaciarColaRecaravaneosUnaVuelta(){
 function cerrarRecaravaneo(){
   document.getElementById('modal-recaravaneo').style.display = 'none';
   document.getElementById('recar-confirma').checked = false; // la confirmación vale solo para la caravana vieja que se tildó
+  document.getElementById('recar-nueva-quien').innerHTML = '';
+  document.getElementById('recar-mismo-wrap').style.display = 'none';
+  document.getElementById('recar-mismo').checked = false;
 }
 async function mostrarQuienVieja(){
   const quien = document.getElementById('recar-vieja-quien');
@@ -9102,9 +9109,30 @@ async function mostrarQuienVieja(){
   const car = carenciaHoy(a);
   const carencia = car.estado === 'NO APTO' ? `NO APTO hasta el ${a.fecha_apto || '?'}`
     : car.estado === 'CARENCIA DESCONOCIDA' ? 'carencia sin confirmar' : 'apto';
-  const datos = [a.categoria, a.gen, a.sexo && a.sexo.toLowerCase(), carencia].filter(Boolean).join(', ');
+  const prop = a.propietario || a.propietario_snig;
+  const datos = [a.categoria, a.gen, a.sexo && a.sexo.toLowerCase(), prop && ('propietario ' + prop), carencia].filter(Boolean).join(', ');
   const baja = animalActivo(a) ? '' : ' <b style="color:#5a6572;">📤 YA NO ESTÁ EN EL CAMPO</b>';
   quien.innerHTML = cartelReemplazoHTML(id8) + `<p class="modal-info" style="color:#1e7b34;">✓ <b>${esc(id8)}</b>: ${esc(datos)}${baja}</p>`;
+}
+async function mostrarQuienNueva(){
+  const quien = document.getElementById('recar-nueva-quien');
+  const wrap = document.getElementById('recar-mismo-wrap');
+  const txt = document.getElementById('recar-nueva').value;
+  const id8 = normalizarCaravana(txt);
+  wrap.style.display = 'none';
+  // al cambiar el número, el "es el mismo animal" de la caravana anterior ya no vale: hay que volver a tildarlo
+  document.getElementById('recar-mismo').checked = false;
+  quien.innerHTML = '';
+  if(!id8 || txt.replace(/\D/g, '').length < 8) return;
+  const r = await buscarCaravana(id8);
+  if(normalizarCaravana(document.getElementById('recar-nueva').value) !== id8) return; // el número cambió mientras se buscaba
+  if(r.error || !r.animal || !animalActivo(r.animal)) return;
+  const a = r.animal;
+  const prop = a.propietario || a.propietario_snig;
+  const lect = a.ultima_lectura ? 'última lectura ' + String(a.ultima_lectura).slice(0, 10).split('-').reverse().join('/') : '';
+  const datos = [a.categoria, a.gen, a.sexo && a.sexo.toLowerCase(), prop && ('propietario ' + prop), lect].filter(Boolean).join(', ');
+  quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">⚠ La caravana nueva <b>${esc(id8)}</b> ya es de un animal activo del padrón: ${esc(datos)}. Si es el mismo animal (le pusiste la caravana nueva antes de cargar el cambio), tildá la casilla de abajo; si no, revisá el número.</p>`;
+  wrap.style.display = '';
 }
 function abrirRecaravaneo(id8Vieja){
   document.getElementById('recar-vieja').value = id8Vieja || '';
@@ -9117,6 +9145,9 @@ function abrirRecaravaneo(id8Vieja){
   document.getElementById('recar-aviso').innerHTML = '';
   document.getElementById('recar-vieja-quien').innerHTML = '';
   document.getElementById('recar-confirma-wrap').style.display = 'none';
+  document.getElementById('recar-nueva-quien').innerHTML = '';
+  document.getElementById('recar-mismo-wrap').style.display = 'none';
+  document.getElementById('recar-mismo').checked = false;
   document.getElementById('modal-recaravaneo').style.display = 'flex';
   refrescarRecaravaneos().catch(()=>{});
   if(id8Vieja) mostrarQuienVieja();
@@ -9137,11 +9168,21 @@ async function guardarRecaravaneo(){
   const yaReemplazada = reemplazoDe(vieja);
   if(yaReemplazada){ decir(`Esa caravana ya fue reemplazada por ${yaReemplazada.id8_nueva}; usá ${yaReemplazada.id8_nueva} como caravana vieja.`); return; }
   const rn = await buscarCaravana(nueva);
-  if(rn.animal && animalActivo(rn.animal)){
-    decir(`La caravana nueva ${nueva} ya es de un animal activo del padrón (${rn.animal.categoria || 'sin categoría'}). Revisá el número.`);
-    return;
-  }
   const rv = await buscarCaravana(vieja);
+  if(rn.animal && animalActivo(rn.animal)){
+    // v5.1: si la nueva ya es de un animal activo puede ser el mismo animal (se le puso la caravana antes de cargar el cambio)
+    const sexoDe = a => { const s = String((a && a.sexo) || '').trim().toUpperCase(); return (s === 'MACHO' || s === 'HEMBRA') ? s : ''; };
+    const sn = sexoDe(rn.animal), sv = sexoDe(rv.animal);
+    if(sn && sv && sn !== sv){
+      decir(`No puede ser el mismo animal: la caravana vieja ${vieja} es ${sv.toLowerCase()} y la nueva ${nueva} es ${sn.toLowerCase()}. Revisá los números.`);
+      return;
+    }
+    const mismo = document.getElementById('recar-mismo');
+    if(!(mismo && mismo.checked)){
+      decir(`La caravana nueva ${nueva} ya es de un animal activo del padrón (${rn.animal.categoria || 'sin categoría'}). Si es el mismo animal (le pusiste la caravana nueva antes de cargar el cambio), tildá "Es el mismo animal". Si no, revisá el número.`);
+      return;
+    }
+  }
   const confirma = document.getElementById('recar-confirma');
   if(!rv.animal && !(confirma && confirma.checked)){
     decir('La caravana vieja no está en el padrón. Si igual es la correcta, tildá "Confirmo que la caravana vieja es correcta".');
@@ -9977,6 +10018,7 @@ if(CONFIG.recaravaneo){
   const br = document.getElementById('btn-recaravanear');
   if(br){ br.style.display = ''; br.addEventListener('click', ()=> abrirRecaravaneo('')); }
   document.getElementById('recar-vieja').addEventListener('change', ()=> mostrarQuienVieja());
+  document.getElementById('recar-nueva').addEventListener('change', ()=> mostrarQuienNueva());
   document.getElementById('recar-guardar').addEventListener('click', ()=> guardarRecaravaneo());
   document.getElementById('recar-cerrar').addEventListener('click', cerrarRecaravaneo);
   document.getElementById('recar-cerrar-x').addEventListener('click', cerrarRecaravaneo);

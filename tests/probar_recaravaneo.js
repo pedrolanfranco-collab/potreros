@@ -74,6 +74,9 @@ function crearServidor(){
     s.filas.push(fila('44444444', { establecimiento: e, categoria:'Vaca', sexo:'HEMBRA' }));
     s.filas.push(fila('33333333', { establecimiento: e, categoria:'Vaca', sexo:'HEMBRA' }));
     s.filas.push(fila('50319677', { establecimiento: e, estado_vida:'BAJA', baja_motivo:'se fue', baja_fecha:'2025-07-31', baja_guia:'D373808' }));
+    // v5.1: dos machos activos (mismo sexo): la vieja 11111111 y la nueva 22222222, que ya tiene lecturas (el bastón la leyó)
+    s.filas.push(fila('11111111', { establecimiento: e }));
+    s.filas.push(fila('22222222', { establecimiento: e }));
     // Un recaravaneo ya cargado y vigente: 37620042 pasó a ser 99000001.
     s.recaravaneos.push({ id:'rc_pre_1', establecimiento: e, id8_anterior:'37620042', ide_anterior:null, id8_nueva:'99000001',
       ide_nueva:null, fecha:'2026-11-20', motivo:'Perdió el botón', snig_declarado:false, nota:null, dispositivo:'x',
@@ -178,9 +181,12 @@ async function recaravanear(win, vieja, nueva, extra){
   doc.getElementById('recar-vieja').dispatchEvent(new win.Event('change', { bubbles:true }));
   await esperar(120);
   doc.getElementById('recar-nueva').value = nueva;
+  doc.getElementById('recar-nueva').dispatchEvent(new win.Event('change', { bubbles:true }));
+  await esperar(120);
   doc.getElementById('recar-fecha').value = '2026-12-08';
   Object.assign(doc.getElementById('recar-motivo'), (extra && extra.motivo) ? { value: extra.motivo } : {});
   if(extra && extra.confirma) doc.getElementById('recar-confirma').checked = true;
+  if(extra && extra.mismo) doc.getElementById('recar-mismo').checked = true;
   await clic(win, 'recar-guardar');
   await esperar(160);
   return doc.getElementById('recar-aviso').textContent;
@@ -223,7 +229,7 @@ async function recaravanear(win, vieja, nueva, extra){
     const fecha = esPc ? cfg.fechaVersionPc : (esCampo ? cfg.fechaVersionMovilSimple : cfg.fechaVersionMovil);
     chequear('encabezado con versión y fecha (' + version + ' · ' + fecha + ')',
       doc.body.textContent.includes('v' + version) && doc.body.textContent.includes('· ' + fecha), 'v' + version + ' · ' + fecha);
-    chequear('versión entera (5.0 o 4.0) y fecha de la config', /^\d+\.0$/.test(version) && fecha === '08/12/2026', version + ' ' + fecha);
+    chequear('versión x.y (5.1 en la PC y el móvil, 3.1 en Campo) y fecha de la config', /^\d+\.\d$/.test(version) && fecha === '09/12/2026', version + ' ' + fecha);
 
     // La base trae el recaravaneo cargado: la lista del campo lo tiene
 
@@ -249,8 +255,24 @@ async function recaravanear(win, vieja, nueva, extra){
     chequear('bloquea nueva == vieja', /igual a la vieja/.test(aviso), aviso);
     aviso = await recaravanear(win, '37620042', '1234');
     chequear('bloquea nueva con menos de 8 dígitos', /8 dígitos/.test(aviso), aviso);
-    aviso = await recaravanear(win, '50319677', '55555555');
-    chequear('bloquea nueva que es un animal activo del padrón', /animal activo/.test(aviso), aviso);
+    // v5.1 (a): la nueva ya es de un animal activo y NO se tilda "Es el mismo animal": no guarda y lo explica
+    aviso = await recaravanear(win, '11111111', '22222222');
+    chequear('nueva activa sin tildar "mismo animal": no guarda y explica', /animal activo/.test(aviso) && /Es el mismo animal/.test(aviso) && insRecar(s).length === 0, aviso);
+    const quienNueva = doc.getElementById('recar-nueva-quien').textContent;
+    chequear('nueva activa: muestra sus datos (categoría y propietario) y el tilde "mismo animal"',
+      /Novillito/.test(quienNueva) && /SILVIA/.test(quienNueva) && doc.getElementById('recar-mismo-wrap').style.display !== 'none', quienNueva);
+    // v5.1 (d): la línea de la vieja muestra el propietario
+    const quienVieja = doc.getElementById('recar-vieja-quien').textContent;
+    chequear('la línea de la vieja muestra el propietario', /propietario SILVIA/.test(quienVieja), quienVieja);
+    // cambiar el número de la nueva destilda "mismo animal" y esconde el tilde
+    doc.getElementById('recar-mismo').checked = true;
+    doc.getElementById('recar-nueva').value = '99999999';
+    doc.getElementById('recar-nueva').dispatchEvent(new win.Event('change', { bubbles:true }));
+    await esperar(120);
+    chequear('cambiar la nueva destilda "mismo animal" y esconde el tilde', doc.getElementById('recar-mismo').checked === false && doc.getElementById('recar-mismo-wrap').style.display === 'none');
+    // v5.1 (c): sexo distinto (vieja macho, nueva hembra): no guarda aunque se tilde
+    aviso = await recaravanear(win, '11111111', '55555555', { mismo: true });
+    chequear('sexo distinto (macho vs hembra): no guarda aunque tilde "mismo animal"', /No puede ser el mismo animal/.test(aviso) && insRecar(s).length === 0, aviso);
     aviso = await recaravanear(win, '55555555', '99000001');
     chequear('bloquea nueva ya usada en un recaravaneo vigente', /ya figura en un recaravaneo vigente/.test(aviso), aviso);
     chequear('ningún bloqueo insertó nada', insRecar(s).length === 0, JSON.stringify(insRecar(s)));
@@ -267,6 +289,11 @@ async function recaravanear(win, vieja, nueva, extra){
     chequear('no queda nada en la cola después de enviar', (win.__est().colaRecaravaneos || []).length === 0);
     t = await buscar(win, '88000002');
     chequear('la nueva guardada se ve enseguida (cartel de caravana nueva)', /Caravana nueva desde 08\/12\/2026 \(antes 55555555\)/.test(t), t.slice(0, 200));
+    // v5.1 (b): la nueva ya es de un animal activo, mismo sexo y se tilda "Es el mismo animal": guarda
+    const antesMismo = insRecar(s).length;
+    await recaravanear(win, '11111111', '22222222', { mismo: true });
+    const insMismo = insRecar(s).slice(antesMismo);
+    chequear('nueva activa, mismo sexo y tildado "mismo animal": guarda una fila', insMismo.length === 1 && insMismo[0].id8_anterior === '11111111' && insMismo[0].id8_nueva === '22222222', JSON.stringify(insMismo));
 
     // 7. Error 23505 = ya había llegado: cuenta como enviado y no queda en la cola
     s.modo.errorInsert = { code: '23505', message: 'duplicate key value violates unique constraint' };

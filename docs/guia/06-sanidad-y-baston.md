@@ -224,6 +224,8 @@ nueva es igual a la vieja, si tiene menos de 8 dígitos, si la nueva es un anima
 recaravaneo vigente (y si la vieja ya es la nueva de otro). Los 15 dígitos (EID) se guardan si se tipearon completos; el id de
 comparación es siempre el de 8 (`normalizarCaravana()`).
 
+**Caso "ya le puse la caravana antes de cargar el cambio" (v5.1, 9/12/2026).** Si le pusieron la caravana nueva al animal antes de cargar el recaravaneo, el bastón ya la leyó y figura como animal activo del padrón. El modal no bloquea de entrada: muestra los datos de ese animal (categoría, gen, sexo, propietario y última lectura) al lado de los de la vieja (que ahora también muestra el propietario) y ofrece la casilla "Es el mismo animal". Solo se guarda si está tildada; la casilla se destilda al cambiar el número de la nueva. Si los dos animales tienen sexo conocido y distinto (macho contra hembra) se bloquea igual, porque no puede ser el mismo animal. La base de la PC ya lo soporta: solo marca conflicto si la nueva tiene lecturas anteriores a la última lectura de la vieja.
+
 **Qué se ve enseguida.** Buscar la vieja muestra "🔁 Reemplazada por <nueva> el dd/mm/aaaa" y la ficha de la nueva (si está en el
 padrón; si no, la de la vieja). Buscar la nueva, que todavía no bajó al padrón, muestra la ficha de la vieja con "🔁 Caravana
 nueva desde dd/mm/aaaa (antes <vieja>)". La ficha tiene la línea "Caravanas anteriores" (las del padrón, `caravanas_anteriores`, o
@@ -246,7 +248,7 @@ la que se anula, copiando vieja y nueva. Nada se borra ni se edita. Una anulaci�
 La regla de carga bloquea solo estos casos (mensaje en el cartel del modal):
 - **(a)** la vieja ya fue reemplazada (es `id8_anterior` de un vigente): "Esa caravana ya fue reemplazada por X; usá X como caravana vieja";
 - **(b)** la nueva ya es `id8_nueva` o `id8_anterior` de un vigente;
-- **(c)** la nueva es un animal activo del padrón distinto;
+- **(c)** la nueva es un animal activo del padrón y no se tildó "Es el mismo animal" (v5.1), o los sexos son macho y hembra (se bloquea siempre);
 - **(d)** la nueva es igual a la vieja.
 
 Test: `tests/probar_recaravaneo.js` (en el workflow). Números de versión y fecha: el encabezado muestra `v<versión> · dd/mm/aaaa`, con
