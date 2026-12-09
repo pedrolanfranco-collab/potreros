@@ -87,7 +87,12 @@ function probarArchivo(archivo){
     chequear('Supabase en img-src (fotos)', permite('img-src', supa + '/storage/v1/object/sign/x'));
     chequear('connect-src no deja salir a otros servidores', connect.every(v => v === "'self'" || v.includes(new URL(supa).host)), connect.join(' '));
   } else {
-    chequear('copia sin Supabase: connect-src solo el propio sitio', connect.length === 1 && connect[0] === "'self'", connect.join(' '));
+    // Copia sin Supabase (la-vuelta-test). Desde 9/12/2026 puede llevar el motor de clima: en ese caso connect-src
+    // deja salir a ese origen y nada más. Las apps reales no traen climaUrl, así que su connect-src sigue en 'self'.
+    const clima = (html.match(/"climaUrl":"(https:\/\/[^"]+)"/) || [])[1];
+    const permitidos = clima ? ["'self'", origen(clima)] : ["'self'"];
+    chequear(clima ? 'copia sin Supabase: connect-src solo el propio sitio y el motor de clima' : 'copia sin Supabase: connect-src solo el propio sitio',
+      connect.length === permitidos.length && permitidos.every(v => connect.includes(v)), connect.join(' '));
   }
   chequear("object-src 'none'", (dir['object-src'] || []).join(' ') === "'none'");
   chequear("base-uri 'self'", (dir['base-uri'] || []).join(' ') === "'self'");
