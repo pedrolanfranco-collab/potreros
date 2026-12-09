@@ -40,6 +40,14 @@ const TEMPLATE_PATH = path.join(__dirname, 'potreros.template.html');
 const ONEDRIVE_DIR = process.env.POTREROS_ONEDRIVE_DIR || 'C:\\Users\\Pedro\\OneDrive\\Proyecto Gestion ganadera';
 const REPO_DIR = process.env.POTREROS_REPO_DIR || path.join(__dirname, '..');
 
+// Versión propia de la copia de prueba (9/12/2026): su CACHE del sw.js y el número que muestra la app. Así la copia
+// de prueba cambia de versión sin tocar la Campo real de La Vuelta (que sigue en versionMovilSimple del config).
+const versionPrueba = '3.1-clima';
+const fechaVersionPrueba = '09/12/2026';
+// Motor de clima (Worker de Cloudflare, solo lectura). Solo la copia de prueba lo lleva: sale en su CONFIG y en
+// connect-src de su CSP. Las 9 apps reales no lo tienen.
+const CLIMA_URL_PRUEBA = 'https://potreros-clima-prueba.potreros-clima.workers.dev';
+
 const ESTABLECIMIENTOS = [
   {
     nombre: 'la-vuelta',
@@ -76,6 +84,10 @@ const ESTABLECIMIENTOS = [
       themeColor: '#c42a2a',
       claveCampo: false,
       stockSupabase: false,
+      versionMovilSimple: versionPrueba,
+      fechaVersionMovilSimple: fechaVersionPrueba,
+      climaUrl: CLIMA_URL_PRUEBA,
+      climaCampo: 'la-vuelta',
     }),
     variantes: ['movil-simple'],
     repoDir: { 'movil-simple': 'la-vuelta-test' },
@@ -177,6 +189,8 @@ function politicaCsp(html) {
   const sinScripts = html.replace(/<script\b[\s\S]*?<\/script>/g, '');
   const manejadores = [...new Set([...sinScripts.matchAll(/\son[a-z]+="([^"]*)"/g)].map(m => m[1]))].map(h => `'${sha256(h)}'`);
   const supa = (html.match(/const SUPABASE_URL = '(https:\/\/[a-z0-9]+\.supabase\.co)';/) || [])[1];
+  // Motor de clima: solo si el CONFIG de la app lo trae (la copia de prueba). Sale en connect-src y nada más.
+  const clima = (html.match(/"climaUrl":"(https:\/\/[a-z0-9.-]+)"/) || [])[1];
   const directivas = [
     "default-src 'self'",
     ["script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net", ...scripts,
@@ -184,7 +198,7 @@ function politicaCsp(html) {
     "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     ['img-src', "'self'", 'data:', 'blob:', 'https://server.arcgisonline.com', 'https://cdnjs.cloudflare.com', ...(supa ? [supa] : [])].join(' '),
-    ['connect-src', "'self'", ...(supa ? [supa, supa.replace('https://', 'wss://')] : [])].join(' '),
+    ['connect-src', "'self'", ...(supa ? [supa, supa.replace('https://', 'wss://')] : []), ...(clima ? [clima] : [])].join(' '),
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

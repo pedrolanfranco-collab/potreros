@@ -303,6 +303,10 @@ jobs:
 
       - name: "la-vuelta-test aislada (auditoria 1/10/2026) -- la copia de prueba nunca habla con Supabase"
         run: node tests/probar_test_aislado.js la-vuelta-test/index.html
+
+      - name: "Clima en la copia de prueba (9/12/2026) -- panel, avisos INUMET, claves, 401/503/sin señal, escapado, backup sin clave; las 9 apps reales sin clima"
+        run: node tests/probar_clima_prueba.js
+
       - name: "Service workers: precarga robusta, apertura offline y caches propias (auditoria Campo 8/10/2026)"
         run: node tests/probar_sw_offline.js
       - name: "Actualizacion de la app no recarga con un formulario abierto (8/10/2026)"
