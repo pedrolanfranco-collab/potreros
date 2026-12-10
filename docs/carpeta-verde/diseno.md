@@ -240,6 +240,15 @@ Se reusa la extracción de la skill `zureo-carpeta-verde` (`cargar_zureo.py`) y 
   - los códigos sin mapear frenan la carga y se le preguntan a Pedro.
 - Los Mayores de Cuentas (compras de ganado 10300–10304 → 6009/6010) entran igual.
 - Intereses: el código 5711 y, para separar capital de interés, la skill `brou-interes-amortizacion`.
+- **Carga provisoria de BROU (10/12/2026).** Hasta que llegue la caja de Zureo, `gestion_caja` tiene un lote `brou_dashboard`
+  con el interés y la amortización de los préstamos de La Vuelta de jul a oct 2026 (ejercicio 2026 = 2026-27), salidos del
+  dashboard BROU v35 (base `BROU_Base_Prestamos_2026-12-10_recuperada.json`).
+  - Rubros propios en `gestion_rubros`: `BROU_INT` (clase `intereses`) y `BROU_AMORT` (clase `excluir`, es devolución de capital).
+  - Egresos en positivo. Totales: interés 6.369,27 y amortización 40.238,30 (US$). Lo refinanciado sin caja no entra.
+  - **Al subir la caja de Zureo con los intereses separados (5711) hay que borrar este lote**, para no contarlos dos veces:
+    `delete from public.gestion_caja where establecimiento='la_vuelta' and lote='brou_dashboard';` y
+    `delete from public.gestion_rubros where codigo in ('BROU_INT','BROU_AMORT');`
+  - Al construir la lectura del panel, confirmar que los montos de egreso se leen en positivo.
 - **Privacidad**: el script no muestra montos por rubro en logs que vayan al repo o a un chat. Los montos no se
   mandan a modelos externos (regla 16). `mapeo.json` lleva solo códigos, nunca montos.
 
