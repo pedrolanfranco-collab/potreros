@@ -318,7 +318,7 @@ const capasMapa = win => (typeof win.__climaCapas === 'function' ? win.__climaCa
   const hl = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()]) } });
   const capaDe = n => (hl.win.__poligonos()[n] || {}).layer;
   const estilosDe = capa => hl.win.__estilos.filter(e => e.capa === capa);
-  const esResaltado = e => !!e && e.st.color === '#c42a2a';
+  const esResaltado = e => !!e && e.st.fillOpacity >= 0.4 && e.st.weight === 3;
   const ultimoEstilo = capa => { const l = estilosDe(capa); return l.length ? l[l.length - 1] : null; };
   chequear('CERRO (en la zona) recibe el color del aviso', !!capaDe('CERRO') && estilosDe(capaDe('CERRO')).some(esResaltado));
   chequear('EMBARCADERO (fuera de la zona) no recibe el color del aviso', !!capaDe('EMBARCADERO') && !estilosDe(capaDe('EMBARCADERO')).some(esResaltado));
@@ -378,6 +378,133 @@ const capasMapa = win => (typeof win.__climaCapas === 'function' ? win.__climaCa
   const zCerrado = cierre.win.climaPotrerosEnZona([[...ANILLO_ABIERTO, ANILLO_ABIERTO[0]]]);
   chequear('anillo cerrado (repite el primer vértice): el mismo resultado', zCerrado.includes('PRUEBA CIERRE'), JSON.stringify(zCerrado));
   cierre.dom.window.close();
+
+  /* ---------- 21. banner del aviso: color por nivel, texto, visibilidad, botón ---------- */
+  console.log('\n[21] banner del aviso: color por nivel, texto y visibilidad');
+  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
+  const bannerDe = w => w.document.getElementById('clima-banner');
+  const bannerVisible = w => { const b = bannerDe(w); return !!b && b.style.display !== 'none'; };
+  const fondoBanner = w => { const b = bannerDe(w); return b ? b.style.backgroundColor : null; };
+  const bannerTxt = w => { const b = bannerDe(w); return b ? b.textContent.replace(/\s+/g, ' ') : ''; };
+  const abrirCon = alertas => abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta(alertas) } });
+  for (const [nivel, nombre, fondo, texto] of [['amarilla', 'AMARILLO', '#f5c400', '#1a1a1a'], ['naranja', 'NARANJA', '#f08c00', '#1a1a1a'], ['roja', 'ROJO', '#c92a2a', '#ffffff']]) {
+    const w = await abrirCon([alerta({ color: nivel })]);
+    const b = bannerDe(w.win);
+    chequear(`${nivel}: el banner se ve con su fondo`, bannerVisible(w.win) && fondoBanner(w.win) === rgb(fondo), fondoBanner(w.win));
+    chequear(`${nivel}: el texto del banner es ${texto}`, !!b && b.style.color === rgb(texto), b ? b.style.color : null);
+    chequear(`${nivel}: dice "Aviso ${nombre} de INUMET"`, bannerTxt(w.win).includes(`Aviso ${nombre} de INUMET`), bannerTxt(w.win));
+    w.dom.window.close();
+  }
+  const sinColor = await abrirCon([alerta({ color: '', severity: 'Severe' })]);
+  chequear('severity Severe sin color: banner naranja', fondoBanner(sinColor.win) === rgb('#f08c00'), fondoBanner(sinColor.win));
+  chequear('color estimado: el panel lo dice', textoPanel(sinColor.win).includes('color estimado por severidad (INUMET no publica tabla)'), textoPanel(sinColor.win).slice(0, 200));
+  chequear('color estimado: la nota no sale en el banner', !bannerTxt(sinColor.win).includes('color estimado'));
+  sinColor.dom.window.close();
+  const conColor = await abrirCon([alerta({ color: 'roja', severity: 'Minor' })]);
+  chequear('color enviado gana sobre la severidad', fondoBanner(conColor.win) === rgb('#c92a2a'), fondoBanner(conColor.win));
+  chequear('color enviado: el panel no pone la nota de estimado', !textoPanel(conColor.win).includes('color estimado'));
+  conColor.dom.window.close();
+  const dos = await abrirCon([alerta({ color: 'amarilla', event: 'Lluvia leve', identifier: 'inumet-prueba-0' }), alerta({ color: 'roja', event: 'Tormenta roja', identifier: 'inumet-prueba-2' })]);
+  chequear('dos avisos: banner con el color más grave y su evento', fondoBanner(dos.win) === rgb('#c92a2a') && bannerTxt(dos.win).includes('Tormenta roja'), bannerTxt(dos.win));
+  chequear('dos avisos: "(+1 más)"', bannerTxt(dos.win).includes('(+1 más)'), bannerTxt(dos.win));
+  dos.dom.window.close();
+  const escBanner = await abrirCon([alerta({ color: 'roja', event: '<img src=x onerror="alert(1)">' })]);
+  chequear('banner: el texto remoto no crea ningún <img>', !!bannerDe(escBanner.win) && bannerDe(escBanner.win).querySelector('img') === null);
+  chequear('banner: el texto remoto se muestra literal', bannerTxt(escBanner.win).includes('<img src=x'), bannerTxt(escBanner.win));
+  escBanner.dom.window.close();
+  const sinAvisos = await abrirCon([]);
+  chequear('sin avisos: el banner está oculto', !bannerVisible(sinAvisos.win));
+  sinAvisos.dom.window.close();
+  const vencBanner = await abrirCon([alerta({ expires: ahoraIso(-3600e3) })]);
+  chequear('aviso vencido: el banner está oculto', !bannerVisible(vencBanner.win));
+  vencBanner.dom.window.close();
+  const ban = await abrirCon([alerta({ color: 'roja' })]);
+  chequear('banner: dice la hora (hh:mm) y los potreros en la zona', /hasta \d{2}:\d{2} · \d+ potreros en la zona/.test(bannerTxt(ban.win)), bannerTxt(ban.win));
+  clic(ban.win, 'clima-mapa');
+  chequear('con los avisos ocultos en el mapa, el banner sigue visible', bannerVisible(ban.win));
+  clic(ban.win, 'clima-banner');
+  chequear('tocar el banner abre el panel del clima', ban.win.document.getElementById('modal-clima').style.display !== 'none');
+  ban.dom.window.close();
+  const btnCon = await abrirCon([alerta({ color: 'roja' })]);
+  chequear('botón: "🌦️ Clima ⚠️" con aviso vigente', btnCon.win.document.getElementById('btn-clima').textContent.includes('⚠️'), btnCon.win.document.getElementById('btn-clima').textContent);
+  btnCon.dom.window.close();
+  const btnSin = await abrirCon([]);
+  chequear('botón: sin aviso no tiene ⚠️', !btnSin.win.document.getElementById('btn-clima').textContent.includes('⚠️'));
+  btnSin.dom.window.close();
+
+  /* ---------- 22. resaltado por nivel, restauración, color más grave, arranque tardío ---------- */
+  console.log('\n[22] resaltado por nivel; el color más grave gana; se restaura al ocultar; potreros que llegan tarde');
+  const AMPLIO = [[clat - 0.02, clon - 0.02], [clat - 0.02, clon + 0.02], [clat + 0.02, clon + 0.02], [clat + 0.02, clon - 0.02], [clat - 0.02, clon - 0.02]];
+  const estilosDe2 = (w, n) => { const it = w.__poligonos()[n]; return it && it.layer ? w.__estilos.filter(e => e.capa === it.layer) : []; };
+  const ultimo2 = (w, n) => { const l = estilosDe2(w, n); return l.length ? l[l.length - 1].st : null; };
+  const resaltado = st => !!st && st.fillOpacity >= 0.4 && st.weight === 3;
+  for (const [nivel, relleno, borde] of [['amarilla', '#ffd43b', '#a68400'], ['naranja', '#ff922b', '#b35c00'], ['roja', '#e03131', '#8f1d1d']]) {
+    const w = await abrirCon([alerta({ color: nivel })]);
+    const st = ultimo2(w.win, 'CERRO');
+    chequear(`${nivel}: CERRO se resalta con su relleno y su borde`, resaltado(st) && st.fillColor === relleno && st.color === borde && st.fillOpacity === 0.45, JSON.stringify(st));
+    w.dom.window.close();
+  }
+  const fuera = await abrirCon([alerta({ color: 'roja' })]);
+  chequear('fuera de la zona no hay resaltado (EMBARCADERO)', !resaltado(ultimo2(fuera.win, 'EMBARCADERO')), JSON.stringify(ultimo2(fuera.win, 'EMBARCADERO')));
+  clic(fuera.win, 'clima-mapa');
+  const tras = ultimo2(fuera.win, 'CERRO');
+  chequear('al ocultar, CERRO vuelve al relleno de la app', !!tras && !resaltado(tras) && [0.2, 0.4, 0.55].includes(tras.fillOpacity) && tras.fillColor !== '#e03131', JSON.stringify(tras));
+  clic(fuera.win, 'clima-mapa');
+  fuera.dom.window.close();
+  const mix = await abrirCon([alerta({ color: 'amarilla', poligonos: [AMPLIO], identifier: 'inumet-prueba-a' }), alerta({ color: 'roja', identifier: 'inumet-prueba-b' })]);
+  chequear('potrero en zona amarilla y roja toma el rojo', ultimo2(mix.win, 'CERRO').fillColor === '#e03131', JSON.stringify(ultimo2(mix.win, 'CERRO')));
+  mix.dom.window.close();
+  const reg = await abrirCon([alerta({ color: 'roja' })]);
+  chequear('polígono regional: contorno punteado del color del nivel y relleno suave',
+    reg.poligonos.some(r => r.opts.dashArray === '6 4' && r.opts.fillOpacity === 0.06 && r.opts.color === '#8f1d1d' && r.opts.weight === 2),
+    JSON.stringify(reg.poligonos.map(r => r.opts).slice(-3)));
+  reg.dom.window.close();
+  const tarde = await abrirCon([alerta({ color: 'roja' })]);
+  const PP = tarde.win.__poligonos();
+  const guardados = Object.assign({}, PP);
+  Object.keys(PP).forEach(k => { delete PP[k]; });
+  tarde.win.climaPintarMapa();
+  Object.assign(PP, guardados);
+  tarde.win.refrescarColoresMapa();
+  chequear('potrero dibujado después del arranque se resalta igual', resaltado(ultimo2(tarde.win, 'CERRO')) && ultimo2(tarde.win, 'CERRO').fillColor === '#e03131', JSON.stringify(ultimo2(tarde.win, 'CERRO')));
+  tarde.dom.window.close();
+
+  /* ---------- 23. el polígono regional no roba toques; el reloj repinta solo si cambia algo; partes tapadas ---------- */
+  console.log('\n[23] polígono regional no interactivo; reloj con firma; partes tapadas y ocultas sin resaltar');
+  const reg2 = await abrirCon([alerta({ color: 'roja' })]);
+  chequear('polígono regional creado con interactive:false', reg2.poligonos.some(r => r.opts.dashArray === '6 4' && r.opts.interactive === false),
+    JSON.stringify(reg2.poligonos.filter(r => r.opts.dashArray === '6 4').map(r => r.opts)));
+  const tick = w => { if (typeof w.climaTick === 'function') w.climaTick(); else chequear('climaTick existe', false, 'falta la función'); };
+  const n0 = reg2.poligonos.length;
+  tick(reg2.win);
+  tick(reg2.win);
+  chequear('dos ticks con los mismos datos no repintan el mapa', reg2.poligonos.length === n0, 'polígonos nuevos: ' + (reg2.poligonos.length - n0));
+  const claveCache = 'la_vuelta_test_clima_v1';   // CLIMA_CACHE_KEY = ESTABLECIMIENTO + '_clima_v1'
+  const cambiar = fn => { const obj = JSON.parse(reg2.win.localStorage.getItem(claveCache)); fn(obj.datos.alertas[0]); reg2.win.localStorage.setItem(claveCache, JSON.stringify(obj)); };
+  const antesCambio = reg2.poligonos.length;
+  cambiar(a => { a.expires = ahoraIso(3 * 3600e3); });
+  tick(reg2.win);
+  chequear('cambia el vencimiento de un aviso vigente: un tick repinta', reg2.poligonos.length > antesCambio, 'polígonos nuevos: ' + (reg2.poligonos.length - antesCambio));
+  const trasCambio = reg2.poligonos.length;
+  tick(reg2.win);
+  chequear('el tick siguiente con los mismos datos no repinta', reg2.poligonos.length === trasCambio, 'polígonos nuevos: ' + (reg2.poligonos.length - trasCambio));
+  cambiar(a => { a.expires = ahoraIso(-1000); });
+  tick(reg2.win);
+  chequear('un aviso que vence entre ticks: el banner se oculta', !bannerVisible(reg2.win));
+  chequear('un aviso que vence entre ticks: sale del mapa', capasMapa(reg2.win) === 0, 'capas ' + capasMapa(reg2.win));
+  reg2.dom.window.close();
+  const oc = await abrirCon([alerta({ color: 'roja' })]);
+  oc.win.__poligonos().CERRO.oculto = true;
+  oc.win.refrescarColoresMapa();
+  const stOc = ultimo2(oc.win, 'CERRO');
+  chequear('potrero oculto (doble no visible) no recibe el resaltado', !!stOc && !resaltado(stOc), JSON.stringify(stOc));
+  oc.dom.window.close();
+  const tp = await abrirCon([alerta({ color: 'roja' })]);
+  tp.win.parteTapada = n => n === 'CERRO';
+  tp.win.refrescarColoresMapa();
+  const stTp = ultimo2(tp.win, 'CERRO');
+  chequear('parte tapada: conserva su estilo punteado de la app', !!stTp && stTp.dashArray === '4 4' && !resaltado(stTp), JSON.stringify(stTp));
+  tp.dom.window.close();
 
   console.log('\n' + (fallas ? fallas + ' verificacion(es) fallaron' : 'Todo OK'));
   process.exit(fallas ? 1 : 0);
