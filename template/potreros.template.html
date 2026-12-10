@@ -839,6 +839,9 @@
 <!-- @pc:end -->
     </div>
   </header>
+<!-- @prueba:start -->
+  <div id="clima-banner" role="button" tabindex="0" title="Ver el aviso en el panel Clima" style="display:none;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;padding:6px 12px;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;line-height:1.3;cursor:pointer;flex-shrink:0;"></div>
+<!-- @prueba:end -->
 
   <div id="main">
     <div id="map">
@@ -951,6 +954,9 @@
 <!-- @completo:end -->
       <button class="btn btn-json" id="btn-usuario">👤 Quién soy</button>
       <button class="btn btn-json" id="btn-clave-campo">🔑 Clave del campo</button>
+<!-- @prueba:start -->
+      <button class="btn btn-json" id="btn-clima">🌦️ Clima</button>
+<!-- @prueba:end -->
 <!-- @movil:end -->
 <!-- @pc:start -->
       <div id="hmenu-grupos">
@@ -1770,6 +1776,39 @@
     <p class="modal-info" style="margin:10px 0 0;">Sin la clave la app sigue andando por ahora. Más adelante va a hacer falta para sincronizar.</p>
   </div>
 </div>
+<!-- @prueba:start -->
+<div id="modal-clima" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🌦️ Clima</h3>
+    <button class="btn-cerrar-x" id="clima-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
+    <p class="modal-info">Pronóstico y avisos de INUMET para el campo. Se actualiza sola cada 10 minutos con la app abierta. Sin señal muestra lo último guardado.</p>
+    <div id="clima-contenido"></div>
+    <div class="form-botones">
+      <button class="btn btn-agregar" id="clima-actualizar">↻ Actualizar</button>
+      <button class="btn btn-secundario" id="clima-mapa">🗺 Ocultar avisos en el mapa</button>
+    </div>
+    <div class="form-botones">
+      <button class="btn btn-secundario" id="clima-clave">🔑 Clave del clima</button>
+      <button class="btn btn-secundario" id="clima-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+<div id="modal-clave-clima" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🔑 Clave del clima</h3>
+    <button class="btn-cerrar-x" id="clave-clima-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
+    <p class="modal-info" id="clave-clima-cargada"></p>
+    <div class="form-row"><label for="clave-clima-input">Clave</label><input type="password" id="clave-clima-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Escribí la clave del clima"></div>
+    <div id="clave-clima-error" role="alert" style="display:none;"></div>
+    <div class="form-botones">
+      <button class="btn btn-agregar" id="clave-clima-guardar">Guardar</button>
+      <button class="btn btn-secundario" id="clave-clima-borrar">Borrar</button>
+      <button class="btn btn-secundario" id="clave-clima-cerrar">Cerrar</button>
+    </div>
+    <p class="modal-info" style="margin:10px 0 0;">La clave se guarda solo en este equipo: no sale en el backup ni se muestra.</p>
+  </div>
+</div>
+<!-- @prueba:end -->
 <div id="modal-caravana" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
   <div class="modal-box">
     <h3>🔎 Buscar caravana</h3>
@@ -20787,6 +20826,404 @@ function refrescarSiOtraPaginaGuardo(){
 try{ _ultimoGuardado = localStorage.getItem(STORAGE_KEY); }catch(e){}
 window.addEventListener('storage', (e)=>{ if(e.key === STORAGE_KEY) refrescarSiOtraPaginaGuardo(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') refrescarSiOtraPaginaGuardo(); });
+// @prueba:start
+/* ======================= CLIMA (copia de prueba, 9/12/2026) =======================
+   Panel "Clima" con los datos del motor de clima (Worker de Cloudflare, solo lectura). Vive SOLO en la copia de
+   prueba: generar.js quita este bloque de las 9 apps reales. No usa Supabase: tiene sus propios timers, su caché
+   (<establecimiento>_clima_v1) y su clave (clave_clima_<establecimiento>), fuera de estado y de STORAGE_KEY, así que
+   no sale en el Backup JSON (igual que la clave del campo). Todo texto que llega del motor pasa por esc() al pintar.
+   La clave nunca se muestra (campo tipo contraseña, sin prellenar) ni se escribe en consola. */
+const CLIMA_CACHE_KEY = ESTABLECIMIENTO + '_clima_v1';
+const CLIMA_CLAVE_KEY = 'clave_clima_' + ESTABLECIMIENTO;
+const CLIMA_CADA_MS = 10 * 60 * 1000;
+const CLIMA_VIEJO_MS = 12 * 60 * 60 * 1000;
+const CLIMA_PALETA = {
+  amarilla: {nombre:'AMARILLO', fondo:'#f5c400', texto:'#1a1a1a', borde:'#a68400', relleno:'#ffd43b'},
+  naranja: {nombre:'NARANJA', fondo:'#f08c00', texto:'#1a1a1a', borde:'#b35c00', relleno:'#ff922b'},
+  roja: {nombre:'ROJO', fondo:'#c92a2a', texto:'#ffffff', borde:'#8f1d1d', relleno:'#e03131'}
+};
+const CLIMA_RANGO = {amarilla: 1, naranja: 2, roja: 3};
+const CLIMA_SEVERIDAD = {Minor: 'amarilla', Moderate: 'amarilla', Severe: 'naranja', Extreme: 'roja'};
+const CLIMA_MSG_SIN_CONEXION = 'Sin conexión: se muestran los datos guardados';
+let _climaLeyendo = false;   // un pedido a la vez
+let _climaMensaje = '';
+let _climaCapaVisible = true;
+let _climaCapas = [];        // polígonos de avisos puestos en el mapa
+let _climaResaltados = [];   // nombres de potreros resaltados por un aviso
+let _climaNivelPotrero = {}; // potrero -> nivel más grave de los avisos que lo tocan
+let _climaAvisoPotrero = {}; // potrero -> aviso más grave que lo toca (para el aviso al tocarlo)
+let _climaPendientes = [];   // potreros de la zona que todavía no tienen polígono en el mapa
+
+function climaClave(){
+  try{ return String(localStorage.getItem(CLIMA_CLAVE_KEY) || '').trim(); }catch(e){ return ''; }
+}
+function climaCache(){
+  try{
+    const obj = JSON.parse(localStorage.getItem(CLIMA_CACHE_KEY) || 'null');
+    return obj && obj.datos && typeof obj.datos === 'object' ? obj : null;
+  }catch(e){ return null; }
+}
+function climaGuardarCache(obj){
+  try{ localStorage.setItem(CLIMA_CACHE_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function climaHora(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return '?';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function climaNum(n, suf){ return (typeof n === 'number' && isFinite(n)) ? String(n).replace('.', ',') + suf : '—'; }
+/* Vencido = el motor dice que está vencida, o su estado lo dice, o ya pasó `expires` según el reloj de este equipo
+   (también sin señal). */
+function climaVencida(a, ahora){
+  if(!a || a.vencida === true) return true;
+  if(/vencid|cancel|finaliz/i.test(String(a.estado || ''))) return true;
+  const fin = a.expires ? new Date(a.expires).getTime() : NaN;
+  return !isNaN(fin) && fin <= ahora;
+}
+function climaVigentesDe(datos){
+  const ahora = Date.now();
+  const todas = Array.isArray(datos && datos.alertas) ? datos.alertas.filter(a => a && typeof a === 'object') : [];
+  const vigentes = [], vencidas = [];
+  todas.forEach(a => { (climaVencida(a, ahora) ? vencidas : vigentes).push(a); });
+  return { vigentes: vigentes, vencidas: vencidas };
+}
+/* Dos segmentos [lat,lon] se cruzan (incluye tocarse y estar sobre la misma línea). */
+function climaCruzan(a, b, c, d){
+  const orient = (p, q, r) => (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]);
+  const signo = v => v > 0 ? 1 : (v < 0 ? -1 : 0);
+  const enCaja = (p, q, r) => Math.min(p[0], q[0]) <= r[0] && r[0] <= Math.max(p[0], q[0]) && Math.min(p[1], q[1]) <= r[1] && r[1] <= Math.max(p[1], q[1]);
+  const d1 = signo(orient(c, d, a)), d2 = signo(orient(c, d, b)), d3 = signo(orient(a, b, c)), d4 = signo(orient(a, b, d));
+  if(d1 * d2 < 0 && d3 * d4 < 0) return true;
+  return (d1 === 0 && enCaja(c, d, a)) || (d2 === 0 && enCaja(c, d, b)) || (d3 === 0 && enCaja(a, b, c)) || (d4 === 0 && enCaja(a, b, d));
+}
+/* Potreros del mapa (geometría viva: POTREROS_GEO, también lo que se dibujó o se importó por KML) que tocan alguno
+   de los anillos del aviso. Los anillos de CAP vienen como [lat,lon], igual que coords de los potreros. */
+/* Aristas de un anillo, incluida la de cierre (último -> primero) aunque el anillo no repita el primer vértice.
+   Se saltan las de largo cero (un anillo cerrado repite el primer vértice). */
+function climaAristas(ring){
+  const salida = [];
+  for(let i = 0; i < ring.length; i++){
+    const p = ring[i], q = ring[(i + 1) % ring.length];
+    if(p[0] !== q[0] || p[1] !== q[1]) salida.push([p, q]);
+  }
+  return salida;
+}
+function climaPotrerosEnZona(anillos){
+  const salida = [];
+  if(!Array.isArray(anillos) || typeof POTREROS_GEO === 'undefined') return salida;
+  POTREROS_GEO.forEach(p => {
+    if(!p || !Array.isArray(p.coords) || p.coords.length < 3 || esDoble(p.nombre)) return;
+    const lote = p.coords;
+    const toca = anillos.some(anillo => {
+      if(!Array.isArray(anillo) || anillo.length < 3) return false;
+      if(lote.some(v => puntoEnPoligono(v[0], v[1], anillo))) return true;
+      if(anillo.some(v => puntoEnPoligono(v[0], v[1], lote))) return true;
+      const aristasLote = climaAristas(lote), aristasAnillo = climaAristas(anillo);
+      return aristasLote.some(([a, b]) => aristasAnillo.some(([c, d]) => climaCruzan(a, b, c, d)));
+    });
+    if(toca) salida.push(p.nombre);
+  });
+  return salida;
+}
+function climaRender(){
+  const cont = document.getElementById('clima-contenido');
+  if(!cont) return;
+  const cache = climaCache();
+  let h = '';
+  if(!climaClave()) h += '<p class="modal-info">Para ver el clima hace falta la clave del clima de este equipo (🔑 abajo).</p>';
+  if(_climaMensaje) h += `<p class="modal-info" role="status" style="color:#8f5f12;font-weight:600;">${esc(_climaMensaje)}</p>`;
+  if(!cache){
+    h += '<p class="modal-info">Todavía no hay datos de clima guardados en este equipo.</p>';
+  }else{
+    const datos = cache.datos;
+    const viejo = (Date.now() - Date.parse(datos.generado_en || cache.leidoEn)) > CLIMA_VIEJO_MS || !!(datos.pronostico && datos.pronostico.vencido);
+    h += `<p class="modal-info" style="font-weight:600;">Datos al ${esc(textoFechaCopia(datos.generado_en || cache.leidoEn))}${viejo ? ' (viejos)' : ''}</p>`;
+    /* Avisos */
+    const cls = climaVigentesDe(datos);
+    h += '<h4 style="margin:10px 0 4px;">Avisos de INUMET</h4>';
+    if(!cls.vigentes.length) h += '<p class="modal-info">Sin avisos de INUMET vigentes</p>';
+    cls.vigentes.forEach(a => {
+      const zona = climaPotrerosEnZona(a.poligonos);
+      const nivel = a.nivel_afectacion === 'zona_comprende_campo' ? 'La zona del aviso cubre el campo'
+        : (a.nivel_afectacion === 'departamental' ? 'Aviso para el departamento (Rivera)' : 'Aviso de INUMET (ver el detalle en INUMET)');
+      const niv = climaNivelDe(a), P = CLIMA_PALETA[niv.nivel];
+      const enlace = String(a.url || '').startsWith('https://www.inumet.gub.uy/') ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ver en INUMET</a>` : '';
+      h += `<div style="border-left:4px solid ${P.fondo};padding:4px 8px;margin:6px 0;">`
+        + `<div style="font-weight:700;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${P.fondo};margin-right:6px;vertical-align:middle;"></span>${esc(a.event || 'Aviso')}</div>`
+        + `<div>Desde ${esc(climaHora(a.onset))} hasta ${esc(climaHora(a.expires))}</div>`
+        + `<div>${esc(nivel)}</div>`
+        + `<div>${zona.length ? 'Potreros en la zona: ' + esc(zona.join(', ')) : 'Ningún potrero del mapa cae en la zona del aviso'}</div>`
+        + `<div style="margin-top:4px;">${esc(a.aviso || '')}</div>`
+        + (niv.estimado ? '<div style="font-size:12px;color:#8f5f12;">color estimado por severidad (INUMET no publica tabla)</div>' : '')
+        + (enlace ? `<div>${enlace}</div>` : '')
+        + '</div>';
+    });
+    /* Lluvia */
+    const pr = datos.pronostico;
+    h += '<h4 style="margin:10px 0 4px;">Lluvia</h4>';
+    if(!pr){
+      h += '<p class="modal-info">Todavía no hay pronóstico.</p>';
+    }else{
+      const ac = pr.acumulados || {};
+      const fila = (clave, etiqueta) => {
+        const v = ac[clave] || {};
+        return `<div>${etiqueta}: <b>${esc(climaNum(v.mm, ' mm'))}</b>${v.cobertura_parcial ? ' (pronóstico incompleto)' : ''}</div>`;
+      };
+      h += fila('h24', 'Próximas 24 h') + fila('h48', 'Próximas 48 h') + fila('h72', 'Próximas 72 h');
+      /* Días: solo de hoy en adelante */
+      const hoy = fechaISOHoy();
+      const dias = (Array.isArray(pr.dias) ? pr.dias : []).filter(d => d && typeof d.fecha === 'string' && d.fecha >= hoy);
+      if(dias.length){
+        h += '<table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:6px;"><thead><tr><th style="text-align:left;">Día</th><th>Mín / máx</th><th style="text-align:right;">Lluvia</th></tr></thead><tbody>';
+        dias.forEach(d => {
+          h += `<tr><td>${esc(fechaISOaDisplay(d.fecha))}</td><td style="text-align:center;">${esc(climaNum(d.temp_min, '°'))} / ${esc(climaNum(d.temp_max, '°'))}</td><td style="text-align:right;">${esc(climaNum(d.lluvia_mm, ' mm'))}${d.lluvia_parcial ? ' *' : ''}</td></tr>`;
+        });
+        h += '</tbody></table>';
+        if(dias.some(d => d.lluvia_parcial)) h += '<p class="modal-info">* lluvia parcial: el pronóstico de ese día está incompleto.</p>';
+      }
+    }
+    /* Atribución (obligatoria por licencia) */
+    const atrib = [];
+    (Array.isArray(datos.fuentes) ? datos.fuentes : []).forEach(f => {
+      if(f && f.atribucion && atrib.indexOf(String(f.atribucion)) < 0) atrib.push(String(f.atribucion));
+    });
+    if(cls.vigentes.some(a => a.fuente === 'INUMET') && atrib.indexOf('Fuente: INUMET') < 0) atrib.push('Fuente: INUMET');
+    if(atrib.length) h += '<p class="modal-info" style="font-size:12px;margin-top:10px;">' + atrib.map(x => esc(x)).join('<br>') + '</p>';
+  }
+  cont.innerHTML = h;
+  const bm = document.getElementById('clima-mapa');
+  if(bm) bm.textContent = _climaCapaVisible ? '🗺 Ocultar avisos en el mapa' : '🗺 Mostrar avisos en el mapa';
+}
+/* Nivel de color de un aviso: el que manda INUMET (amarilla, naranja o roja). Si no manda ninguno, sale de la severidad
+   CAP (Moderate = amarilla, Severe = naranja, Extreme = roja; Minor o desconocida = amarilla). `estimado` = se derivó. */
+function climaNivelDe(a){
+  const c = String(a && a.color || '').trim().toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(CLIMA_PALETA, c)) return {nivel: c, estimado: false};
+  const sev = String(a && a.severity || '');
+  const nivel = Object.prototype.hasOwnProperty.call(CLIMA_SEVERIDAD, sev) ? CLIMA_SEVERIDAD[sev] : 'amarilla';
+  return {nivel: nivel, estimado: true};
+}
+function climaHoraMin(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return '?';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+/* Más grave primero (roja > naranja > amarilla); a igual nivel, el que termina más tarde. */
+function climaOrdenar(lista){
+  return lista.slice().sort((x, y) => {
+    const dr = CLIMA_RANGO[climaNivelDe(y).nivel] - CLIMA_RANGO[climaNivelDe(x).nivel];
+    if(dr) return dr;
+    return (Date.parse(y.expires) || 0) - (Date.parse(x.expires) || 0);
+  });
+}
+function climaTextoToque(a){
+  return String(a.event || 'Aviso') + ' · hasta ' + climaHoraMin(a.expires) + '. ' + String(a.aviso || '');
+}
+/* Potrero de la zona resaltado: relleno y contorno del nivel de su aviso más grave; grosor 3. */
+function climaEstiloResalte(nivel){
+  const P = CLIMA_PALETA[nivel] || CLIMA_PALETA.amarilla;
+  return {color: P.borde, weight: 3, fillColor: P.relleno, fillOpacity: 0.45};
+}
+/* Pone el resaltado en los potreros de _climaResaltados. Cada potrero (poligonos[n]) guarda su capa en .layer. */
+function climaResaltarPotreros(){
+  _climaResaltados.forEach(n => { try{
+    const item = poligonos[n];
+    if(!item || !item.layer) return;
+    if(item.oculto || (seleccionActual !== n && parteTapada(n))) return;   // doble oculto o parte tapada: queda con el estilo de la app
+    item.layer.setStyle(climaEstiloResalte(_climaNivelPotrero[n]));
+    if(!item.layer._climaToque){ item.layer._climaToque = true; item.layer.on('click', () => { const a = _climaAvisoPotrero[n]; if(a) toast(climaTextoToque(a)); }); }
+  }catch(e){} });
+}
+/* refrescarColoresMapa (de la app) repinta todos los potreros: después de cada repintado se vuelve a poner el resaltado
+   (la función de la app ya restaura fillColor y fillOpacity, así que al ocultar el potrero vuelve a su relleno). Si hay
+   potreros de la zona sin polígono (arranque tardío) se vuelve a pintar el aviso una vez que aparecen. */
+const _climaRefrescarBase = refrescarColoresMapa;
+refrescarColoresMapa = function(){
+  _climaRefrescarBase();
+  if(_climaCapaVisible && _climaPendientes.some(n => poligonos[n] && poligonos[n].layer)){ climaPintarMapa(); return; }
+  climaResaltarPotreros();
+};
+/* Banner de aviso sobre el mapa (aparece aunque los avisos estén ocultos en el mapa) y texto del botón 🌦️ Clima. */
+function climaActualizarBanner(){
+  const cache = climaCache();
+  const vig = cache ? climaOrdenar(climaVigentesDe(cache.datos).vigentes) : [];
+  const btn = document.getElementById('btn-clima');
+  if(btn) btn.textContent = vig.length ? '🌦️ Clima ⚠️' : '🌦️ Clima';
+  const b = document.getElementById('clima-banner');
+  if(!b) return;
+  if(!vig.length){ b.style.display = 'none'; b.textContent = ''; return; }
+  const a = vig[0], P = CLIMA_PALETA[climaNivelDe(a).nivel];
+  const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
+  const n = climaPotrerosEnZona(anillos).length;
+  b.textContent = `⚠️ Aviso ${P.nombre} de INUMET: ${a.event || 'Aviso'} hasta ${climaHoraMin(a.expires)} · ${n} potreros en la zona`
+    + (vig.length > 1 ? ` (+${vig.length - 1} más)` : '');
+  b.style.backgroundColor = P.fondo;
+  b.style.color = P.texto;
+  b.style.display = 'flex';
+}
+let _climaFirma = '';   // firma del último repintado (avisos vigentes, nivel, vencimiento, capa visible, potreros con capa)
+function climaFirma(){
+  const cache = climaCache();
+  const vig = cache ? climaOrdenar(climaVigentesDe(cache.datos).vigentes) : [];
+  const avisos = vig.map(a => [a.identifier, a.expires, climaNivelDe(a).nivel].join('|')).join(';');
+  const conCapa = Object.keys(poligonos).filter(k => poligonos[k] && poligonos[k].layer).length;
+  return [avisos, _climaCapaVisible ? 1 : 0, conCapa].join('#');
+}
+function climaPintarMapa(){
+  _climaCapas.forEach(l => { try{ map.removeLayer(l); }catch(e){} });
+  _climaCapas = [];
+  /* Quita el resaltado anterior volviendo al estilo que la app le da a cada potrero (no a un color fijo). */
+  const _viejosResaltados = _climaResaltados;
+  _climaResaltados = [];
+  _climaNivelPotrero = {};
+  _climaAvisoPotrero = {};
+  _climaPendientes = [];
+  if(_viejosResaltados.length) refrescarColoresMapa();
+  const cache = climaCache();
+  if(cache){
+    const cls = climaVigentesDe(cache.datos);
+    cls.vigentes.forEach(a => {
+      const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
+      const niv = climaNivelDe(a).nivel;
+      climaPotrerosEnZona(anillos).forEach(n => {
+        const previo = _climaNivelPotrero[n];
+        if(!previo || CLIMA_RANGO[niv] > CLIMA_RANGO[previo]){ _climaNivelPotrero[n] = niv; _climaAvisoPotrero[n] = a; }
+      });
+      if(!_climaCapaVisible) return;
+      const P = CLIMA_PALETA[niv];
+      anillos.forEach(an => {
+        try{
+          const capa = L.polygon(an, {color:P.borde, weight:2, dashArray:'6 4', fillColor:P.borde, fillOpacity:0.06, interactive:false}).addTo(map);
+          _climaCapas.push(capa);
+        }catch(e){}
+      });
+    });
+  }
+  if(_climaCapaVisible){
+    Object.keys(_climaNivelPotrero).forEach(n => {
+      if(poligonos[n] && poligonos[n].layer) _climaResaltados.push(n); else _climaPendientes.push(n);
+    });
+    climaResaltarPotreros();
+  }
+  climaActualizarBanner();
+  _climaFirma = climaFirma();
+}
+/* Reloj de un minuto: el banner y el botón se actualizan siempre (es barato); el mapa se repinta solo si cambió
+   algo de los avisos, así que un aviso que vence entre dos ticks sale del mapa y del banner. */
+function climaTick(){
+  const cambio = climaFirma() !== _climaFirma;
+  climaActualizarBanner();
+  if(cambio) climaPintarMapa();
+}
+/* Pide el pronóstico al motor. Sin clave no pide nada. Nunca tira error: si algo falla, deja la caché y avisa. */
+async function climaLeer(){
+  try{
+    if(!CONFIG.climaUrl || !CONFIG.climaCampo) return false;
+    if(_climaLeyendo) return false;
+    const clave = climaClave();
+    if(!clave) return false;
+    _climaLeyendo = true;
+    try{
+      if(!navigator.onLine || typeof fetch !== 'function') throw new TypeError('sin conexion');
+      const url = CONFIG.climaUrl + '/clima/v1/' + CONFIG.climaCampo + '/resumen';
+      const r = await fetch(url, { headers: { 'x-clave-clima': clave }, cache: 'no-store' });
+      if(r.status === 200){
+        const datos = await r.json();
+        if(!datos || typeof datos !== 'object') throw new TypeError('respuesta vacía');
+        climaGuardarCache({ leidoEn: new Date().toISOString(), datos: datos });
+        _climaMensaje = '';
+      }else if(r.status === 401){
+        _climaMensaje = 'La clave del clima no es válida';
+      }else if(r.status === 503){
+        _climaMensaje = 'El motor todavía no tiene datos';
+      }else{
+        _climaMensaje = 'El motor del clima tuvo un error: se muestran los datos guardados';
+      }
+    }catch(e){
+      _climaMensaje = CLIMA_MSG_SIN_CONEXION;
+    }finally{
+      _climaLeyendo = false;
+    }
+    climaRender();
+    climaPintarMapa();
+    return true;
+  }catch(e){
+    _climaLeyendo = false;
+    return false;
+  }
+}
+function climaMostrar(id, ver){
+  const m = document.getElementById(id);
+  if(m) m.style.display = ver ? 'flex' : 'none';
+}
+function climaMensajeClave(txt){
+  const e = document.getElementById('clave-clima-error');
+  if(!e) return;
+  e.textContent = txt || '';
+  e.style.display = txt ? 'block' : 'none';
+}
+function climaAbrirClave(){
+  const input = document.getElementById('clave-clima-input');
+  if(!input) return;
+  input.value = '';
+  climaMensajeClave('');
+  const info = document.getElementById('clave-clima-cargada');
+  if(info) info.textContent = climaClave() ? '✅ Este equipo ya tiene la clave del clima. Escribí una nueva para cambiarla.' : 'Todavía no hay clave del clima en este equipo.';
+  climaMostrar('modal-clave-clima', true);
+  try{ input.focus(); }catch(e){}
+}
+function climaCerrarClave(){
+  climaMostrar('modal-clave-clima', false);
+  const input = document.getElementById('clave-clima-input');
+  if(input) input.value = '';
+}
+function climaGuardarClave(){
+  const input = document.getElementById('clave-clima-input');
+  const v = String(input ? input.value : '').trim();
+  if(!v){ climaMensajeClave('Escribí la clave del clima.'); return; }
+  try{ localStorage.setItem(CLIMA_CLAVE_KEY, v); }
+  catch(e){ climaMensajeClave('No se pudo guardar la clave en este equipo (memoria llena o navegador bloqueado).'); return; }
+  climaCerrarClave();
+  _climaMensaje = '';
+  toast('Clave del clima guardada');
+  climaLeer();
+}
+function climaBorrarClave(){
+  try{ localStorage.removeItem(CLIMA_CLAVE_KEY); }catch(e){}
+  climaCerrarClave();
+  _climaMensaje = 'Se borró la clave del clima de este equipo';
+  climaRender();
+  toast('Clave del clima borrada');
+}
+function climaOn(id, evento, fn){
+  const e = document.getElementById(id);
+  if(e) e.addEventListener(evento, fn);
+}
+climaOn('btn-clima', 'click', () => { climaRender(); climaMostrar('modal-clima', true); });
+climaOn('clima-banner', 'click', () => { climaRender(); climaMostrar('modal-clima', true); });
+climaOn('clima-banner', 'keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); climaRender(); climaMostrar('modal-clima', true); } });
+climaOn('clima-actualizar', 'click', () => { climaLeer(); });
+climaOn('clima-mapa', 'click', () => { _climaCapaVisible = !_climaCapaVisible; climaRender(); climaPintarMapa(); });
+climaOn('clima-clave', 'click', climaAbrirClave);
+climaOn('clima-cerrar', 'click', () => climaMostrar('modal-clima', false));
+climaOn('clima-cerrar-x', 'click', () => climaMostrar('modal-clima', false));
+climaOn('clave-clima-guardar', 'click', climaGuardarClave);
+climaOn('clave-clima-borrar', 'click', climaBorrarClave);
+climaOn('clave-clima-cerrar', 'click', climaCerrarClave);
+climaOn('clave-clima-cerrar-x', 'click', climaCerrarClave);
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ climaMostrar('modal-clima', false); climaCerrarClave(); } });
+/* Arranque: pinta lo guardado (aunque no haya señal), pide al abrir si hay clave, cada 10 minutos con la página visible
+   y al volver la conexión. Timers propios: no depende de sincronizar() ni de Supabase. */
+climaRender();
+climaPintarMapa();
+if(!Object.keys(poligonos).length) setTimeout(climaPintarMapa, 0);   // arranque sin potreros dibujados: se repinta al terminar
+if(climaClave()) climaLeer();
+setInterval(() => { if(document.visibilityState === 'visible' && climaClave()) climaLeer(); }, CLIMA_CADA_MS);
+setInterval(climaTick, 60 * 1000);   // un aviso que vence con la app abierta sale del mapa y del banner
+window.addEventListener('online', () => { if(climaClave()) climaLeer(); });
+// @prueba:end
 </script>
 <script>
 if (navigator.storage && navigator.storage.persist) {
