@@ -42,7 +42,7 @@ const REPO_DIR = process.env.POTREROS_REPO_DIR || path.join(__dirname, '..');
 
 // Versión propia de la copia de prueba (9/12/2026): su CACHE del sw.js y el número que muestra la app. Así la copia
 // de prueba cambia de versión sin tocar la Campo real de La Vuelta (que sigue en versionMovilSimple del config).
-const versionPrueba = '3.1-clima';
+const versionPrueba = '3.2-clima';
 const fechaVersionPrueba = '09/12/2026';
 // Motor de clima (Worker de Cloudflare, solo lectura). Solo la copia de prueba lo lleva: sale en su CONFIG y en
 // connect-src de su CSP. Las 9 apps reales no lo tienen.

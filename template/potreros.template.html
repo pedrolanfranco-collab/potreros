@@ -839,6 +839,9 @@
 <!-- @pc:end -->
     </div>
   </header>
+<!-- @prueba:start -->
+  <div id="clima-banner" role="button" tabindex="0" title="Ver el aviso en el panel Clima" style="display:none;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;padding:6px 12px;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;line-height:1.3;cursor:pointer;flex-shrink:0;"></div>
+<!-- @prueba:end -->
 
   <div id="main">
     <div id="map">
@@ -20792,13 +20795,22 @@ const CLIMA_CACHE_KEY = ESTABLECIMIENTO + '_clima_v1';
 const CLIMA_CLAVE_KEY = 'clave_clima_' + ESTABLECIMIENTO;
 const CLIMA_CADA_MS = 10 * 60 * 1000;
 const CLIMA_VIEJO_MS = 12 * 60 * 60 * 1000;
-const CLIMA_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+const CLIMA_PALETA = {
+  amarilla: {nombre:'AMARILLO', fondo:'#f5c400', texto:'#1a1a1a', borde:'#a68400', relleno:'#ffd43b'},
+  naranja: {nombre:'NARANJA', fondo:'#f08c00', texto:'#1a1a1a', borde:'#b35c00', relleno:'#ff922b'},
+  roja: {nombre:'ROJO', fondo:'#c92a2a', texto:'#ffffff', borde:'#8f1d1d', relleno:'#e03131'}
+};
+const CLIMA_RANGO = {amarilla: 1, naranja: 2, roja: 3};
+const CLIMA_SEVERIDAD = {Minor: 'amarilla', Moderate: 'amarilla', Severe: 'naranja', Extreme: 'roja'};
 const CLIMA_MSG_SIN_CONEXION = 'Sin conexión: se muestran los datos guardados';
 let _climaLeyendo = false;   // un pedido a la vez
 let _climaMensaje = '';
 let _climaCapaVisible = true;
 let _climaCapas = [];        // polígonos de avisos puestos en el mapa
 let _climaResaltados = [];   // nombres de potreros resaltados por un aviso
+let _climaNivelPotrero = {}; // potrero -> nivel más grave de los avisos que lo tocan
+let _climaAvisoPotrero = {}; // potrero -> aviso más grave que lo toca (para el aviso al tocarlo)
+let _climaPendientes = [];   // potreros de la zona que todavía no tienen polígono en el mapa
 
 function climaClave(){
   try{ return String(localStorage.getItem(CLIMA_CLAVE_KEY) || '').trim(); }catch(e){ return ''; }
@@ -20893,14 +20905,15 @@ function climaRender(){
       const zona = climaPotrerosEnZona(a.poligonos);
       const nivel = a.nivel_afectacion === 'zona_comprende_campo' ? 'La zona del aviso cubre el campo'
         : (a.nivel_afectacion === 'departamental' ? 'Aviso para el departamento (Rivera)' : 'Aviso de INUMET (ver el detalle en INUMET)');
-      const color = CLIMA_COLOR_RE.test(String(a.color || '')) ? a.color : '';
+      const niv = climaNivelDe(a), P = CLIMA_PALETA[niv.nivel];
       const enlace = String(a.url || '').startsWith('https://www.inumet.gub.uy/') ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ver en INUMET</a>` : '';
-      h += `<div style="border-left:4px solid ${color || '#c42a2a'};padding:4px 8px;margin:6px 0;">`
-        + `<div style="font-weight:700;">${color ? `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${color};margin-right:6px;vertical-align:middle;"></span>` : ''}${esc(a.event || 'Aviso')}</div>`
+      h += `<div style="border-left:4px solid ${P.fondo};padding:4px 8px;margin:6px 0;">`
+        + `<div style="font-weight:700;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${P.fondo};margin-right:6px;vertical-align:middle;"></span>${esc(a.event || 'Aviso')}</div>`
         + `<div>Desde ${esc(climaHora(a.onset))} hasta ${esc(climaHora(a.expires))}</div>`
         + `<div>${esc(nivel)}</div>`
         + `<div>${zona.length ? 'Potreros en la zona: ' + esc(zona.join(', ')) : 'Ningún potrero del mapa cae en la zona del aviso'}</div>`
         + `<div style="margin-top:4px;">${esc(a.aviso || '')}</div>`
+        + (niv.estimado ? '<div style="font-size:12px;color:#8f5f12;">color estimado por severidad (INUMET no publica tabla)</div>' : '')
         + (enlace ? `<div>${enlace}</div>` : '')
         + '</div>';
     });
@@ -20940,44 +20953,127 @@ function climaRender(){
   const bm = document.getElementById('clima-mapa');
   if(bm) bm.textContent = _climaCapaVisible ? '🗺 Ocultar avisos en el mapa' : '🗺 Mostrar avisos en el mapa';
 }
-/* Pone en el mapa los avisos vigentes (contorno fino y relleno suave) y resalta los potreros en la zona. Quita lo
-   anterior antes: cada llamada deja el mapa como corresponde a la caché actual. */
-const CLIMA_ESTILO_RESALTE = {color:'#c42a2a', weight:3};
+/* Nivel de color de un aviso: el que manda INUMET (amarilla, naranja o roja). Si no manda ninguno, sale de la severidad
+   CAP (Moderate = amarilla, Severe = naranja, Extreme = roja; Minor o desconocida = amarilla). `estimado` = se derivó. */
+function climaNivelDe(a){
+  const c = String(a && a.color || '').trim().toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(CLIMA_PALETA, c)) return {nivel: c, estimado: false};
+  const sev = String(a && a.severity || '');
+  const nivel = Object.prototype.hasOwnProperty.call(CLIMA_SEVERIDAD, sev) ? CLIMA_SEVERIDAD[sev] : 'amarilla';
+  return {nivel: nivel, estimado: true};
+}
+function climaHoraMin(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return '?';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+/* Más grave primero (roja > naranja > amarilla); a igual nivel, el que termina más tarde. */
+function climaOrdenar(lista){
+  return lista.slice().sort((x, y) => {
+    const dr = CLIMA_RANGO[climaNivelDe(y).nivel] - CLIMA_RANGO[climaNivelDe(x).nivel];
+    if(dr) return dr;
+    return (Date.parse(y.expires) || 0) - (Date.parse(x.expires) || 0);
+  });
+}
+function climaTextoToque(a){
+  return String(a.event || 'Aviso') + ' · hasta ' + climaHoraMin(a.expires) + '. ' + String(a.aviso || '');
+}
+/* Potrero de la zona resaltado: relleno y contorno del nivel de su aviso más grave; grosor 3. */
+function climaEstiloResalte(nivel){
+  const P = CLIMA_PALETA[nivel] || CLIMA_PALETA.amarilla;
+  return {color: P.borde, weight: 3, fillColor: P.relleno, fillOpacity: 0.45};
+}
 /* Pone el resaltado en los potreros de _climaResaltados. Cada potrero (poligonos[n]) guarda su capa en .layer. */
 function climaResaltarPotreros(){
-  _climaResaltados.forEach(n => { try{ const item = poligonos[n]; if(item && item.layer) item.layer.setStyle(CLIMA_ESTILO_RESALTE); }catch(e){} });
+  _climaResaltados.forEach(n => { try{
+    const item = poligonos[n];
+    if(!item || !item.layer) return;
+    if(item.oculto || (seleccionActual !== n && parteTapada(n))) return;   // doble oculto o parte tapada: queda con el estilo de la app
+    item.layer.setStyle(climaEstiloResalte(_climaNivelPotrero[n]));
+    if(!item.layer._climaToque){ item.layer._climaToque = true; item.layer.on('click', () => { const a = _climaAvisoPotrero[n]; if(a) toast(climaTextoToque(a)); }); }
+  }catch(e){} });
 }
-/* refrescarColoresMapa (de la app) repinta todos los potreros y borraría el resaltado del aviso: después de cada
-   repintado se vuelve a poner. Así un repintado con el aviso visible no deja los potreros sin resaltar. */
+/* refrescarColoresMapa (de la app) repinta todos los potreros: después de cada repintado se vuelve a poner el resaltado
+   (la función de la app ya restaura fillColor y fillOpacity, así que al ocultar el potrero vuelve a su relleno). Si hay
+   potreros de la zona sin polígono (arranque tardío) se vuelve a pintar el aviso una vez que aparecen. */
 const _climaRefrescarBase = refrescarColoresMapa;
-refrescarColoresMapa = function(){ _climaRefrescarBase(); climaResaltarPotreros(); };
+refrescarColoresMapa = function(){
+  _climaRefrescarBase();
+  if(_climaCapaVisible && _climaPendientes.some(n => poligonos[n] && poligonos[n].layer)){ climaPintarMapa(); return; }
+  climaResaltarPotreros();
+};
+/* Banner de aviso sobre el mapa (aparece aunque los avisos estén ocultos en el mapa) y texto del botón 🌦️ Clima. */
+function climaActualizarBanner(){
+  const cache = climaCache();
+  const vig = cache ? climaOrdenar(climaVigentesDe(cache.datos).vigentes) : [];
+  const btn = document.getElementById('btn-clima');
+  if(btn) btn.textContent = vig.length ? '🌦️ Clima ⚠️' : '🌦️ Clima';
+  const b = document.getElementById('clima-banner');
+  if(!b) return;
+  if(!vig.length){ b.style.display = 'none'; b.textContent = ''; return; }
+  const a = vig[0], P = CLIMA_PALETA[climaNivelDe(a).nivel];
+  const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
+  const n = climaPotrerosEnZona(anillos).length;
+  b.textContent = `⚠️ Aviso ${P.nombre} de INUMET: ${a.event || 'Aviso'} hasta ${climaHoraMin(a.expires)} · ${n} potreros en la zona`
+    + (vig.length > 1 ? ` (+${vig.length - 1} más)` : '');
+  b.style.backgroundColor = P.fondo;
+  b.style.color = P.texto;
+  b.style.display = 'flex';
+}
+let _climaFirma = '';   // firma del último repintado (avisos vigentes, nivel, vencimiento, capa visible, potreros con capa)
+function climaFirma(){
+  const cache = climaCache();
+  const vig = cache ? climaOrdenar(climaVigentesDe(cache.datos).vigentes) : [];
+  const avisos = vig.map(a => [a.identifier, a.expires, climaNivelDe(a).nivel].join('|')).join(';');
+  const conCapa = Object.keys(poligonos).filter(k => poligonos[k] && poligonos[k].layer).length;
+  return [avisos, _climaCapaVisible ? 1 : 0, conCapa].join('#');
+}
 function climaPintarMapa(){
   _climaCapas.forEach(l => { try{ map.removeLayer(l); }catch(e){} });
   _climaCapas = [];
   /* Quita el resaltado anterior volviendo al estilo que la app le da a cada potrero (no a un color fijo). */
   const _viejosResaltados = _climaResaltados;
   _climaResaltados = [];
+  _climaNivelPotrero = {};
+  _climaAvisoPotrero = {};
+  _climaPendientes = [];
   if(_viejosResaltados.length) refrescarColoresMapa();
   const cache = climaCache();
-  if(!cache) return;
-  const cls = climaVigentesDe(cache.datos);
-  const enZona = [];
-  cls.vigentes.forEach(a => {
-    const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
-    climaPotrerosEnZona(anillos).forEach(n => { if(enZona.indexOf(n) < 0) enZona.push(n); });
-    if(!_climaCapaVisible) return;
-    anillos.forEach(an => {
-      try{
-        const capa = L.polygon(an, {color:'#c42a2a', weight:1, fillColor:'#c42a2a', fillOpacity:0.12}).addTo(map);
-        capa.on('click', () => toast(String(a.event || 'Aviso') + '. ' + String(a.aviso || '')));
-        _climaCapas.push(capa);
-      }catch(e){}
+  if(cache){
+    const cls = climaVigentesDe(cache.datos);
+    cls.vigentes.forEach(a => {
+      const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
+      const niv = climaNivelDe(a).nivel;
+      climaPotrerosEnZona(anillos).forEach(n => {
+        const previo = _climaNivelPotrero[n];
+        if(!previo || CLIMA_RANGO[niv] > CLIMA_RANGO[previo]){ _climaNivelPotrero[n] = niv; _climaAvisoPotrero[n] = a; }
+      });
+      if(!_climaCapaVisible) return;
+      const P = CLIMA_PALETA[niv];
+      anillos.forEach(an => {
+        try{
+          const capa = L.polygon(an, {color:P.borde, weight:2, dashArray:'6 4', fillColor:P.borde, fillOpacity:0.06, interactive:false}).addTo(map);
+          _climaCapas.push(capa);
+        }catch(e){}
+      });
     });
-  });
+  }
   if(_climaCapaVisible){
-    enZona.forEach(n => { if(poligonos[n] && poligonos[n].layer) _climaResaltados.push(n); });
+    Object.keys(_climaNivelPotrero).forEach(n => {
+      if(poligonos[n] && poligonos[n].layer) _climaResaltados.push(n); else _climaPendientes.push(n);
+    });
     climaResaltarPotreros();
   }
+  climaActualizarBanner();
+  _climaFirma = climaFirma();
+}
+/* Reloj de un minuto: el banner y el botón se actualizan siempre (es barato); el mapa se repinta solo si cambió
+   algo de los avisos, así que un aviso que vence entre dos ticks sale del mapa y del banner. */
+function climaTick(){
+  const cambio = climaFirma() !== _climaFirma;
+  climaActualizarBanner();
+  if(cambio) climaPintarMapa();
 }
 /* Pide el pronóstico al motor. Sin clave no pide nada. Nunca tira error: si algo falla, deja la caché y avisa. */
 async function climaLeer(){
@@ -21064,6 +21160,8 @@ function climaOn(id, evento, fn){
   if(e) e.addEventListener(evento, fn);
 }
 climaOn('btn-clima', 'click', () => { climaRender(); climaMostrar('modal-clima', true); });
+climaOn('clima-banner', 'click', () => { climaRender(); climaMostrar('modal-clima', true); });
+climaOn('clima-banner', 'keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); climaRender(); climaMostrar('modal-clima', true); } });
 climaOn('clima-actualizar', 'click', () => { climaLeer(); });
 climaOn('clima-mapa', 'click', () => { _climaCapaVisible = !_climaCapaVisible; climaRender(); climaPintarMapa(); });
 climaOn('clima-clave', 'click', climaAbrirClave);
@@ -21078,8 +21176,10 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape'){ climaMostrar
    y al volver la conexión. Timers propios: no depende de sincronizar() ni de Supabase. */
 climaRender();
 climaPintarMapa();
+if(!Object.keys(poligonos).length) setTimeout(climaPintarMapa, 0);   // arranque sin potreros dibujados: se repinta al terminar
 if(climaClave()) climaLeer();
 setInterval(() => { if(document.visibilityState === 'visible' && climaClave()) climaLeer(); }, CLIMA_CADA_MS);
+setInterval(climaTick, 60 * 1000);   // un aviso que vence con la app abierta sale del mapa y del banner
 window.addEventListener('online', () => { if(climaClave()) climaLeer(); });
 // @prueba:end
 </script>
