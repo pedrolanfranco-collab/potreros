@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-I5hNJz4A88AfUiSCCU+KIANnEhOtuDkcpFYCz8J2OAE=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima-prueba.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-65yXAryyvAA3UMxcOAvPA7cBPCE3I1f2rqUMSQIvXqs=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima-prueba.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -700,7 +700,7 @@
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">v3.2 · 13/12/2026</div>
+        <div class="sub">v3.3 · 13/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -1239,7 +1239,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.2","fechaVersionPc":"13/12/2026","versionMovil":"5.2","fechaVersionMovil":"13/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.2","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima-prueba.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.3","fechaVersionPc":"13/12/2026","versionMovil":"5.3","fechaVersionMovil":"13/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.3","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima-prueba.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2038,7 +2038,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'campo-3.2';
+const VERSION_APP = 'campo-3.3';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = !!CONFIG.padronOffline && !!CONFIG.caravanasHabilitado;
@@ -2725,7 +2725,18 @@ function normalizarEntore(d, row){
       if(clave && ENTORE_CLASES_SESION.includes(clase)){ sesiones[clave] = clase; cuantas++; }
     }
   }
-  return {id, nombre: textoManejoSeguro(d.nombre,80)||'Entore', fechaInicio: fechaDisplayManejo(d.fechaInicio,row), tareaFinId: textoManejoSeguro(d.tareaFinId,120), sesionesBaston: sesiones, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+  const base = {id, nombre: textoManejoSeguro(d.nombre,80)||'Entore', fechaInicio: fechaDisplayManejo(d.fechaInicio,row), tareaFinId: textoManejoSeguro(d.tareaFinId,120), sesionesBaston: sesiones, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+  // 13/12/2026 (decisión 6A de Pedro): el fin y el cierre son datos del entore. Solo se ponen si el evento los trae: un
+  // snapshot de una versión vieja no los tiene y Object.assign en aplicarEntoreRemoto conserva los que ya había.
+  if(Object.prototype.hasOwnProperty.call(d,'fechaFin')) base.fechaFin = entoreFechaOpcional(d.fechaFin);
+  if(Object.prototype.hasOwnProperty.call(d,'cerrado')) base.cerrado = d.cerrado === true;
+  return base;
+}
+function entoreFechaOpcional(v){
+  const iso = entoreISO(v);
+  if(!iso) return null;
+  const [a, m, d] = iso.split('-');
+  return d + '/' + m + '/' + a;
 }
 function normalizarEntoreIngreso(d, row){
   const entoreId = textoManejoSeguro(d.entoreId,80);
@@ -2739,10 +2750,13 @@ function normalizarEntoreIngreso(d, row){
   if(via === 'IATF' && d.toro && typeof d.toro === 'object'){
     toro = {nombre: textoManejoSeguro(d.toro.nombre,80), edad: textoManejoSeguro(d.toro.edad,30), raza: textoManejoSeguro(d.toro.raza,60), precioDosisUSD: entoreNumero(d.toro.precioDosisUSD,0,100000)};
   }
-  return {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), via,
+  const base = {id: textoManejoSeguro(d.id,80), entoreId, fecha: fechaDisplayManejo(d.fecha,row), via,
     categoria: CATEGORIAS.includes(categoria) ? categoria : null,
     potrero: POTREROS_GEO.some(p=>p.nombre===potrero) ? potrero : null,
     caravanas, cantidad, toro, obs: textoManejoSeguro(d.obs,500), usuario: textoManejoSeguro(d.usuario,80)};
+  // 13/12/2026 (decisión 1A): un ingreso de monta natural puede ser repaso de uno anterior (mismas vacas, no se suman de nuevo).
+  if(Object.prototype.hasOwnProperty.call(d,'repasoDe')) base.repasoDe = via === 'Monta natural' ? (textoManejoSeguro(d.repasoDe,80) || null) : null;
+  return base;
 }
 function normalizarEntoreTacto(d, row){
   const entoreId = textoManejoSeguro(d.entoreId,80);
@@ -2798,21 +2812,45 @@ function tareaFinDeEntore(entore){
   if(!entore || !entore.tareaFinId) return null;
   return (estado.tareas||[]).find(t=>t.id===entore.tareaFinId && !t.eliminada) || null;
 }
+// Fin y cierre: los del entore (decisión 6A). Un entore de una versión vieja, sin esos datos, los saca de la tarea enlazada.
 function fechaFinEntore(entore){
+  if(entore && Object.prototype.hasOwnProperty.call(entore, 'fechaFin')) return entore.fechaFin || null;
   const t = tareaFinDeEntore(entore);
   if(!t) return null;
   return (t.hecha ? (t.fechaHecha || t.fechaPrevista) : t.fechaPrevista) || null;
 }
-function entoreCerrado(entore){ const t = tareaFinDeEntore(entore); return !!(t && t.hecha); }
+function entoreCerrado(entore){
+  if(entore && typeof entore.cerrado === 'boolean') return entore.cerrado;
+  const t = tareaFinDeEntore(entore); return !!(t && t.hecha);
+}
+// Vacas de un ingreso: manda la cantidad aunque haya solo algunas caravanas (decisión 2A).
+function cabezasIngreso(ing){
+  const n = Array.isArray(ing && ing.caravanas) ? ing.caravanas.length : 0;
+  return Math.max(n, Number(ing && ing.cantidad) || 0);
+}
+// Las vacas sin caravana de un repaso (repasoDe) ya están contadas en el ingreso que repasan, si ese ingreso está en la
+// misma lista; hasta las vacas de ese ingreso (decisión 1A). `repaso` dice cuántas no se sumaron por eso.
 function contarVacasEntore(ingresos){
-  const caravanas = new Set(); let repetidas = 0, sinCaravana = 0;
-  (ingresos||[]).forEach(ing=>{
-    const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
-    if(lista.length){
-      lista.forEach(c=>{ if(caravanas.has(c)) repetidas++; else caravanas.add(c); });
-    } else sinCaravana += Number(ing.cantidad) || 0;
+  const lista = (ingresos||[]).filter(Boolean);
+  const porId = new Map(lista.filter(i=>i.id).map(i=>[i.id, i]));
+  const caravanas = new Set(); let repetidas = 0, sinCaravana = 0, repaso = 0;
+  // Varios repasos del mismo ingreso no pueden repasar más vacas que las que tiene ese ingreso.
+  const quedanPorRepasar = new Map();
+  lista.forEach(ing=>{
+    const cv = Array.isArray(ing.caravanas) ? ing.caravanas : [];
+    cv.forEach(c=>{ if(caravanas.has(c)) repetidas++; else caravanas.add(c); });
+    const extras = Math.max(0, (Number(ing.cantidad) || 0) - cv.length);
+    const ref = ing.repasoDe ? porId.get(ing.repasoDe) : null;
+    let yaContadas = 0;
+    if(ref && ref !== ing){
+      const quedan = quedanPorRepasar.has(ref.id) ? quedanPorRepasar.get(ref.id) : cabezasIngreso(ref);
+      yaContadas = Math.min(extras, quedan);
+      quedanPorRepasar.set(ref.id, quedan - yaContadas);
+    }
+    repaso += yaContadas;
+    sinCaravana += extras - yaContadas;
   });
-  return {total: caravanas.size + sinCaravana, caravanas, repetidas, sinCaravana};
+  return {total: caravanas.size + sinCaravana, caravanas, repetidas, sinCaravana, repaso};
 }
 function resumenEntore(entoreId, tactosBaston){
   const entore = (estado.entores||[]).find(e=>e.id===entoreId && !e.eliminado);
@@ -2826,15 +2864,24 @@ function resumenEntore(entoreId, tactosBaston){
   const iatf = ingresos.filter(i=>i.via === 'IATF');
   const montaNat = contarVacasEntore(ingresos.filter(i=>i.via === 'Monta natural'));
   const inseminadas = contarVacasEntore(iatf);
-  const repasadas = [...inseminadas.caravanas].filter(c=>montaNat.caravanas.has(c)).length;
-  // Cada caravana cuenta una vez, con la categoría del primer ingreso donde aparece.
-  const porCategoria = {}, vistas = new Set();
+  const repasadas = [...inseminadas.caravanas].filter(c=>montaNat.caravanas.has(c)).length + entoradas.repaso;
+  // Cada caravana cuenta una vez, con la categoría del primer ingreso donde aparece; las vacas sin caravana de un
+  // repaso no se vuelven a sumar.
+  const porCategoria = {}, vistas = new Set(), ingresoPorId = new Map(ingresos.map(i=>[i.id, i])), quedanPorRepasar = new Map();
   ingresos.forEach(ing=>{
     const cat = ing.categoria || 'Sin categoría';
     const lista = Array.isArray(ing.caravanas) ? ing.caravanas : [];
-    if(lista.length){
-      lista.forEach(c=>{ if(!vistas.has(c)){ vistas.add(c); porCategoria[cat] = (porCategoria[cat]||0) + 1; } });
-    } else porCategoria[cat] = (porCategoria[cat]||0) + (Number(ing.cantidad)||0);
+    lista.forEach(c=>{ if(!vistas.has(c)){ vistas.add(c); porCategoria[cat] = (porCategoria[cat]||0) + 1; } });
+    const extras = Math.max(0, (Number(ing.cantidad) || 0) - lista.length);
+    const ref = ing.repasoDe ? ingresoPorId.get(ing.repasoDe) : null;
+    let yaContadas = 0;
+    if(ref && ref !== ing){
+      const quedan = quedanPorRepasar.has(ref.id) ? quedanPorRepasar.get(ref.id) : cabezasIngreso(ref);
+      yaContadas = Math.min(extras, quedan);
+      quedanPorRepasar.set(ref.id, quedan - yaContadas);
+    }
+    const nuevas = extras - yaContadas;
+    if(nuevas > 0) porCategoria[cat] = (porCategoria[cat]||0) + nuevas;
   });
   // Sesiones del bastón: tactos de vacas entoradas, desde el inicio del entore, agrupados por fecha + sesión.
   const grupos = {};
@@ -2893,12 +2940,36 @@ function resumenEntore(entoreId, tactosBaston){
     if(t.precioDosisUSD != null) g.precioDosisUSD = t.precioDosisUSD;
     g.ingresos.push(ing);
   });
-  const listaToros = Object.values(toros).map(g=>{
+  // Preñez por toro (decisión 5A): cada preñada del diagnóstico va al toro de la última IA de esa vaca con fecha igual o
+  // anterior al tacto. Sin IA anterior al tacto queda sin toro.
+  const iaPorCaravana = new Map();
+  iatf.forEach(ing=>{
+    const clave = String((ing.toro && ing.toro.nombre) || '').trim().toLowerCase() || 'sin nombre';
+    const fISO = entoreISO(ing.fecha);
+    (Array.isArray(ing.caravanas) ? ing.caravanas : []).forEach(c=>{
+      if(!iaPorCaravana.has(c)) iaPorCaravana.set(c, []);
+      iaPorCaravana.get(c).push({fISO, clave});
+    });
+  });
+  const prenadasPorToro = {}; let prenadasSinToro = 0;
+  ultimoPorCaravana('diagnostico_iatf', inseminadas.caravanas).forEach(b=>{
+    if(!String(b.t.r||'').startsWith('PRENEZ')) return;
+    let ultima = null;
+    (iaPorCaravana.get(b.t.id8) || []).forEach(x=>{ if(x.fISO && x.fISO <= b.fISO && (!ultima || x.fISO >= ultima.fISO)) ultima = x; });
+    if(ultima) prenadasPorToro[ultima.clave] = (prenadasPorToro[ultima.clave]||0) + 1; else prenadasSinToro++;
+  });
+  // Costo por dosis aplicada (decisión 4A): cada ingreso suma sus vacas, al precio de ese ingreso (o el último conocido del toro).
+  const listaToros = Object.entries(toros).map(([clave, g])=>{
     const cv = contarVacasEntore(g.ingresos);
-    let prenadas = 0;
-    ultimoPorCaravana('diagnostico_iatf', cv.caravanas).forEach(b=>{ if(String(b.t.r||'').startsWith('PRENEZ')) prenadas++; });
-    return {nombre: g.nombre, edad: g.edad, raza: g.raza, precioDosisUSD: g.precioDosisUSD, inseminadas: cv.total,
-      costoUSD: g.precioDosisUSD == null ? null : cv.total * g.precioDosisUSD, prenadas, conCaravana: cv.sinCaravana === 0};
+    let dosis = 0, costo = 0, conPrecio = false;
+    g.ingresos.forEach(ing=>{
+      const n = cabezasIngreso(ing);
+      dosis += n;
+      const precio = ing.toro && ing.toro.precioDosisUSD != null ? ing.toro.precioDosisUSD : g.precioDosisUSD;
+      if(precio != null){ costo += n * precio; conPrecio = true; }
+    });
+    return {nombre: g.nombre, edad: g.edad, raza: g.raza, precioDosisUSD: g.precioDosisUSD, inseminadas: cv.total, dosis,
+      costoUSD: conPrecio ? costo : null, prenadas: prenadasPorToro[clave] || 0, conCaravana: cv.sinCaravana === 0};
   });
   const costos = listaToros.map(x=>x.costoUSD).filter(x=>x != null);
   const costoSemenUSD = costos.length ? costos.reduce((a,b)=>a+b,0) : null;
@@ -2908,11 +2979,12 @@ function resumenEntore(entoreId, tactosBaston){
   if(finISO && ingresos.some(i=>entoreISO(i.fecha) > finISO)) avisos.push('Hay ingresos con fecha posterior al fin del entore.');
   if(finISO && tactosMano.some(t=>t.clase === 'final' && entoreISO(t.fecha) < finISO)) avisos.push('Hay tactos finales con fecha anterior al fin del entore.');
   if(entoradas.repetidas > 0) avisos.push(entoradas.repetidas + ' caravanas repetidas: se cuentan una sola vez.');
+  if(prenadasSinToro > 0) avisos.push(prenadasSinToro + (prenadasSinToro === 1 ? ' preñada' : ' preñadas') + ' del diagnóstico sin toro: el tacto es anterior a la IA.');
   return {entore, fin, cerrado, ingresos, tactosMano,
     entoradas: {total: entoradas.total, repetidas: entoradas.repetidas},
     inseminadas: {total: inseminadas.total}, natural: {total: montaNat.total}, repasadas, porCategoria,
     sesiones: sesiones.map(({clave, f, s, clase, n})=>({clave, f, s, clase, n})),
-    diagnostico, final, toros: listaToros, costoSemenUSD, avisos, sinBaston: !Array.isArray(tactosBaston)};
+    diagnostico, final, toros: listaToros, costoSemenUSD, prenadasSinToro, avisos, sinBaston: !Array.isArray(tactosBaston)};
 }
 /* 15/11/2026: limpieza de bebederos y tanques. Una limpieza es {id, puntoId, puntoNombre, puntoSubtipo,
    fecha 'dd/mm/aaaa', quien, obs, usuario, dispositivo}. `quien` es quién limpió (se escribe a mano);

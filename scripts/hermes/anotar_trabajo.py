@@ -238,7 +238,8 @@ def _sin_acentos(texto):
 
 
 def entores_de(est, pedir_fn):
-    """Los entores no eliminados, reconstruidos de eventos_sync, con `abierto` (la tarea de fin no hecha).
+    """Los entores no eliminados, reconstruidos de eventos_sync, con `abierto` (`cerrado` del entore; en un entore
+    viejo sin ese dato, la tarea de fin no hecha).
 
     Cada entore: {id, nombre, fechaInicio, tareaFinId, abierto}. Lo que no es entore (tareas hechas)
     solo sirve para saber si la tarea de fin ya se hizo.
@@ -267,15 +268,22 @@ def entores_de(est, pedir_fn):
             entores[eid] = {"id": eid, "eliminado": True}
         else:
             fin = str(d.get("tareaFinId") or "").strip() or None
+            # 13/12/2026 (decision 6A de Pedro): el cierre es un dato del entore (`cerrado`). Un snapshot de una
+            # version vieja de la app no lo trae: se conserva el que ya habia.
+            previo = entores.get(eid) or {}
+            cerrado = bool(d["cerrado"]) if "cerrado" in d else previo.get("cerrado")
             entores[eid] = {"id": eid, "eliminado": False,
                             "nombre": str(d.get("nombre") or "").strip() or "Entore",
                             "fechaInicio": str(d.get("fechaInicio") or "").strip(),
-                            "tareaFinId": fin}
+                            "tareaFinId": fin, "cerrado": cerrado}
     lista = []
     for e in entores.values():
         if e.get("eliminado"):
             continue
-        e["abierto"] = not (e["tareaFinId"] and e["tareaFinId"] in hechas)
+        if e.get("cerrado") is not None:
+            e["abierto"] = not e["cerrado"]
+        else:  # entore viejo, sin cierre propio: abierto mientras la tarea de fin no este hecha
+            e["abierto"] = not (e["tareaFinId"] and e["tareaFinId"] in hechas)
         lista.append(e)
     return lista
 

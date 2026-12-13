@@ -110,11 +110,11 @@ Registros del establecimiento (no tocan el stock):
 | `evento_manejo` | `{id, ts?, tipo, potrero?, categoria?, cantidad?, caravanas?, obs?, usuario}`; fecha en `fecha_cliente`; alta idempotente por id; no modifica stock |
 | `evento_manejo_editado` | snapshot `{id, ts?, fecha, tipo, potrero?, categoria?, cantidad?, caravanas?, obs?}`; reemplaza el registro por id; no modifica stock |
 | `evento_manejo_eliminado` | `{id, ts?}`; conserva tombstone por id para impedir que una alta tardía lo reviva |
-| `entore` | `{id, ts?, nombre, fechaInicio, tareaFinId?, sesionesBaston?, obs?, usuario}`; período de servicio; `fechaInicio` en dd/mm/aaaa; `tareaFinId` apunta a la tarea "Fin de entore" (su fecha es el fin del entore); `sesionesBaston` = clase por sesión del bastón (`diagnostico_iatf`, `final` o `ignorar`); alta idempotente por id; no modifica stock |
-| `entore_editado` | snapshot igual a `entore`; reemplaza los datos por id |
+| `entore` | `{id, ts?, nombre, fechaInicio, fechaFin?, cerrado?, tareaFinId?, sesionesBaston?, obs?, usuario}`; período de servicio; `fechaInicio` y `fechaFin` en dd/mm/aaaa; `fechaFin` (o `null`) y `cerrado` (booleano) son del entore desde la v5.3 (13/12/2026); sin esas claves (entore viejo) el fin y el cierre salen de la tarea "Fin de entore" de `tareaFinId`; `tareaFinId` es solo el recordatorio; `sesionesBaston` = clase por sesión del bastón (`diagnostico_iatf`, `final` o `ignorar`); alta idempotente por id; no modifica stock |
+| `entore_editado` | snapshot igual a `entore`; reemplaza los datos por id; una clave que no viene (`fechaFin`, `cerrado` desde una versión vieja) conserva el valor anterior |
 | `entore_eliminado` | `{id, ts?}`; conserva tombstone por id para impedir que una alta tardía lo reviva |
-| `entore_ingreso` | `{id, ts?, entoreId, fecha, via, categoria?, potrero?, caravanas?, cantidad?, toro?, obs?, usuario}`; `via` = `IATF` o `Monta natural`; `toro` solo con IATF; con caravanas la cantidad se completa con ese total; una caravana cuenta una sola vez; no modifica stock |
-| `entore_ingreso_editado` | snapshot igual a `entore_ingreso`; reemplaza el ingreso por id |
+| `entore_ingreso` | `{id, ts?, entoreId, fecha, via, categoria?, potrero?, caravanas?, cantidad?, toro?, repasoDe?, obs?, usuario}`; `via` = `IATF` o `Monta natural`; `toro` solo con IATF; las vacas del ingreso son `max(caravanas, cantidad)`: la cantidad puede ser el total con caravanas de solo una parte (v5.3); una caravana cuenta una sola vez; `repasoDe` (solo `Monta natural`, desde la v5.3) = id del ingreso cuyas vacas sin caravana vuelven al toro: no se suman de nuevo y cuentan como repasadas; no modifica stock |
+| `entore_ingreso_editado` | snapshot igual a `entore_ingreso`; reemplaza el ingreso por id; sin `repasoDe` (versión vieja) conserva el anterior |
 | `entore_ingreso_eliminado` | `{id, ts?}`; tombstone por id |
 | `entore_tacto` | `{id, ts?, entoreId, fecha, clase, categoria?, prenadas, vacias, obs?, usuario}`; `clase` = `diagnostico_iatf` o `final` (otra clase se descarta); tacto a mano; no modifica stock |
 | `entore_tacto_editado` | snapshot igual a `entore_tacto`; reemplaza el tacto por id |
@@ -165,8 +165,11 @@ Correcciones:
 <!-- tipos:end -->
 
 El entore (período de servicio de bovinos: IATF y monta natural) se registra con `entore`, `entore_ingreso` y `entore_tacto`.
-El fin del entore no se guarda en el evento: sale de la fecha de la tarea "Fin de entore" enlazada por `tareaFinId`.
-Una caravana cuenta una sola vez aunque aparezca en varios ingresos. El diagnóstico IATF no entra en el procreo (el final
+Desde la v5.3 (13/12/2026, decisiones de Pedro) el fin y el cierre se guardan en el entore (`fechaFin`, `cerrado`); la tarea "Fin de entore"
+es un recordatorio y borrarla o moverla no cambia el entore. Un entore viejo, sin esas claves, sigue sacando el fin de su tarea.
+Una caravana cuenta una sola vez aunque aparezca en varios ingresos. Cada dosis de IATF se cuenta y se cobra a su precio (dos IA a
+la misma vaca = 2 dosis), y cada preñez del diagnóstico se atribuye al toro de la última IA de esa caravana hasta la fecha del tacto.
+El tacto a mano es solo de las vacas que el bastón no leyó: la app no deja cargar más que las que quedan sin tactar en la clase. El diagnóstico IATF no entra en el procreo (el final
 cuenta solo sus propios tactos). Ningún evento de entore toca el stock.
 
 `evento_manejo` es el mismo registro para lote y animal: sin `caravanas` se carga por lote (la cantidad es opcional);
