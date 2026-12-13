@@ -42,10 +42,10 @@ const REPO_DIR = process.env.POTREROS_REPO_DIR || path.join(__dirname, '..');
 
 // Versión propia de la copia de prueba (9/12/2026): su CACHE del sw.js y el número que muestra la app. Así la copia
 // de prueba cambia de versión sin tocar la Campo real de La Vuelta (que sigue en versionMovilSimple del config).
-const versionPrueba = '3.2-clima';
-const fechaVersionPrueba = '09/12/2026';
-// Motor de clima (Worker de Cloudflare, solo lectura). Solo la copia de prueba lo lleva: sale en su CONFIG y en
-// connect-src de su CSP. Las 9 apps reales no lo tienen.
+const versionPrueba = '3.3-clima';
+const fechaVersionPrueba = '10/12/2026';
+// Motor de clima (Worker de Cloudflare, solo lectura). La copia de prueba lo lleva con su clave propia; La Vuelta y
+// María Laura lo llevan en sus configs (climaUrl / climaCampo) con la clave del campo. Pone Chico no lo tiene.
 const CLIMA_URL_PRUEBA = 'https://potreros-clima-prueba.potreros-clima.workers.dev';
 
 const ESTABLECIMIENTOS = [
@@ -140,6 +140,9 @@ function generar(templateText, config, variant) {
   activos.push(config.duenos.length > 1 ? 'multiDueno' : 'unDueno');
   // Copia de prueba (la-vuelta-test): sin Supabase y con el cartel "MODO PRUEBA". Las 9 apps reales llevan @real.
   activos.push(config.prueba ? 'prueba' : 'real');
+  // Panel del clima (motor de Cloudflare): lo tienen las apps con climaUrl (La Vuelta, María Laura y la copia de prueba).
+  // Pone Chico no lo lleva: sin climaUrl el bloque @clima se quita entero.
+  if (config.climaUrl) activos.push('clima');
 
   let texto = stripMarkers(templateText, activos);
 

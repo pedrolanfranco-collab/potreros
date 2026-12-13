@@ -90,7 +90,9 @@ async function probarPc(archivo){
   if(!rail) return;
   const item = sec => rail.querySelector(`[data-pc-seccion="${sec}"]`);
   // 13 desde la v4.19 / 3.18: + "📈 Gestión del ejercicio" (se esconde sola en Pone Chico, ver probar_boton_gestion.js)
-  chequear('13 secciones', rail.querySelectorAll('[data-pc-seccion]').length === 13);
+  // 🌦️ Clima va solo en La Vuelta y María Laura (13/12/2026); Pone Chico sigue con sus 13.
+  const esperadas = /pone-chico/.test(archivo) ? 13 : 14;
+  chequear(esperadas + ' secciones', rail.querySelectorAll('[data-pc-seccion]').length === esperadas);
   chequear('"🗺 Mapa" arranca marcado', item('mapa').classList.contains('activo'));
 
   // tarjetas nuevas: Cabezas = vacunos + ovinos + equinos; Con animales = "N de M"

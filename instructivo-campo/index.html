@@ -103,8 +103,8 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: Campo <span class="ver" data-version="la-vuelta">3.1</span></li>
-    <li><b>María Laura</b>: Campo <span class="ver" data-version="maria-laura">3.1</span></li>
+    <li><b>La Vuelta</b>: Campo <span class="ver" data-version="la-vuelta">3.2</span></li>
+    <li><b>María Laura</b>: Campo <span class="ver" data-version="maria-laura">3.2</span></li>
     <li><b>Pone Chico</b>: Campo <span class="ver" data-version="pone-chico">3.1</span></li>
   </ul>
   <p class="nota">La versión de tu celular está arriba, debajo del nombre del campo (por ejemplo <b>v1.54</b>). Si tu número es más viejo, abrí la app con señal y esperá un momento: se actualiza sola.</p>
@@ -113,6 +113,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>🌦️ Clima</b> <span class="campo">(La Vuelta y María Laura)</span>: avisos de INUMET en el mapa, pronóstico, lluvia medida en INIA y comparación con la lluvia anotada en el campo. Ver <a href="#clima">🌦️ Clima</a>.</li>
     <li><b>🔁 Recaravanear</b> <span class="campo">(La Vuelta y María Laura)</span>: cuando un animal pierde la caravana y le ponen una nueva con otro número, se carga el cambio con <span class="b">🔁 Recaravanear</span>. Después, buscar la vieja o la nueva muestra la ficha del animal con el aviso del cambio.</li>
     <li><b>🐂 Entore</b> <span class="campo">(La Vuelta y María Laura, PC y móvil completa)</span>: ventana nueva para llevar el servicio de las vacas. Esta app Campo no la incluye.</li>
     <li><b>🧾 Propietario del SNIG en cada potrero</b> <span class="campo">(La Vuelta y María Laura)</span>: en la tarjeta de cada potrero aparece una línea como <b>“Vacunos según SNIG (última lectura): Pedro Lanfranco 98 · Silvia Dutra 1 · Sin dato 3”</b>. Sale de la última vez que el bastón leyó los animales de ese potrero. <b>“Sin dato”</b> es lo que no se sabe (vacunos del potrero que el SNIG no nombra): la app no lo inventa. Si la última lectura tiene más animales que el stock, aparece <b>“⚠ La última lectura tiene N más que el stock”</b>. Solo muestra: no cambia el stock ni frena nada. Ver <a href="#snig">Propietario según el SNIG</a>.</li>
@@ -173,6 +174,7 @@
         <li><a href="#insumos">🧴 Insumos</a></li>
         <li><a href="#bano">🛁 Baño</a></li>
         <li><a href="#lluvias">🌧 Lluvias</a></li>
+        <li><a href="#clima">🌦️ Clima</a></li>
         <li><a href="#limpiezas">🧽 Limpiezas</a></li>
         <li><a href="#desaparecidos">❓ Desaparecidos</a></li>
         <li><a href="#vecinos">🏡 Vecinos</a></li>
@@ -496,6 +498,24 @@
   </ol>
   <p>Arriba, <b>Toca limpiar</b> muestra en 🔴 los que pasaron los 6 meses o nunca se anotaron, y en 🟡 los que vencen en los próximos 15 días. Tocá uno para elegirlo. Abajo ves las últimas 20 limpiezas.</p>
   <p>Desde Campo una limpieza anotada no se corrige: mirá <a href="#errores">6. Si te equivocaste</a>.</p>
+</div>
+
+<div class="fn" id="clima">
+  <h3>🌦️ Clima</h3>
+  <p class="para">Para qué sirve: ver el tiempo del campo: los avisos de INUMET, el pronóstico de los próximos días, la lluvia que midió la estación de INIA y la comparación con la lluvia que anotaron en el campo. Lo tienen La Vuelta y María Laura. Pone Chico no lleva este panel.</p>
+  <h4>Dónde está</h4>
+  <p>Está arriba, en la barra de botones, junto a 👤 Quién soy y 🔑 Clave del campo, con el nombre <span class="b">🌦️ Clima</span>.</p>
+  <h4>Aviso de INUMET</h4>
+  <p>Si hay un aviso vigente de INUMET para la zona, aparece una franja de color arriba del mapa: amarilla, naranja o roja, según qué tan fuerte sea. Los potreros que toca el aviso se pintan con el mismo color. Tocá la franja para ver el aviso. Cuando el aviso vence, la franja desaparece sola.</p>
+  <h4>Pronóstico</h4>
+  <p>Muestra la lluvia y las temperaturas de hoy y de los próximos días. Un día con dato incompleto lleva un asterisco <b>*</b>.</p>
+  <h4>Medido en INIA</h4>
+  <p>Son los datos de la estación de INIA que está cerca del campo. Son mediciones de esa estación, no del campo.</p>
+  <h4>Lluvia: campo vs INIA</h4>
+  <p>Compara, día por día, la lluvia que anotaron en el campo con la que midió INIA. El campo anota la lluvia a la mañana siguiente, por eso se compara con INIA del día anterior y ese día.</p>
+  <h4>Botones del panel</h4>
+  <p>Tocá <span class="b">↻ Actualizar</span> para pedir los datos ahora. <span class="b">🗺 Ocultar avisos en el mapa</span> saca los avisos del mapa sin cerrar el panel; vuelve a decir <b>🗺 Mostrar avisos en el mapa</b> para verlos de nuevo.</p>
+  <p>Para ver el clima hace falta la clave del campo de este equipo. Si todavía no la cargaste, el panel te lo dice y tiene un botón para abrir la ventana de la clave del campo.</p>
 </div>
 
 <div class="fn" id="lluvias">

@@ -85,7 +85,9 @@ function probarArchivo(archivo){
     chequear('Supabase en connect-src (https)', connect.includes(supa), connect.join(' '));
     chequear('Supabase en connect-src (wss)', connect.includes(supa.replace('https://', 'wss://')), connect.join(' '));
     chequear('Supabase en img-src (fotos)', permite('img-src', supa + '/storage/v1/object/sign/x'));
-    chequear('connect-src no deja salir a otros servidores', connect.every(v => v === "'self'" || v.includes(new URL(supa).host)), connect.join(' '));
+    // Desde 13/12/2026 La Vuelta y María Laura también llevan el motor de clima (climaUrl): ese origen es el único extra permitido.
+    const climaReal = (html.match(/"climaUrl":"(https:\/\/[^"]+)"/) || [])[1];
+    chequear('connect-src no deja salir a otros servidores', connect.every(v => v === "'self'" || v.includes(new URL(supa).host) || (climaReal && v === new URL(climaReal).origin)), connect.join(' '));
   } else {
     // Copia sin Supabase (la-vuelta-test). Desde 9/12/2026 puede llevar el motor de clima: en ese caso connect-src
     // deja salir a ese origen y nada más. Las apps reales no traen climaUrl, así que su connect-src sigue en 'self'.
