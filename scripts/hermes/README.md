@@ -11,15 +11,18 @@ pública (publicable) que las apps, y la clave del campo si está cargada. El de
 | `cargar_evento.py` | Carga un movimiento, nacimiento, muerte o anula uno (fila en `eventos_sync`) | Solo con `--aplicar` y el SI |
 | `cargar_factura.py` | Carga una factura de veterinaria como entrada de stock de Insumos (`comprobantes`, `precios_vet`) | Solo con `--aplicar` y el SI |
 | `anotar_trabajo.py` | Anota un trabajo de campo (`evento_manejo`, `tarea_creada`, `limpieza_punto`, `entore_ingreso`, `entore_tacto`): IATF, destete, una tarea programada, una limpieza, vacas y tactos al entore | Solo con `--aplicar` y el SI |
+| `avisar_clima.py` | Avisa por WhatsApp los avisos vigentes de INUMET que alcanzan La Vuelta o María Laura (tarea programada cada 10 min) | No escribe en la base: manda mensajes por Hermes |
 
-Pruebas: `probar_consultar_stock.py`, `probar_cargar_evento.py`, `probar_cargar_factura.py` y
-`probar_anotar_trabajo.py` (red falsa, sin internet). Corren en el CI (`.github/workflows/probar.yml`) y a mano:
+Pruebas: `probar_consultar_stock.py`, `probar_cargar_evento.py`, `probar_cargar_factura.py`,
+`probar_anotar_trabajo.py`, `probar_consultar_mcp.py` (incluye la herramienta `clima`) y `probar_avisar_clima.py`
+(red falsa, sin internet). Corren en el CI (`.github/workflows/probar.yml`) y a mano:
 
 ```
 python -I scripts/hermes/probar_consultar_stock.py
 python -I scripts/hermes/probar_cargar_evento.py
 python -I scripts/hermes/probar_cargar_factura.py
 python -I scripts/hermes/probar_anotar_trabajo.py
+python -I scripts/hermes/probar_avisar_clima.py
 ```
 
 ## Consultar el stock
@@ -299,6 +302,49 @@ C:\Users\Pedro\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe scripts
     en memoria). Para probar un perfil sin la rama mergeada: `POTREROS_HERMES_SCRIPTS=<carpeta de la rama>`.
   - **No** probar cargas con `hermes chat -q` contra la base real: la primera carga de un perfil nuevo se prueba
     por WhatsApp con Pedro mirando (primero un NO, después un SI).
+- Herramienta `clima` (en **ambos** perfiles, básico y completo; ahora básico tiene 5 herramientas y completo 6):
+  pronóstico de lluvia y temperatura (Yr), avisos vigentes de INUMET y lluvia de la estación de INIA. Solo lectura
+  del motor de clima con la clave del campo (`x-clave-clima`). Respeta `HERMES_CONSULTA_CAMPOS`. Pone Chico no tiene
+  clima. La lluvia de INIA es de otra estación (50 km): el tool lo dice en `inia.nota`.
+
+## Avisos de clima por WhatsApp (`avisar_clima.py`)
+
+Cada aviso vigente de INUMET cuyo alcance es la zona que comprende el campo (`zona_comprende_campo`) o el
+departamento (`departamental`) se manda **una vez** a cada persona. Los avisos `fuera` y los `vencida` no se mandan.
+Si el mismo aviso alcanza los dos campos, sale **un** mensaje por persona que nombra los dos.
+
+- **Destinatarios**: Pedro y Felipe, buscados por `nombre` (sin distinguir mayúsculas) en
+  `C:\Users\Pedro\AppData\Local\hermes\whatsapp_personas.json`. `HERMES_CLIMA_DESTINOS` cambia los nombres
+  (separados por coma) y `HERMES_PERSONAS` cambia el archivo. Un nombre que no está, o que tiene dos números, sale
+  con código 1 y no se adivina. Los números nunca se escriben en el log ni en la pantalla.
+- **Envío**: `hermes send --to whatsapp:<numero> <texto>`, con 60 s de tiempo máximo. Si falla, esa persona no
+  queda marcada como enviada y lo recibe en la próxima corrida (las demás no lo repiten).
+- **Estado**: `~/.potreros/clima_avisos_estado.json` (por identificador de aviso, qué nombres ya lo recibieron).
+  Se olvidan los avisos cuyo fin fue hace más de 2 días (sin fin: 3 días desde el primer envío), siempre que al menos
+  un campo haya respondido bien. Un archivo de estado que no es válido se trata como vacío (y se anota). Ante un error de red, 401 o 5xx de un campo, no se cambia
+  el estado de ese campo y la corrida sale con código 1.
+- **Log**: `~/.potreros/clima_avisos.log`. Sin números, sin claves.
+- **Clave del campo**: la misma `CLAVE_CAMPO_LA_VUELTA` / `CLAVE_CAMPO_MARIA_LAURA` de `~/.potreros/.env`.
+
+Pruebas: `python -I scripts/hermes/probar_avisar_clima.py` (red falsa, no manda nada real).
+
+Modo de prueba: `python scripts/hermes/avisar_clima.py --simular` muestra los mensajes que mandaría, sin llamar a
+Hermes y sin guardar el estado. `--estado <ruta>` usa otro archivo de estado.
+
+**Tarea programada de Windows** (la crea Pedro, este repo no la instala). Configuración:
+
+- Programa: `"C:\Users\Pedro\AppData\Local\Programs\Python\Python312\pythonw.exe"`
+- Argumento: `"C:\Users\Pedro\repos\potreros\scripts\hermes\avisar_clima.py"`
+- Usuario: Pedro, con "Solo cuando el usuario inició sesión".
+- Repetir cada 10 minutos (desencadenador diario, repetir la tarea cada 10 minutos durante 1 día).
+- Configuración: "No iniciar una instancia nueva" si la anterior sigue corriendo (además, un lock en
+  `~/.potreros/clima_avisos.lock` evita dos corridas a la vez: una corrida con lock de menos de 15 minutos sale con 0).
+- Hermes: el script usa la variable `HERMES_EXE` si está (ruta completa de `hermes.exe`). Si no, el `hermes` del PATH
+  y, si tampoco, `C:\Users\Pedro\AppData\Local\hermes\bin\hermes.exe`. Conviene fijar `HERMES_EXE` en las variables
+  de entorno de la tarea para no depender del PATH.
+
+`pythonw` no tiene ventana: lo que pasa queda en `~/.potreros/clima_avisos.log`. El código de salida 1 avisa a la
+tarea que hubo un error.
 
 ## Qué no hace
 

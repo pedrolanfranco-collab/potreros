@@ -401,6 +401,9 @@ jobs:
       - name: "Hermes -- cargar por MCP (mover, nacimiento, muerte, entores: SI antes de escribir, NO/sin respuesta/error no escriben, stdout limpio, falla cerrado sin elicitation) con red falsa"
         run: python3 scripts/hermes/probar_cargar_mcp.py
 
+      - name: "Hermes -- avisos de clima por WhatsApp (aviso nuevo una vez, reintento si falla el envio, 401/5xx sin cambiar el estado, log sin numeros, --simular no manda) con red falsa"
+        run: python3 scripts/hermes/probar_avisar_clima.py
+
       - name: "iPasto -- bajar crecimiento (a Supabase con la clave privada, solo mes nuevo, avisos una vez, fallas con exit 1, --simular y --historia) con red falsa"
         run: python3 scripts/ipasto/probar_bajar_crecimiento.py
 

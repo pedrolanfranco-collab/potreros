@@ -13,7 +13,8 @@ lo fija la variable de entorno con que se arranca el servidor, no un texto que e
   completo  todo lo que hay en las tablas: costos, propietarios, pesos, historial de eventos.
 
 Sin las dos variables (o con un valor desconocido) el servidor no arranca: falla cerrado.
-Solo hace GET a Supabase con la llave publicable y la clave del campo; nunca escribe.
+Solo hace GET a Supabase con la llave publicable y la clave del campo, y al motor de clima con la clave del
+campo (herramienta clima); nunca escribe.
 Para cargar movimientos esta cargar_evento.py, que solo usa Pedro desde su propio perfil.
 
     HERMES_CONSULTA_PERFIL=basico HERMES_CONSULTA_CAMPOS=maria_laura python consultar_mcp.py
@@ -23,7 +24,8 @@ import json
 import os
 import re
 import sys
-from urllib import parse
+from datetime import datetime, timedelta, timezone
+from urllib import error, parse, request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import consultar_stock as cs  # noqa: E402
@@ -32,6 +34,15 @@ PERFILES = ("basico", "completo")
 LIMITE_MAXIMO = 100
 NOTA_FOTO = ("Cifras de stock_potreros: la foto que publican las apps; puede estar atrasada si ningun "
              "equipo sincronizo despues de un movimiento.")
+# Motor de clima (solo lectura). Clave del campo en x-clave-clima; los establecimientos se mapean a su ruta.
+CLIMA_HOST = "potreros-clima-prueba.potreros-clima.workers.dev"
+CLIMA_BASE = "https://" + CLIMA_HOST
+CAMPOS_CLIMA = {"la_vuelta": "la-vuelta", "maria_laura": "maria-laura"}
+NIVELES_AVISAN = ("zona_comprende_campo", "departamental")     # los avisos que alcanzan el campo
+COLOR_POR_SEVERIDAD = {"Moderate": "amarillo", "Severe": "naranja", "Extreme": "rojo"}   # cualquier otra: amarillo
+FUENTES_CLIMA = "Pronóstico: Yr (MET Norway). Avisos: INUMET. Medido: INIA GRAS."
+NOTA_INIA = "Medido en la estación de INIA, no en el campo."
+MVD = timezone(timedelta(hours=-3))
 
 COLS_ANIMAL_BASICO = ("id8,ide,categoria,potrero,estado_vida,estado_carencia,fecha_apto,dias_restantes,"
                       "producto_carencia,proximo_tratamiento,en_snig,ultima_lectura")
@@ -146,6 +157,93 @@ def _protegido(fn):
     return envuelta
 
 
+def fecha_iso(texto):
+    """datetime de un texto ISO (la Z es UTC); None si no se puede leer."""
+    if not texto:
+        return None
+    try:
+        d = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def hora_local(texto):
+    """'dd/mm hh:mm' en hora de Uruguay (UTC-3); '' si no hay fecha."""
+    d = fecha_iso(texto)
+    return d.astimezone(MVD).strftime("%d/%m %H:%M") if d else ""
+
+
+def color_de(severidad):
+    """Color del aviso de INUMET según su severidad (Moderate amarillo, Severe naranja, Extreme rojo)."""
+    return COLOR_POR_SEVERIDAD.get(severidad, "amarillo")
+
+
+def pedir_clima(est, recurso):
+    """GET de un recurso del motor de clima (resumen | alertas | observado). Devuelve (status, texto);
+    status 0 = sin respuesta. La clave del campo va en x-clave-clima y nunca sale en un mensaje."""
+    if est not in CAMPOS_CLIMA:
+        raise ConsultaError("No hay datos de clima para %s." % cs.ESTABLECIMIENTOS[est]["nombre"])
+    clave = cs.clave_campo(est)
+    if not clave:
+        raise ConsultaError("Falta la clave del campo para el clima en el .env (CLAVE_CAMPO_%s)." % est.upper())
+    url = "%s/clima/v1/%s/%s" % (CLIMA_BASE, CAMPOS_CLIMA[est], recurso)
+    if (parse.urlparse(url).hostname or "") != CLIMA_HOST:
+        raise RuntimeError("host no permitido")
+    # Cloudflare frena el User-Agent "Python-urllib" con 403: va uno propio.
+    req = request.Request(url, headers={"x-clave-clima": clave, "Accept": "application/json",
+                                       "User-Agent": "potreros-hermes/1.0"}, method="GET")
+    try:
+        with request.urlopen(req, timeout=30) as resp:
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except error.HTTPError as e:
+        return e.code, ""
+    except (error.URLError, OSError):
+        return 0, ""
+
+
+def resumir_clima(datos, est, hoy=None):
+    """La respuesta de /resumen reducida a lo que Hermes necesita (sin el detalle hora por hora)."""
+    hoy = hoy or datetime.now(MVD).date().isoformat()
+    pron = datos.get("pronostico") or {}
+    acum = pron.get("acumulados") or {}
+    obs = datos.get("observado") or {}
+    oacum = obs.get("acumulados") or {}
+    avisos = []
+    for a in datos.get("alertas") or []:
+        if not isinstance(a, dict) or a.get("estado") != "vigente" or a.get("nivel_afectacion") not in NIVELES_AVISAN:
+            continue
+        avisos.append({
+            "evento": a.get("event"),
+            "color": color_de(a.get("severity")),
+            "desde": hora_local(a.get("onset")),
+            "hasta": hora_local(a.get("expires")),
+            "alcance": ("aviso para el departamento" if a.get("nivel_afectacion") == "departamental"
+                        else "la zona del aviso cubre el campo"),
+        })
+    est_obs = obs.get("estacion") or {}
+    lluvia = {nombre: {"mm": (acum.get(clave) or {}).get("mm"),
+                       "cobertura_parcial": (acum.get(clave) or {}).get("cobertura_parcial")}
+              for clave, nombre in (("h24", "24h"), ("h48", "48h"), ("h72", "72h"))}
+    dias = [{"fecha": d.get("fecha"), "temp_min": d.get("temp_min"), "temp_max": d.get("temp_max"),
+             "lluvia_mm": d.get("lluvia_mm"), "lluvia_parcial": d.get("lluvia_parcial")}
+            for d in (pron.get("dias") or [])
+            if isinstance(d, dict) and str(d.get("fecha") or "") >= hoy]
+    return {
+        "campo": cs.ESTABLECIMIENTOS[est]["nombre"],
+        "datos_al": hora_local(datos.get("generado_en")),
+        "avisos_vigentes": avisos,
+        "pronostico": {"lluvia": lluvia, "dias": dias},
+        "inia": {"estacion": est_obs.get("nombre"), "distancia_km": est_obs.get("distancia_km"),
+                 "ultima_fecha": obs.get("ultima_fecha"),
+                 "lluvia_7d": (oacum.get("lluvia_7d") or {}).get("mm"),
+                 "lluvia_30d": (oacum.get("lluvia_30d") or {}).get("mm"),
+                 "helada_ultimos_7d": obs.get("helada_ultimos_7d"),
+                 "nota": NOTA_INIA},
+        "fuentes": FUENTES_CLIMA,
+    }
+
+
 # ---------------------------------------------------------------- herramientas
 def construir(perfil, campos):
     """{nombre: funcion} con lo que este perfil puede usar. Lo que no puede, ni existe."""
@@ -228,8 +326,31 @@ def construir(perfil, campos):
         return {"campo": cs.ESTABLECIMIENTOS[est]["nombre"], "animales": filas[:n],
                 "hay_mas": len(filas) > n, "cantidad": min(len(filas), n)}
 
+    def clima(campo: str = ""):
+        """Clima del campo: pronostico de lluvia y temperatura (Yr), avisos vigentes de INUMET (tormentas,
+        vientos, heladas...) y lluvia medida en la estacion de INIA, que NO es el campo. Usala para: como viene
+        el tiempo, va a llover, si hay un aviso de INUMET, cuanto llovio en INIA. campo: La Vuelta o Maria Laura
+        (vacio = el campo por defecto)."""
+        est = elegir_campo(campo, campos)
+        nombre = cs.ESTABLECIMIENTOS[est]["nombre"]
+        st, cuerpo = pedir_clima(est, "resumen")
+        if st == 401:
+            raise ConsultaError("El servicio de clima no acepto la clave de %s; avisale a Pedro." % nombre)
+        if st == 403:
+            raise ConsultaError("El servicio de clima rechazó el pedido (403).")
+        if st != 200:
+            raise ConsultaError("El servicio de clima no contesto bien (%s); proba de nuevo en un rato."
+                                % (st or "sin respuesta"))
+        try:
+            datos = json.loads(cuerpo or "null")
+        except ValueError:
+            datos = None
+        if not isinstance(datos, dict):
+            raise ConsultaError("El servicio de clima mando una respuesta que no se pudo leer.")
+        return resumir_clima(datos, est)
+
     herramientas = {"stock": stock, "sanidad_realizada": sanidad_realizada,
-                    "sanidad_proxima": sanidad_proxima, "animales": animales}
+                    "sanidad_proxima": sanidad_proxima, "animales": animales, "clima": clima}
 
     if completo:
         def eventos(campo: str = "", tipo: str = "", potrero: str = "", limite: int = 30):
