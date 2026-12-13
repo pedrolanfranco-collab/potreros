@@ -23,8 +23,11 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const raiz = path.join(__dirname, '..');
 const TEST = 'la-vuelta-test/index.html';
-const REALES = ['la-vuelta-pc', 'la-vuelta-movil', 'la-vuelta-movil-campo', 'maria-laura-pc', 'maria-laura-movil',
-  'maria-laura-movil-campo', 'pone-chico-pc', 'pone-chico-movil', 'pone-chico-movil-campo'];
+/* Desde el 13/12/2026 La Vuelta y María Laura tienen el panel del clima (con la clave del CAMPO): lo controla
+   tests/probar_clima.js. Acá solo se mira que no lleven la clave propia de la copia de prueba. */
+const REALES = ['pone-chico-pc', 'pone-chico-movil', 'pone-chico-movil-campo'];
+const REALES_LV_ML = ['la-vuelta-pc', 'la-vuelta-movil', 'la-vuelta-movil-campo', 'maria-laura-pc', 'maria-laura-movil',
+  'maria-laura-movil-campo'];
 const WORKER = 'https://potreros-clima-prueba.potreros-clima.workers.dev';
 const CLAVE = 'claveclimaprueba0001';   // clave de prueba inventada: no es la real
 const CLAVE_ESTABLECIMIENTO = 'clave_clima_la_vuelta_test';
@@ -174,8 +177,13 @@ const evalSeguro = (win, codigo) => { try { return win.eval(codigo); } catch (e)
 const capasMapa = win => (typeof win.__climaCapas === 'function' ? win.__climaCapas().length : -1);
 
 (async () => {
-  /* ---------- 1. las 9 apps reales no tienen nada del clima ---------- */
-  console.log('\n[1] las 9 apps reales no tienen el clima');
+  /* ---------- 1. Pone Chico no tiene nada del clima; La Vuelta y María Laura no usan la clave de la copia ---------- */
+  console.log('\n[1] Pone Chico no tiene el clima; La Vuelta y María Laura no llevan la clave de la copia');
+  for (const d of REALES_LV_ML) {
+    const html = leer(path.join(d, 'index.html'));
+    chequear(`${d}: sin "clave_clima_" (la clave propia es solo de la copia de prueba)`, !html.includes('clave_clima_'));
+    chequear(`${d}: sin ventana "clave del clima"`, !html.includes('id="modal-clave-clima"') && !html.includes('id="clima-clave"'));
+  }
   for (const d of REALES) {
     const html = leer(path.join(d, 'index.html'));
     const meta = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/) || [])[1] || '';
