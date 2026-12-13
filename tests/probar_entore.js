@@ -240,29 +240,41 @@ async function probarPantalla(){
     q.cerrar();
   }
 
-  // 2. Alta de entore y enlace con la tarea "Fin de entore"
+  // 2. Alta de entore: el fin es del entore y la tarea "Fin de entore" es un recordatorio (decisión 6A, 13/12/2026)
   const p = await levantar('la-vuelta-pc/index.html');
   const w = p.win, E = w.__entore;
-  E.estado().tareas.push({id:'tf-una', tipo:'Fin de entore', temaGrupo:'Ganado', tema:'Fin de entore', fechaPrevista:'15/03/2027', hecha:false, eliminada:false});
   clic(w, 'btn-entore'); await esperar(20);
   clic(w, 'en-nuevo');
+  chequear('2a. el formulario nuevo trae la fecha de fin vacía y el recordatorio tildado', $w(w,'en-fin-nueva').value === '' && $w(w,'en-fin-recordatorio').checked === true);
   $w(w,'en-nombre').value = 'Entore A'; $w(w,'en-inicio').value = '2026-11-01';
+  const tareasAntes = E.estado().tareas.length;
   clic(w, 'en-guardar-entore'); await esperar(5);
   const entA = E.estado().entores.find(e=>e.nombre === 'Entore A');
-  chequear('2a. con una sola tarea Fin de entore libre, el entore nuevo queda enlazado solo', !!entA && entA.tareaFinId === 'tf-una', JSON.stringify(entA));
+  chequear('2b. sin fecha de fin: el entore queda sin fin, abierto y sin tarea',
+    !!entA && entA.fechaFin === null && entA.cerrado === false && entA.tareaFinId === null && E.estado().tareas.length === tareasAntes, JSON.stringify(entA));
 
-  E.estado().tareas.push({id:'tf-dos', tipo:'Fin de entore', temaGrupo:'Ganado', tema:'Fin de entore', fechaPrevista:'20/04/2027', hecha:false, eliminada:false});
-  E.estado().tareas.push({id:'tf-tres', tipo:'Fin de entore', temaGrupo:'Ganado', tema:'Fin de entore', fechaPrevista:'25/05/2027', hecha:false, eliminada:false});
   clic(w, 'en-nuevo');
-  chequear('2b. con dos tareas Fin de entore libres, ninguna viene elegida', $w(w,'en-tarea-fin').value === '', 'valor=' + $w(w,'en-tarea-fin').value);
   $w(w,'en-nombre').value = 'Entore B'; $w(w,'en-inicio').value = '2026-11-01';
-  poner(w, 'en-tarea-fin', '__nueva__');
   $w(w,'en-fin-nueva').value = '2027-02-10';
   clic(w, 'en-guardar-entore'); await esperar(5);
   const entB = E.estado().entores.find(e=>e.nombre === 'Entore B');
   const tareaNueva = E.estado().tareas.find(t=>t.tipo === 'Fin de entore' && t.fechaPrevista === '10/02/2027' && !t.eliminada);
-  chequear('2c. "Crear la tarea" hace una tarea Fin de entore nueva y el entore la tiene', !!entB && !!tareaNueva && entB.tareaFinId === tareaNueva.id,
+  chequear('2c. con fecha y recordatorio: fin 10/02/2027 en el entore y una tarea Fin de entore enlazada', !!entB && entB.fechaFin === '10/02/2027' && !!tareaNueva && entB.tareaFinId === tareaNueva.id,
     JSON.stringify({entB, tareaNueva}));
+
+  clic(w, 'en-nuevo');
+  $w(w,'en-nombre').value = 'Entore C'; $w(w,'en-inicio').value = '2026-11-01';
+  $w(w,'en-fin-nueva').value = '2027-03-01'; $w(w,'en-fin-recordatorio').checked = false;
+  const tareasC = E.estado().tareas.length;
+  clic(w, 'en-guardar-entore'); await esperar(5);
+  const entC = E.estado().entores.find(e=>e.nombre === 'Entore C');
+  chequear('2d. sin recordatorio: fin 01/03/2027 en el entore y ninguna tarea nueva', !!entC && entC.fechaFin === '01/03/2027' && entC.tareaFinId === null && E.estado().tareas.length === tareasC,
+    JSON.stringify(entC));
+  clic(w, 'en-nuevo');
+  $w(w,'en-nombre').value = 'Entore mal'; $w(w,'en-inicio').value = '2026-11-01'; $w(w,'en-fin-nueva').value = '2026-10-01';
+  clic(w, 'en-guardar-entore'); await esperar(5);
+  chequear('2e. un fin antes del inicio no se guarda', !E.estado().entores.some(e=>e.nombre === 'Entore mal'));
+  clic(w, 'en-cancelar-entore');
 
   // 3. Sumar vacas por IATF con toro, precio con coma y tres caravanas
   poner(w, 'en-lista', entA.id);
@@ -316,7 +328,10 @@ async function probarPantalla(){
   chequear('7a. con tarea y sin cerrar, el botón Cerrar entore se ve', $w(w,'en-btn-cerrar').style.display !== 'none');
   clic(w, 'en-btn-cerrar');
   const tB = E.estado().tareas.find(t=>t.id === entB.tareaFinId);
-  chequear('7b. cerrar entore marca la tarea hecha y la tarjeta dice Cerrado', !!tB && tB.hecha === true && texto(w,'en-resumen').includes('Cerrado'));
+  const entB2 = E.estado().entores.find(e=>e.id === entB.id);
+  chequear('7b. cerrar entore lo deja cerrado con su fin, marca la tarea hecha y la tarjeta dice Cerrado',
+    !!tB && tB.hecha === true && entB2.cerrado === true && entB2.fechaFin === '10/02/2027' && texto(w,'en-resumen').includes('Cerrado')
+    && $w(w,'en-btn-cerrar').style.display === 'none' && $w(w,'en-btn-fin').style.display === 'none', JSON.stringify(entB2));
 
   // 8. Historial en PC: ✏️ corrige un ingreso
   poner(w, 'en-lista', entA.id);
@@ -463,9 +478,10 @@ async function probarCuentasFaltantes(){
 //  - Golden Master: un entore completo y sin ambigüedades (todas las vacas del bastón con caravana, un lote
 //    aparte sin caravana tactado a mano). El resultado entero queda fijo: si una corrección lo cambia, es un
 //    cambio no pedido.
-//  - D1..D8: comportamiento de HOY en casos que dependen de decisiones de Pedro (sección 7 del diagnóstico).
-//    Varios dan números que no son los reales del campo. Están fijados a propósito: cuando se corrija la
-//    regla, se cambia el número esperado en el mismo PR, a la vista.
+//  - D1..D8: casos que dependían de decisiones de Pedro (sección 7 del diagnóstico). Pedro eligió 1A 2A 3A 4A 5A
+//    6A 7B el 13/12/2026; los esperados se cambiaron en el PR de la corrección. Lo que llega de otro equipo o de una
+//    versión vieja (sin los campos nuevos) sigue la regla anterior, y eso también queda fijado.
+//    Único cambio del Golden Master en esa corrección: cada toro trae `dosis` (4A).
 // ---------------------------------------------------------------------------------------------
 const car = (prefijo, n) => Array.from({length:n}, (_, i) => prefijo + String(i + 1).padStart(2, '0'));
 const tactos = (caravanas, f, r, s) => caravanas.map(id8 => ({id8, f, r, s}));
@@ -477,7 +493,7 @@ function proyectarResumen(r){
     ingresos: r.ingresos.map(i => i.id), tactosMano: r.tactosMano.map(t => t.id)};
 }
 async function probarGoldenYDudosos(){
-  console.log('\n=== Entore: Golden Master y casos dudosos (comportamiento de hoy) ===');
+  console.log('\n=== Entore: Golden Master y casos D (decisiones del 13/12/2026) ===');
   const p = await levantar('la-vuelta-pc/index.html');
   const E = p.win.__entore;
   const aplicar = row => E.aplicarEventoRemoto(row, new Set());
@@ -516,8 +532,8 @@ async function probarGoldenYDudosos(){
     diagnostico: {base: 6, prenadasBaston: 3, vaciasBaston: 2, prenadasMano: 0, vaciasMano: 0, prenadas: 3, vacias: 2, sinTactar: 1, pct: 50},
     final: {base: 12, prenadasBaston: 5, vaciasBaston: 2, prenadasMano: 4, vaciasMano: 1, prenadas: 9, vacias: 3, sinTactar: 0, pct: 75},
     toros: [
-      {nombre: 'Bravo', edad: null, raza: null, precioDosisUSD: 15, inseminadas: 4, costoUSD: 60, prenadas: 1, conCaravana: true},
-      {nombre: 'Pampa', edad: '3 años', raza: 'Angus', precioDosisUSD: 20, inseminadas: 2, costoUSD: 40, prenadas: 2, conCaravana: true}
+      {nombre: 'Bravo', edad: null, raza: null, precioDosisUSD: 15, inseminadas: 4, dosis: 4, costoUSD: 60, prenadas: 1, conCaravana: true},
+      {nombre: 'Pampa', edad: '3 años', raza: 'Angus', precioDosisUSD: 20, inseminadas: 2, dosis: 2, costoUSD: 40, prenadas: 2, conCaravana: true}
     ],
     costoSemenUSD: 100,
     avisos: ['2 caravanas repetidas: se cuentan una sola vez.'],
@@ -531,98 +547,280 @@ async function probarGoldenYDudosos(){
     && gmSin.sesiones.length === 0 && gmSin.final.prenadas === 4 && gmSin.final.vacias === 1 && gmSin.diagnostico.prenadas === 0,
     JSON.stringify(gmSin && {f: gmSin.final, d: gmSin.diagnostico, s: gmSin.sesiones}));
 
-  // ---- Casos dudosos: comportamiento de HOY (no es el número real del campo en D1, D2, D3, D4, D5) ----
-  function entoreNuevo(id, tareaFin){
+  // ---- Casos D: decisiones de Pedro del 13/12/2026 (1A 2A 3A 4A 5A 6A 7B) ----
+  function entoreNuevo(id, tareaFin, extra){
     if(tareaFin) tareas().push({eliminada:false, ...tareaFin});
-    aplicar(fila('entore', {id, nombre:id, fechaInicio:'01/11/2026', tareaFinId: tareaFin ? tareaFin.id : null}, TS.a));
+    aplicar(fila('entore', {id, nombre:id, fechaInicio:'01/11/2026', tareaFinId: tareaFin ? tareaFin.id : null, ...(extra || {})}, TS.a));
   }
   const ingreso = (entoreId, id, extra) => aplicar(fila('entore_ingreso', {id, entoreId, ...extra}, TS.b));
 
-  // D1 (decisión 1): el mismo lote de 50 sin caravana, IATF y después repaso con toro. En el campo son 50 vacas.
+  // D1 (1A): el mismo lote de 50 sin caravana, IATF y después al toro. Sin marcar el repaso son vacas nuevas.
   entoreNuevo('d1');
   ingreso('d1', 'd1a', {fecha:'02/11/2026', via:'IATF', cantidad:50, toro:{nombre:'Bravo'}});
   ingreso('d1', 'd1b', {fecha:'15/11/2026', via:'Monta natural', cantidad:50});
   const r1 = E.resumenEntore('d1', []);
-  chequear('D1. HOY: lote sin caravana con IATF + repaso cuenta 100 entoradas y 0 repasadas (pendiente decisión 1)',
+  chequear('D1a. monta natural sin marcar repaso: son vacas nuevas (100 entoradas, 0 repasadas)',
     !!r1 && r1.entoradas.total === 100 && r1.repasadas === 0, JSON.stringify(r1 && {e: r1.entoradas, rep: r1.repasadas}));
+  entoreNuevo('d1b');
+  ingreso('d1b', 'd1ba', {fecha:'02/11/2026', via:'IATF', cantidad:50, categoria:'Vacas', toro:{nombre:'Bravo'}});
+  ingreso('d1b', 'd1bb', {fecha:'15/11/2026', via:'Monta natural', cantidad:50, categoria:'Vacas', repasoDe:'d1ba'});
+  const r1b = E.resumenEntore('d1b', []);
+  chequear('D1b. 1A: marcado como repaso del IATF son 50 entoradas, 50 repasadas, 50 en monta natural y Vacas 50',
+    !!r1b && r1b.entoradas.total === 50 && r1b.repasadas === 50 && r1b.natural.total === 50 && r1b.inseminadas.total === 50
+    && JSON.stringify(r1b.porCategoria) === '{"Vacas":50}',
+    JSON.stringify(r1b && {e: r1b.entoradas, rep: r1b.repasadas, n: r1b.natural, c: r1b.porCategoria}));
+  entoreNuevo('d1c');
+  ingreso('d1c', 'd1ca', {fecha:'02/11/2026', via:'IATF', cantidad:30, toro:{nombre:'Bravo'}});
+  ingreso('d1c', 'd1cb', {fecha:'15/11/2026', via:'Monta natural', cantidad:45, repasoDe:'d1ca'});
+  const r1c = E.resumenEntore('d1c', []);
+  chequear('D1c. un repaso de 45 sobre un ingreso de 30: 30 ya estaban y 15 son nuevas (45 entoradas)',
+    !!r1c && r1c.entoradas.total === 45 && r1c.repasadas === 30, JSON.stringify(r1c && {e: r1c.entoradas, rep: r1c.repasadas}));
+  entoreNuevo('d1g');
+  ingreso('d1g', 'd1ga', {fecha:'02/11/2026', via:'IATF', cantidad:50, categoria:'Vacas', toro:{nombre:'Bravo'}});
+  ingreso('d1g', 'd1gb', {fecha:'15/11/2026', via:'Monta natural', cantidad:30, categoria:'Vacas', repasoDe:'d1ga'});
+  ingreso('d1g', 'd1gc', {fecha:'20/11/2026', via:'Monta natural', cantidad:30, categoria:'Vacas', repasoDe:'d1ga'});
+  const r1g = E.resumenEntore('d1g', []);
+  chequear('D1g. dos repasos de 30 sobre un IATF de 50: repasan 50 entre los dos y 10 son nuevas (60 entoradas, Vacas 60)',
+    !!r1g && r1g.entoradas.total === 60 && r1g.repasadas === 50 && JSON.stringify(r1g.porCategoria) === '{"Vacas":60}',
+    JSON.stringify(r1g && {e: r1g.entoradas, rep: r1g.repasadas, c: r1g.porCategoria}));
+  chequear('D1d. un ingreso IATF sin repasoDe no queda como repaso', E.estado().entoreIngresos.find(i => i.id === 'd1ba').repasoDe === undefined);
+  aplicar(fila('entore_ingreso', {id:'d1bx', entoreId:'d1b', fecha:'16/11/2026', via:'IATF', cantidad:5, repasoDe:'d1ba'}, TS.b));
+  chequear('D1e. repasoDe en un ingreso IATF se descarta', E.estado().entoreIngresos.find(i => i.id === 'd1bx').repasoDe === null);
+  // Un equipo con la versión vieja corrige el repaso: su snapshot no trae repasoDe y el repaso se conserva.
+  aplicar(fila('entore_ingreso_editado', {id:'d1bb', entoreId:'d1b', fecha:'15/11/2026', via:'Monta natural', cantidad:50, categoria:'Vacas', obs:'corregido'}, TS.c));
+  const ing1 = E.estado().entoreIngresos.find(i => i.id === 'd1bb');
+  chequear('D1f. una corrección de una versión vieja (sin repasoDe) conserva el repaso', !!ing1 && ing1.repasoDe === 'd1ba' && ing1.obs === 'corregido',
+    JSON.stringify(ing1));
 
-  // D2 (decisión 2): ingreso de 30 vacas con solo 10 caravanas anotadas. En el campo son 30.
+  // D2 (2A): ingreso de 30 vacas con solo 10 caravanas anotadas: manda la cantidad.
   entoreNuevo('d2');
   ingreso('d2', 'd2a', {fecha:'02/11/2026', via:'Monta natural', cantidad:30, caravanas: car('720000', 10)});
+  ingreso('d2', 'd2b', {fecha:'05/11/2026', via:'Monta natural', cantidad:5, caravanas: car('720000', 3)});
   const r2 = E.resumenEntore('d2', []);
-  chequear('D2. HOY: cantidad 30 con 10 caravanas cuenta 10 entoradas (pendiente decisión 2)',
-    !!r2 && r2.entoradas.total === 10, JSON.stringify(r2 && r2.entoradas));
+  chequear('D2. 2A: cantidad 30 con 10 caravanas cuenta 30; otro de 5 con 3 caravanas ya vistas suma 2 (32 entoradas, 3 repetidas)',
+    !!r2 && r2.entoradas.total === 32 && r2.entoradas.repetidas === 3, JSON.stringify(r2 && r2.entoradas));
 
-  // D3 (decisión 3): el bastón leyó preñadas y además se cargan a mano las mismas.
+  // D3 (3A): el tacto a mano es de las vacas que el bastón no leyó. La pantalla no deja pasarse (ver probarCorreccion);
+  // si igual llega de otro equipo, las cuentas lo suman y avisan cuando pasa del total.
   entoreNuevo('d3');
   const v3 = car('730000', 10);
   ingreso('d3', 'd3a', {fecha:'02/11/2026', via:'IATF', caravanas: v3, toro:{nombre:'Bravo'}});
   aplicar(fila('entore_tacto', {id:'d3t', entoreId:'d3', fecha:'05/12/2026', clase:'diagnostico_iatf', prenadas:10, vacias:0}, TS.c));
   const r3 = E.resumenEntore('d3', tactos(v3, '05/12/2026', 'PRENEZ', 'S1'));
-  chequear('D3a. HOY: bastón 10 + a mano las mismas 10 = 20 preñadas de 10, con aviso (pendiente decisión 3)',
+  chequear('D3a. llega de otro equipo: bastón 10 + a mano 10 = 20 preñadas de 10, con aviso',
     !!r3 && r3.diagnostico.prenadas === 20 && r3.diagnostico.base === 10 && r3.avisos.some(a => /más resultados que vacas inseminadas/.test(a)),
     JSON.stringify(r3 && {d: r3.diagnostico, a: r3.avisos}));
   entoreNuevo('d3b');
   ingreso('d3b', 'd3ba', {fecha:'02/11/2026', via:'IATF', caravanas: v3, toro:{nombre:'Bravo'}});
   aplicar(fila('entore_tacto', {id:'d3bt', entoreId:'d3b', fecha:'05/12/2026', clase:'diagnostico_iatf', prenadas:4, vacias:0}, TS.c));
   const r3b = E.resumenEntore('d3b', tactos(v3.slice(0, 4), '05/12/2026', 'PRENEZ', 'S1'));
-  chequear('D3b. HOY: solapamiento parcial (4 + las mismas 4) da 8 preñadas y NO avisa (pendiente decisión 3)',
+  chequear('D3b. 3A: el bastón leyó 4 y a mano hay 4 más (las que no leyó): 8 preñadas, sin aviso',
     !!r3b && r3b.diagnostico.prenadas === 8 && r3b.avisos.length === 0, JSON.stringify(r3b && {d: r3b.diagnostico, a: r3b.avisos}));
 
-  // D4 (decisión 4): la misma vaca inseminada dos veces con el mismo toro (2 dosis por vaca = 20 dosis reales).
+  // D4 (4A): la misma vaca inseminada dos veces con el mismo toro: 20 dosis, cada una a su precio.
   entoreNuevo('d4');
   const v4 = car('740000', 10);
   ingreso('d4', 'd4a', {fecha:'02/11/2026', via:'IATF', caravanas: v4, toro:{nombre:'Bravo', precioDosisUSD:10}});
   ingreso('d4', 'd4b', {fecha:'25/11/2026', via:'IATF', caravanas: v4, toro:{nombre:'bravo ', precioDosisUSD:12}});
+  ingreso('d4', 'd4c', {fecha:'26/11/2026', via:'IATF', cantidad:5, toro:{nombre:'Bravo'}});
   const r4 = E.resumenEntore('d4', []);
   const t4 = r4 && r4.toros;
-  chequear('D4. HOY: 2 IA con el mismo toro cuentan 10 dosis, al precio del último ingreso (120) (pendiente decisión 4)',
-    !!t4 && t4.length === 1 && t4[0].inseminadas === 10 && t4[0].precioDosisUSD === 12 && t4[0].costoUSD === 120,
-    JSON.stringify(t4));
+  chequear('D4. 4A: 10 vacas con 2 IA + 5 sin precio = 15 vacas, 25 dosis, costo 10×10 + 10×12 + 5×12 = 280',
+    !!t4 && t4.length === 1 && t4[0].inseminadas === 15 && t4[0].dosis === 25 && t4[0].precioDosisUSD === 12 && t4[0].costoUSD === 280
+    && r4.costoSemenUSD === 280, JSON.stringify(t4));
 
-  // D5 (decisión 5): la misma vaca con IA de toro A y después de toro B; 10 vacas preñadas en total.
+  // D5 (5A): la misma vaca con IA de toro A y después de toro B: la preñez va a la última IA antes del tacto.
   entoreNuevo('d5');
   const v5 = car('750000', 10);
   ingreso('d5', 'd5a', {fecha:'02/11/2026', via:'IATF', caravanas: v5, toro:{nombre:'Bravo', precioDosisUSD:10}});
   ingreso('d5', 'd5b', {fecha:'25/11/2026', via:'IATF', caravanas: v5, toro:{nombre:'Pampa', precioDosisUSD:20}});
   const r5 = E.resumenEntore('d5', tactos(v5, '20/12/2026', 'PRENEZ', 'S1'));
   const pren5 = r5 ? r5.toros.map(t => t.nombre + ':' + t.prenadas).join(',') : '';
-  chequear('D5. HOY: con dos toros la preñez se atribuye a los dos (Bravo:10, Pampa:10) (pendiente decisión 5)',
-    !!r5 && pren5 === 'Bravo:10,Pampa:10' && r5.inseminadas.total === 10 && r5.diagnostico.prenadas === 10,
+  chequear('D5a. 5A: tacto después de las dos IA: las 10 preñeces son de Pampa (Bravo:0, Pampa:10)',
+    !!r5 && pren5 === 'Bravo:0,Pampa:10' && r5.inseminadas.total === 10 && r5.diagnostico.prenadas === 10 && r5.prenadasSinToro === 0,
     JSON.stringify(r5 && r5.toros));
+  const r5b = E.resumenEntore('d5', tactos(v5, '20/11/2026', 'PRENEZ', 'S1'));
+  const pren5b = r5b ? r5b.toros.map(t => t.nombre + ':' + t.prenadas).join(',') : '';
+  chequear('D5b. tacto entre las dos IA: las preñeces son de Bravo (Bravo:10, Pampa:0)', pren5b === 'Bravo:10,Pampa:0', pren5b);
+  const r5c = E.resumenEntore('d5', tactos(v5.slice(0, 3), '01/11/2026', 'PRENEZ', 'S0'));
+  chequear('D5c. tacto anterior a toda IA: 3 preñadas sin toro y aviso',
+    !!r5c && r5c.prenadasSinToro === 3 && r5c.toros.every(t => t.prenadas === 0) && r5c.avisos.some(a => /3 preñadas del diagnóstico sin toro/.test(a)),
+    JSON.stringify(r5c && {s: r5c.prenadasSinToro, a: r5c.avisos}));
 
-  // D6 y D7 (decisión 6): el fin del entore sale de la tarea enlazada.
+  // D6 y D7 (6A): el fin es del entore. Un entore viejo, sin fechaFin, lo sigue sacando de la tarea.
   const v6 = car('760000', 10);
   const finalesD6 = tactos(v6, '10/03/2027', 'VACIA', 'S9');
   entoreNuevo('d6', {id:'td6', fechaPrevista:'31/01/2027', hecha:true, fechaHecha:'31/01/2027'});
   ingreso('d6', 'd6a', {fecha:'02/11/2026', via:'IATF', caravanas: v6, toro:{nombre:'Bravo'}});
   const r6a = E.resumenEntore('d6', finalesD6);
-  chequear('D6a. con la tarea de fin: entore cerrado y la sesión del 10/03 es tacto final',
+  chequear('D6a. entore viejo con la tarea de fin: cerrado y la sesión del 10/03 es tacto final',
     !!r6a && r6a.cerrado === true && r6a.sesiones[0].clase === 'final' && r6a.final.vacias === 10,
     JSON.stringify(r6a && {c: r6a.cerrado, s: r6a.sesiones, f: r6a.final}));
   tareas().find(t => t.id === 'td6').eliminada = true;
   const r6b = E.resumenEntore('d6', finalesD6);
-  chequear('D6b. HOY: si se borra la tarea, el entore se reabre y el tacto final pasa a diagnóstico (pendiente decisión 6)',
-    !!r6b && r6b.cerrado === false && r6b.fin === null && r6b.sesiones[0].clase === 'diagnostico_iatf'
-    && r6b.final.vacias === 0 && r6b.diagnostico.vacias === 10,
+  chequear('D6b. entore viejo (sin fechaFin): si se borra la tarea, se reabre como antes',
+    !!r6b && r6b.cerrado === false && r6b.fin === null && r6b.sesiones[0].clase === 'diagnostico_iatf',
     JSON.stringify(r6b && {c: r6b.cerrado, fin: r6b.fin, s: r6b.sesiones}));
+  entoreNuevo('d6n', {id:'td6n', fechaPrevista:'31/01/2027', hecha:true, fechaHecha:'31/01/2027'}, {fechaFin:'31/01/2027', cerrado:true});
+  ingreso('d6n', 'd6na', {fecha:'02/11/2026', via:'IATF', caravanas: v6, toro:{nombre:'Bravo'}});
+  tareas().find(t => t.id === 'td6n').eliminada = true;
+  const r6c = E.resumenEntore('d6n', finalesD6);
+  chequear('D6c. 6A: con fin propio, borrar la tarea no cambia nada (cerrado, fin 31/01/2027, tacto final)',
+    !!r6c && r6c.cerrado === true && r6c.fin === '31/01/2027' && r6c.sesiones[0].clase === 'final' && r6c.final.vacias === 10,
+    JSON.stringify(r6c && {c: r6c.cerrado, fin: r6c.fin, s: r6c.sesiones}));
   entoreNuevo('d7', {id:'td7', fechaPrevista:'31/01/2027', hecha:false});
   ingreso('d7', 'd7a', {fecha:'02/11/2026', via:'IATF', caravanas: v6, toro:{nombre:'Bravo'}});
   const antes7 = E.resumenEntore('d7', finalesD6).sesiones[0].clase;
   tareas().find(t => t.id === 'td7').fechaPrevista = '31/03/2027';
   const despues7 = E.resumenEntore('d7', finalesD6).sesiones[0].clase;
-  chequear('D7. HOY: mover la fecha de la tarea reclasifica la sesión no marcada (final → diagnóstico) (pendiente decisión 6)',
+  chequear('D7a. entore viejo: mover la fecha de la tarea reclasifica la sesión no marcada, como antes',
     antes7 === 'final' && despues7 === 'diagnostico_iatf', antes7 + ' → ' + despues7);
+  entoreNuevo('d7n', {id:'td7n', fechaPrevista:'31/01/2027', hecha:false}, {fechaFin:'31/01/2027', cerrado:false});
+  ingreso('d7n', 'd7na', {fecha:'02/11/2026', via:'IATF', caravanas: v6, toro:{nombre:'Bravo'}});
+  tareas().find(t => t.id === 'td7n').fechaPrevista = '31/03/2027';
+  const r7n = E.resumenEntore('d7n', finalesD6);
+  chequear('D7b. 6A: con fin propio, mover la tarea no cambia el fin ni la sesión', !!r7n && r7n.fin === '31/01/2027' && r7n.sesiones[0].clase === 'final' && r7n.cerrado === false,
+    JSON.stringify(r7n && {fin: r7n.fin, s: r7n.sesiones}));
+  // Un equipo con la versión vieja edita el entore (por ejemplo, la clase de una sesión): no borra el fin propio.
+  aplicar(fila('entore_editado', {id:'d7n', nombre:'d7n', fechaInicio:'01/11/2026', tareaFinId:'td7n', sesionesBaston:{'10/03/2027|S9':'final'}}, TS.c));
+  const e7n = E.estado().entores.find(x => x.id === 'd7n');
+  chequear('D7c. un entore_editado de una versión vieja (sin fechaFin ni cerrado) conserva el fin propio',
+    !!e7n && e7n.fechaFin === '31/01/2027' && e7n.cerrado === false && e7n.sesionesBaston['10/03/2027|S9'] === 'final', JSON.stringify(e7n));
+  aplicar(fila('entore_editado', {id:'d7n', nombre:'d7n', fechaInicio:'01/11/2026', tareaFinId:'td7n', fechaFin:null, cerrado:false}, TS.nuevo));
+  chequear('D7d. un entore_editado nuevo con fechaFin null deja el entore sin fin (no vuelve a la tarea)',
+    E.resumenEntore('d7n', []).fin === null, String(E.resumenEntore('d7n', []).fin));
 
-  // D8 (decisión 7): monta natural no guarda toro aunque venga en el evento.
+  // D8 (7B): monta natural no guarda toro aunque venga en el evento.
   entoreNuevo('d8');
   ingreso('d8', 'd8a', {fecha:'02/11/2026', via:'Monta natural', cantidad:20, toro:{nombre:'Toro de repaso'}});
   const ing8 = E.estado().entoreIngresos.find(i => i.id === 'd8a');
   const r8 = E.resumenEntore('d8', []);
-  chequear('D8. HOY: el toro de monta natural se descarta y no aparece en la lista de toros (pendiente decisión 7)',
+  chequear('D8. 7B: el toro de monta natural se descarta y no aparece en la lista de toros',
     !!ing8 && ing8.toro === null && !!r8 && r8.toros.length === 0, JSON.stringify({toro: ing8 && ing8.toro, toros: r8 && r8.toros}));
 
   chequear('GM/D. sin errores de consola', p.errores.length === 0, p.errores.join(' | ').slice(0, 300));
+  p.cerrar();
+}
+
+// ---------------------------------------------------------------------------------------------
+//  Pantalla de la corrección del 13/12/2026: repaso (1A), cantidad (2A), tope del tacto a mano (3A), dosis (4A),
+//  fin propio y cierre (6A)
+// ---------------------------------------------------------------------------------------------
+async function probarCorreccion(){
+  console.log('\n=== Entore: pantalla de la corrección (repaso, cantidad, tope del tacto, dosis, fin propio) ===');
+  const p = await levantar('la-vuelta-pc/index.html');
+  const w = p.win, E = w.__entore;
+  const ev = () => ultimoEvento(E);
+  clic(w, 'btn-entore'); await esperar(20);
+  clic(w, 'en-nuevo');
+  $w(w,'en-nombre').value = 'Corrección'; $w(w,'en-inicio').value = '2026-11-01'; $w(w,'en-fin-recordatorio').checked = false;
+  clic(w, 'en-guardar-entore'); await esperar(5);
+  const ent = E.estado().entores.find(e=>e.nombre === 'Corrección');
+
+  // a. IATF de un lote de 40 sin caravanas
+  clic(w, 'en-btn-sumar');
+  chequear('a1. con IATF el selector de repaso no se ve', $w(w,'en-ing-repaso-wrap').style.display === 'none');
+  $w(w,'en-ing-fecha').value = '2026-11-02'; $w(w,'en-ing-cantidad').value = '40'; $w(w,'en-toro-nombre').value = 'Poker'; $w(w,'en-toro-precio').value = '10';
+  clic(w, 'en-ing-guardar');
+  const iatf = E.estado().entoreIngresos.find(i=>i.entoreId === ent.id && i.via === 'IATF');
+  chequear('a2. el IATF sale con repasoDe null', !!iatf && ev().detalle.repasoDe === null, JSON.stringify(ev() && ev().detalle));
+
+  // b. Monta natural: el selector aparece y ofrece el IATF
+  clic(w, 'en-btn-sumar');
+  poner(w, 'en-ing-via', 'Monta natural');
+  const opciones = [...$w(w,'en-ing-repaso').options].map(o=>o.textContent);
+  chequear('b1. con monta natural se ve "¿Es repaso…?" y ofrece el IATF del 02/11/2026',
+    $w(w,'en-ing-repaso-wrap').style.display !== 'none' && opciones[0] === 'No: son vacas nuevas' && opciones.some(t=>t === 'Sí: IATF 02/11/2026 · Poker · 40 vacas'),
+    JSON.stringify(opciones));
+  // b2. Un repaso con más vacas sin caravana que el ingreso no se guarda
+  $w(w,'en-ing-fecha').value = '2026-11-20'; $w(w,'en-ing-cantidad').value = '41'; poner(w, 'en-ing-repaso', iatf.id);
+  const n0 = E.estado().entoreIngresos.length;
+  clic(w, 'en-ing-guardar');
+  chequear('b2. repaso de 41 sobre un ingreso de 40 no se guarda', E.estado().entoreIngresos.length === n0);
+  $w(w,'en-ing-cantidad').value = '40';
+  clic(w, 'en-ing-guardar');
+  chequear('b3. el repaso de 40 sale con repasoDe del IATF', ev().tipo === 'entore_ingreso' && ev().detalle.repasoDe === iatf.id, JSON.stringify(ev().detalle));
+  let txt = texto(w, 'en-resumen');
+  chequear('b4. la tarjeta dice Entoradas 40 (IATF 40 · Monta natural 40 · repasadas 40)', txt.includes('Entoradas 40 (IATF 40 · Monta natural 40 · repasadas 40)'), txt.slice(0, 500));
+  chequear('b5. el historial muestra "repaso de IATF 02/11/2026"', texto(w, 'en-historial-lista').includes('40 vacas · repaso de IATF 02/11/2026'), texto(w, 'en-historial-lista').slice(0, 300));
+  chequear('b6. el toro muestra las dosis', txt.includes('inseminadas 40 · dosis 40'), txt.slice(0, 500));
+
+  // c. Cantidad y caravanas (2A)
+  clic(w, 'en-btn-sumar');
+  poner(w, 'en-ing-via', 'Monta natural');
+  $w(w,'en-ing-cantidad').value = '30';
+  $w(w,'en-ing-caravanas').value = '91000001 91000002';
+  $w(w,'en-ing-caravanas').dispatchEvent(new w.Event('input', {bubbles:true}));
+  chequear('c1. cargar 2 caravanas no baja la cantidad de 30', $w(w,'en-ing-cantidad').value === '30', $w(w,'en-ing-cantidad').value);
+  $w(w,'en-ing-cantidad').value = '1';
+  const n1 = E.estado().entoreIngresos.length;
+  clic(w, 'en-ing-guardar');
+  chequear('c2. cantidad 1 con 2 caravanas no se guarda', E.estado().entoreIngresos.length === n1);
+  $w(w,'en-ing-cantidad').value = '30'; $w(w,'en-ing-fecha').value = '2026-11-21';
+  clic(w, 'en-ing-guardar');
+  txt = texto(w, 'en-resumen');
+  chequear('c3. 30 vacas con 2 caravanas suman 30: Entoradas 70', txt.includes('Entoradas 70'), txt.slice(0, 500));
+
+  // d. Tope del tacto a mano (3A): sin señal el bastón no cuenta; 40 inseminadas
+  clic(w, 'en-btn-tacto');
+  chequear('d1. el texto dice cuántas vacas hay en la clase', texto(w, 'en-tac-info').includes('Hay 40 vacas en esta clase'), texto(w, 'en-tac-info'));
+  $w(w,'en-tac-fecha').value = '2026-12-05'; $w(w,'en-tac-prenadas').value = '30'; $w(w,'en-tac-vacias').value = '5';
+  clic(w, 'en-tac-guardar');
+  chequear('d2. 35 de 40 se guarda', E.estado().entoreTactos.some(t=>t.entoreId === ent.id && t.prenadas === 30));
+  clic(w, 'en-btn-tacto');
+  $w(w,'en-tac-fecha').value = '2026-12-06'; $w(w,'en-tac-prenadas').value = '6'; $w(w,'en-tac-vacias').value = '0';
+  const t0 = E.estado().entoreTactos.length;
+  clic(w, 'en-tac-guardar');
+  chequear('d3. 6 más cuando quedan 5 no se guarda', E.estado().entoreTactos.length === t0);
+  chequear('d4. el texto dice que a mano ya hay 35 y quedan 5', texto(w, 'en-tac-info').includes('a mano ya hay 35'), texto(w, 'en-tac-info'));
+  $w(w,'en-tac-prenadas').value = '5';
+  clic(w, 'en-tac-guardar');
+  chequear('d5. 5 más sí se guardan', E.estado().entoreTactos.length === t0 + 1);
+  // Corregir el primero a 35/0 sigue dentro del tope (se descuenta a sí mismo)
+  const primero = E.estado().entoreTactos.find(t=>t.entoreId === ent.id && t.prenadas === 30);
+  w.document.querySelector('[data-en-tac-editar="' + primero.id + '"]').click();
+  $w(w,'en-tac-prenadas').value = '35'; $w(w,'en-tac-vacias').value = '0';
+  clic(w, 'en-tac-guardar');
+  chequear('d6. corregir un tacto a mano se descuenta a sí mismo del tope', ev().tipo === 'entore_tacto_editado' && ev().detalle.prenadas === 35, JSON.stringify(ev().detalle));
+
+  // e. Fin propio y cierre sin tarea (6A)
+  chequear('e1. sin fin, el botón 📅 Elegir fin se ve', $w(w,'en-btn-fin').style.display !== 'none');
+  clic(w, 'en-btn-fin');
+  $w(w,'en-fin-fecha2').value = '2027-01-31'; $w(w,'en-fin-recordatorio2').checked = false;
+  clic(w, 'en-fin-guardar');
+  let e = E.estado().entores.find(x=>x.id === ent.id);
+  chequear('e2. elegir fin sin recordatorio: entore_editado con fechaFin 31/01/2027 y sin tarea', ev().tipo === 'entore_editado' && e.fechaFin === '31/01/2027' && e.tareaFinId === null,
+    JSON.stringify(e));
+  const cal = entradasEntore(w);
+  chequear('e3. sin tarea, el calendario muestra "🐂 Fin de entore" el 31/01/2027', cal.some(x=>x.titulo === '🐂 Fin de entore' && x.fecha === '2027-01-31'), JSON.stringify(cal.map(x=>x.titulo + ' ' + x.fecha)));
+  clic(w, 'en-btn-fin');
+  chequear('e4. el formulario trae el fin cargado', $w(w,'en-fin-fecha2').value === '2027-01-31', $w(w,'en-fin-fecha2').value);
+  $w(w,'en-fin-fecha2').value = '2027-02-15';
+  clic(w, 'en-fin-guardar');
+  e = E.estado().entores.find(x=>x.id === ent.id);
+  const tareaE = E.estado().tareas.find(t=>t.id === e.tareaFinId);
+  chequear('e5. cambiar el fin con recordatorio: fin 15/02/2027 y tarea Fin de entore nueva con esa fecha', e.fechaFin === '15/02/2027' && !!tareaE && tareaE.fechaPrevista === '15/02/2027',
+    JSON.stringify({e, tareaE}));
+  chequear('e6. con tarea, el calendario no repite el fin del entore', !entradasEntore(w).some(x=>x.titulo === '🐂 Fin de entore'));
+  clic(w, 'en-btn-cerrar');
+  e = E.estado().entores.find(x=>x.id === ent.id);
+  chequear('e7. cerrar: el entore queda cerrado con fin 15/02/2027 y la tarea hecha', e.cerrado === true && e.fechaFin === '15/02/2027' && E.estado().tareas.find(t=>t.id === e.tareaFinId).hecha === true,
+    JSON.stringify(e));
+  E.estado().tareas.find(t=>t.id === e.tareaFinId).eliminada = true;
+  w.eval('renderEntore()');
+  chequear('e8. borrar la tarea después no reabre el entore', texto(w, 'en-resumen').includes('Cerrado') && texto(w, 'en-resumen').includes('Fin 15/02/2027'), texto(w, 'en-resumen').slice(0, 200));
+
+  // f. Entore viejo (fin por tarea): al editarlo pasa a tener su fin y su cierre propios
+  E.estado().tareas.push({id:'tviejo', tipo:'Fin de entore', fechaPrevista:'20/01/2027', hecha:false, eliminada:false});
+  E.aplicarEventoRemoto(fila('entore', {id:'viejo', nombre:'Viejo', fechaInicio:'01/11/2026', tareaFinId:'tviejo'}, TS.a), new Set());
+  await w.eval("abrirEntore('viejo')"); await esperar(10);
+  chequear('f0. el entore viejo muestra el fin de su tarea', texto(w, 'en-resumen').includes('Fin 20/01/2027'), texto(w, 'en-resumen').slice(0, 200));
+  clic(w, 'en-btn-cerrar');
+  const viejo = E.estado().entores.find(x=>x.id === 'viejo');
+  chequear('f. cerrar un entore viejo: queda cerrado con fin 20/01/2027 propio y la tarea hecha',
+    viejo.cerrado === true && viejo.fechaFin === '20/01/2027' && E.estado().tareas.find(t=>t.id === 'tviejo').hecha === true, JSON.stringify(viejo));
+
+  chequear('g. la pantalla de la corrección se usa sin errores de consola', p.errores.length === 0, p.errores.join(' | ').slice(0, 400));
   p.cerrar();
 }
 
@@ -732,6 +930,7 @@ async function probarCalendarioYPrenadas(){
   await probarGoldenYDudosos();
   await probarCalendarioYPrenadas();
   await probarPantalla();
+  await probarCorreccion();
   const errs = fallas ? `${fallas} verificacion(es) fallaron` : 'Todo OK';
   console.log('\n' + errs);
   process.exit(fallas ? 1 : 0);
