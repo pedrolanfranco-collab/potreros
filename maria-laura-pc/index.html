@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-FzP3yVHXC3LhV/Mi18qqXATKXUnjENzNatQUYVPC/t4=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vvBzsZrf7qTuI6jKDAA7N/UxPSDwxmdnLI/BVez8RaU=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima-prueba.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -708,6 +708,7 @@
   <button data-pc-seccion="hacienda" title="Hacienda"><span aria-hidden="true">🐄</span> <span class="pr-txt">Hacienda</span></button>
   <button data-pc-seccion="sanidad" title="Sanidad e insumos"><span aria-hidden="true">🏥</span> <span class="pr-txt">Sanidad e insumos</span></button>
   <button data-pc-seccion="lluvias" title="Lluvias y eventos"><span aria-hidden="true">🌧</span> <span class="pr-txt">Lluvias y eventos</span></button>
+  <button data-pc-seccion="clima" title="Clima"><span aria-hidden="true">🌦️</span> <span class="pr-txt">Clima</span></button>
   <button data-pc-seccion="tareas" title="Tareas"><span aria-hidden="true">✅</span> <span class="pr-txt">Tareas</span></button>
   <button data-pc-seccion="calendario" title="Calendario"><span aria-hidden="true">📅</span> <span class="pr-txt">Calendario</span></button>
   <button data-pc-seccion="dicose" title="Movimientos DICOSE"><span aria-hidden="true">📑</span> <span class="pr-txt">Movimientos DICOSE</span></button>
@@ -715,14 +716,14 @@
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v5.2 (completa) · 09/12/2026</div>
+  <div class="pr-pie">v5.3 (completa) · 13/12/2026</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v5.2 (completa) · 09/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v5.3 (completa) · 13/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -738,6 +739,7 @@
       <div class="stat"><div class="num" id="res-con-animales">0</div><div class="lbl">Con animales</div></div>
     </div>
   </header>
+  <div id="clima-banner" role="button" tabindex="0" title="Ver el aviso en el panel Clima" style="display:none;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;padding:6px 12px;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;line-height:1.3;cursor:pointer;flex-shrink:0;"></div>
 
   <div id="main">
     <div id="map">
@@ -803,6 +805,7 @@
             <button class="btn btn-json" id="btn-insumos" style="display:none;">🧴 Insumos</button>
             <button class="btn btn-json" id="btn-bano" style="display:none;">🛁 Baño</button>
             <button class="btn btn-json" id="btn-lluvias">🌧 Lluvias y otros eventos</button>
+            <button class="btn btn-json" id="btn-clima">🌦️ Clima</button>
             <button class="btn btn-json" id="btn-esquila">✂️ Esquila y limpieza</button>
             <button class="btn btn-json" id="btn-limpiezas">🧽 Limpiezas</button>
             <button class="btn btn-json" id="btn-eventos-manejo" style="display:none;">📋 Eventos de manejo</button>
@@ -1542,6 +1545,21 @@
     <p class="modal-info" style="margin:10px 0 0;">Sin la clave la app sigue andando por ahora. Más adelante va a hacer falta para sincronizar.</p>
   </div>
 </div>
+<div id="modal-clima" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🌦️ Clima</h3>
+    <button class="btn-cerrar-x" id="clima-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
+    <p class="modal-info">Pronóstico y avisos de INUMET para el campo. Se actualiza sola cada 10 minutos con la app abierta. Sin señal muestra lo último guardado.</p>
+    <div id="clima-contenido"></div>
+    <div class="form-botones">
+      <button class="btn btn-agregar" id="clima-actualizar">↻ Actualizar</button>
+      <button class="btn btn-secundario" id="clima-mapa">🗺 Ocultar avisos en el mapa</button>
+    </div>
+    <div class="form-botones">
+      <button class="btn btn-secundario" id="clima-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
 <div id="modal-caravana" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
   <div class="modal-box">
     <h3>🔎 Buscar caravana</h3>
@@ -2002,7 +2020,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.2","fechaVersionPc":"09/12/2026","versionMovil":"5.2","fechaVersionMovil":"09/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.2","fechaVersionMovilSimple":"09/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.3","fechaVersionPc":"13/12/2026","versionMovil":"5.3","fechaVersionMovil":"13/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.3","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima-prueba.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2811,7 +2829,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-5.2';
+const VERSION_APP = 'pc-5.3';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -8042,6 +8060,7 @@ const SECCIONES_PC = {
   hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-recaravanear', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura'] },
   sanidad:     { titulo: '🏥 Sanidad e insumos', ids: ['btn-sanidad', 'btn-insumos', 'btn-bano'] },
   lluvias:     { titulo: '🌧 Lluvias y eventos', ids: ['btn-lluvias', 'btn-esquila'] },
+  clima:       { titulo: '🌦️ Clima', ids: ['btn-clima'] },
   tareas:      { titulo: '✅ Tareas', ids: ['btn-tareas'] },
   calendario:  { titulo: '📅 Calendario', ids: ['btn-calendario'] },
   dicose:      { titulo: '📑 Movimientos DICOSE', ids: ['btn-guias'] },
@@ -19291,6 +19310,7 @@ async function guardarClaveCampoDesdeVentana(){
     actualizarAvisoClave();
     toast('Clave guardada');
     sincronizar(false);
+if(typeof climaLeer === 'function') climaLeer();
   }finally{
     _guardandoClave = false; boton.disabled = false;
   }
@@ -19365,6 +19385,529 @@ function refrescarSiOtraPaginaGuardo(){
 try{ _ultimoGuardado = localStorage.getItem(STORAGE_KEY); }catch(e){}
 window.addEventListener('storage', (e)=>{ if(e.key === STORAGE_KEY) refrescarSiOtraPaginaGuardo(); });
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') refrescarSiOtraPaginaGuardo(); });
+/* ======================= CLIMA (13/12/2026) =======================
+   Panel "Clima" con los datos del motor de clima (Worker de Cloudflare, solo lectura). Lo tienen las apps con
+   CONFIG.climaUrl (La Vuelta y María Laura en PC, móvil y Campo, y la copia de prueba); generar.js quita este bloque
+   de Pone Chico. No usa Supabase: tiene sus propios timers y su caché (<establecimiento>_clima_v1), fuera de estado y
+   de STORAGE_KEY, así que no sale en el Backup JSON. La clave: en las apps reales es la clave del campo (la misma que
+   va en x-clave-clima hacia Supabase); en la copia de prueba, su clave propia, aparte, guardada solo en esa copia. Todo
+   texto que llega del motor pasa por esc() al pintar. La clave nunca se muestra ni se escribe en consola. */
+const CLIMA_CACHE_KEY = ESTABLECIMIENTO + '_clima_v1';
+const CLIMA_CADA_MS = 10 * 60 * 1000;
+const CLIMA_VIEJO_MS = 12 * 60 * 60 * 1000;
+const CLIMA_PALETA = {
+  amarilla: {nombre:'AMARILLO', fondo:'#f5c400', texto:'#1a1a1a', borde:'#a68400', relleno:'#ffd43b'},
+  naranja: {nombre:'NARANJA', fondo:'#f08c00', texto:'#1a1a1a', borde:'#b35c00', relleno:'#ff922b'},
+  roja: {nombre:'ROJO', fondo:'#c92a2a', texto:'#ffffff', borde:'#8f1d1d', relleno:'#e03131'}
+};
+const CLIMA_RANGO = {amarilla: 1, naranja: 2, roja: 3};
+const CLIMA_SEVERIDAD = {Minor: 'amarilla', Moderate: 'amarilla', Severe: 'naranja', Extreme: 'roja'};
+const CLIMA_MSG_SIN_CONEXION = 'Sin conexión: se muestran los datos guardados';
+let _climaLeyendo = false;   // un pedido a la vez
+let _climaMensaje = '';
+let _climaCapaVisible = true;
+let _climaCapas = [];        // polígonos de avisos puestos en el mapa
+let _climaResaltados = [];   // nombres de potreros resaltados por un aviso
+let _climaNivelPotrero = {}; // potrero -> nivel más grave de los avisos que lo tocan
+let _climaAvisoPotrero = {}; // potrero -> aviso más grave que lo toca (para el aviso al tocarlo)
+let _climaPendientes = [];   // potreros de la zona que todavía no tienen polígono en el mapa
+
+function climaClave(){
+  return claveCampoGuardada();
+}
+function climaCache(){
+  try{
+    const obj = JSON.parse(localStorage.getItem(CLIMA_CACHE_KEY) || 'null');
+    return obj && obj.datos && typeof obj.datos === 'object' ? obj : null;
+  }catch(e){ return null; }
+}
+function climaGuardarCache(obj){
+  try{ localStorage.setItem(CLIMA_CACHE_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function climaHora(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return '?';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function climaNum(n, suf){ return (typeof n === 'number' && isFinite(n)) ? String(n).replace('.', ',') + suf : '—'; }
+/* Vencido = el motor dice que está vencida, o su estado lo dice, o ya pasó `expires` según el reloj de este equipo
+   (también sin señal). */
+function climaVencida(a, ahora){
+  if(!a || a.vencida === true) return true;
+  if(/vencid|cancel|finaliz/i.test(String(a.estado || ''))) return true;
+  const fin = a.expires ? new Date(a.expires).getTime() : NaN;
+  return !isNaN(fin) && fin <= ahora;
+}
+function climaVigentesDe(datos){
+  const ahora = Date.now();
+  const todas = Array.isArray(datos && datos.alertas) ? datos.alertas.filter(a => a && typeof a === 'object') : [];
+  const vigentes = [], vencidas = [];
+  todas.forEach(a => { (climaVencida(a, ahora) ? vencidas : vigentes).push(a); });
+  return { vigentes: vigentes, vencidas: vencidas };
+}
+/* Dos segmentos [lat,lon] se cruzan (incluye tocarse y estar sobre la misma línea). */
+function climaCruzan(a, b, c, d){
+  const orient = (p, q, r) => (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]);
+  const signo = v => v > 0 ? 1 : (v < 0 ? -1 : 0);
+  const enCaja = (p, q, r) => Math.min(p[0], q[0]) <= r[0] && r[0] <= Math.max(p[0], q[0]) && Math.min(p[1], q[1]) <= r[1] && r[1] <= Math.max(p[1], q[1]);
+  const d1 = signo(orient(c, d, a)), d2 = signo(orient(c, d, b)), d3 = signo(orient(a, b, c)), d4 = signo(orient(a, b, d));
+  if(d1 * d2 < 0 && d3 * d4 < 0) return true;
+  return (d1 === 0 && enCaja(c, d, a)) || (d2 === 0 && enCaja(c, d, b)) || (d3 === 0 && enCaja(a, b, c)) || (d4 === 0 && enCaja(a, b, d));
+}
+/* Potreros del mapa (geometría viva: POTREROS_GEO, también lo que se dibujó o se importó por KML) que tocan alguno
+   de los anillos del aviso. Los anillos de CAP vienen como [lat,lon], igual que coords de los potreros. */
+/* Aristas de un anillo, incluida la de cierre (último -> primero) aunque el anillo no repita el primer vértice.
+   Se saltan las de largo cero (un anillo cerrado repite el primer vértice). */
+function climaAristas(ring){
+  const salida = [];
+  for(let i = 0; i < ring.length; i++){
+    const p = ring[i], q = ring[(i + 1) % ring.length];
+    if(p[0] !== q[0] || p[1] !== q[1]) salida.push([p, q]);
+  }
+  return salida;
+}
+/* Punto dentro de un polígono: el mismo cálculo que puntoEnPoligono (que solo existe en el bloque del móvil). */
+function climaDentro(lat, lon, coords){
+  let dentro = false;
+  for(let i=0, j=coords.length-1; i<coords.length; j=i++){
+    const yi=coords[i][0], xi=coords[i][1];
+    const yj=coords[j][0], xj=coords[j][1];
+    const interseca = ((yi>lat)!==(yj>lat)) && (lon < (xj-xi)*(lat-yi)/(yj-yi)+xi);
+    if(interseca) dentro = !dentro;
+  }
+  return dentro;
+}
+function climaPotrerosEnZona(anillos){
+  const salida = [];
+  if(!Array.isArray(anillos) || typeof POTREROS_GEO === 'undefined') return salida;
+  POTREROS_GEO.forEach(p => {
+    if(!p || !Array.isArray(p.coords) || p.coords.length < 3 || esDoble(p.nombre)) return;
+    const lote = p.coords;
+    const toca = anillos.some(anillo => {
+      if(!Array.isArray(anillo) || anillo.length < 3) return false;
+      if(lote.some(v => climaDentro(v[0], v[1], anillo))) return true;
+      if(anillo.some(v => climaDentro(v[0], v[1], lote))) return true;
+      const aristasLote = climaAristas(lote), aristasAnillo = climaAristas(anillo);
+      return aristasLote.some(([a, b]) => aristasAnillo.some(([c, d]) => climaCruzan(a, b, c, d)));
+    });
+    if(toca) salida.push(p.nombre);
+  });
+  return salida;
+}
+/* INIA (observado): medido en la estación de INIA (GRAS), a cierta distancia del campo. No son mediciones del campo. */
+/* Número con coma decimal (1 decimal). null/no numérico = guion. */
+function climaDec(n, suf){
+  if(typeof n !== 'number' || !isFinite(n)) return '—';
+  return String(Math.round(n * 10) / 10).replace('.', ',') + (suf || '');
+}
+function climaDdmmIso(iso){ return String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7); }
+/* "dd/mm/yyyy" (estado.lluvias) -> "yyyy-mm-dd". Null si no se puede leer. */
+function climaIsoDeDMY(f){
+  const p = String(f || '').split('/');
+  if(p.length !== 3 || !/^\d{1,2}$/.test(p[0]) || !/^\d{1,2}$/.test(p[1]) || !/^\d{4}$/.test(p[2])) return null;
+  const d = +p[0], m = +p[1], y = +p[2];
+  if(d < 1 || d > 31 || m < 1 || m > 12) return null;
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+/* Días entre dos fechas ISO (b - a). */
+function climaDiasEntre(a, b){
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+}
+/* Suma n días a una fecha ISO (aritmética en UTC: no depende de la hora local). */
+function climaIsoMas(iso, n){
+  const p = String(iso).split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+}
+/* Suma de los números de la lista; null si ninguno es un número. */
+function climaSumaMm(vals){
+  const ok = vals.filter(v => typeof v === 'number' && isFinite(v));
+  return ok.length ? ok.reduce((s, v) => s + v, 0) : null;
+}
+/* Campo vs INIA. Cada día con registro del campo (suma de sus registros) se compara con INIA del día anterior más ese día,
+   porque el campo anota la lluvia a la mañana siguiente. Ventana: de la primera fecha de INIA a la última + 1 día.
+   Un día de INIA con 5 mm o más que no tiene registro del campo ni ese día ni al siguiente va como fila aparte. */
+function climaCompararLluvias(dias, lluvias){
+  const validos = dias.filter(d => d && typeof d.fecha === 'string');
+  if(!validos.length) return null;
+  const ultima = validos.reduce((m, d) => (d.fecha > m ? d.fecha : m), validos[0].fecha);
+  const primeraDatos = validos.reduce((m, d) => (d.fecha < m ? d.fecha : m), validos[0].fecha);
+  const hace29 = climaIsoMas(ultima, -29);
+  const inicio = primeraDatos > hace29 ? primeraDatos : hace29;
+  const inia = {};
+  let totalInia = 0;
+  validos.forEach(d => {
+    if(d.fecha < inicio || d.fecha > ultima) return;
+    const mm = (typeof d.lluvia_mm === 'number' && isFinite(d.lluvia_mm)) ? d.lluvia_mm : null;
+    inia[d.fecha] = mm;
+    if(mm !== null) totalInia += mm;
+  });
+  const campo = {};
+  (Array.isArray(lluvias) ? lluvias : []).forEach(l => {
+    const iso = climaIsoDeDMY(l && l.fecha);
+    if(!iso || !l || typeof l.mm !== 'number' || !isFinite(l.mm) || l.mm <= 0) return;
+    campo[iso] = (campo[iso] || 0) + l.mm;
+  });
+  const filas = [];
+  let totalCampo = 0;
+  const primeraFarm = climaIsoMas(inicio, 1), ultimaFarm = climaIsoMas(ultima, 1);
+  Object.keys(campo).forEach(iso => {
+    if(iso < primeraFarm || iso > ultimaFarm) return;
+    totalCampo += campo[iso];
+    filas.push({fecha: iso, campo: campo[iso], inia: climaSumaMm([inia[climaIsoMas(iso, -1)], inia[iso]])});
+  });
+  validos.forEach(d => {
+    if(d.fecha < inicio || d.fecha > ultima) return;
+    if(typeof d.lluvia_mm !== 'number' || !isFinite(d.lluvia_mm) || d.lluvia_mm < 5) return;
+    if(campo[d.fecha] !== undefined || campo[climaIsoMas(d.fecha, 1)] !== undefined) return;
+    filas.push({fecha: d.fecha, campo: null, inia: d.lluvia_mm});
+  });
+  filas.sort((a, b) => (a.fecha < b.fecha ? 1 : (a.fecha > b.fecha ? -1 : 0)));
+  return {filas: filas, totalCampo: totalCampo, totalInia: totalInia, dias: climaDiasEntre(inicio, ultima) + 1};
+}
+function climaFilaLluvia(f){
+  const dd = climaDdmmIso(f.fecha);
+  if(f.campo !== null){
+    return `<div class="clima-fila-lluvia" style="font-size:13px;padding:2px 0;">${esc(dd)} · Campo ${esc(climaDec(f.campo, ' mm'))} · INIA ${esc(climaDec(f.inia, ' mm'))} <span style="color:var(--texto-suave);font-size:12px;">(día anterior + ese día)</span></div>`;
+  }
+  return `<div class="clima-fila-lluvia" style="font-size:13px;padding:2px 0;">${esc(dd)} · Campo — · INIA ${esc(climaDec(f.inia, ' mm'))} <span style="color:var(--texto-suave);font-size:12px;">(sin registro en el campo)</span></div>`;
+}
+/* Sección "Medido en INIA": estación, último dato, lluvia 7 y 30 días, ETP, helada, 7 días y nota fija. */
+function climaHtmlInia(datos){
+  const o = datos.observado;
+  if(!o || typeof o !== 'object') return '<p class="modal-info">Sin datos de INIA por ahora</p>';
+  const dist = (o.estacion && typeof o.estacion.distancia_km === 'number') ? String(o.estacion.distancia_km) : '?';
+  const nombre = (o.estacion && o.estacion.nombre) ? o.estacion.nombre : 'estación';
+  const ac = o.acumulados || {};
+  const faltan = v => {
+    if(!v || typeof v.dias_con_dato !== 'number' || typeof v.dias_esperados !== 'number' || v.dias_con_dato >= v.dias_esperados) return '';
+    const n = v.dias_esperados - v.dias_con_dato;
+    return ` (faltan ${n} ${n === 1 ? 'día' : 'días'})`;
+  };
+  const ult = /^\d{4}-\d{2}-\d{2}/.test(String(o.ultima_fecha || '')) ? climaDdmmIso(o.ultima_fecha) : '—';
+  let h = `<h4 style="margin:10px 0 4px;">Medido en INIA (${esc(nombre)}, ${esc(dist)} km)</h4>`;
+  h += `<div>Último dato: ${esc(ult)}${o.vencido ? ' (atrasado)' : ''}</div>`;
+  h += `<div>Lluvia últimos 7 días: <b>${esc(climaDec((ac.lluvia_7d || {}).mm, ' mm'))}</b>${esc(faltan(ac.lluvia_7d))}</div>`;
+  h += `<div>Lluvia últimos 30 días: <b>${esc(climaDec((ac.lluvia_30d || {}).mm, ' mm'))}</b>${esc(faltan(ac.lluvia_30d))}</div>`;
+  h += `<div>Agua que pierde el pasto (ETP) 7 días: <b>${esc(climaDec((ac.etp_7d || {}).mm, ' mm'))}</b></div>`;
+  if(o.helada_ultimos_7d === true) h += '<div style="color:#8f5f12;font-weight:600;">Hubo helada en los últimos 7 días</div>';
+  const ultimos = (Array.isArray(o.dias) ? o.dias : []).filter(d => d && typeof d.fecha === 'string')
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : (a.fecha > b.fecha ? 1 : 0))).slice(-7);
+  if(ultimos.length){
+    h += '<table class="clima-tabla-inia" style="width:100%;font-size:13px;border-collapse:collapse;margin-top:6px;"><thead><tr><th style="text-align:left;">Fecha</th><th style="text-align:right;">Lluvia</th><th style="text-align:right;">Máx</th><th style="text-align:right;">Mín</th></tr></thead><tbody>';
+    ultimos.forEach(d => {
+      h += `<tr><td>${esc(fechaISOaDisplay(d.fecha))}</td><td style="text-align:right;">${esc(climaDec(d.lluvia_mm, ' mm'))}</td><td style="text-align:right;">${esc(climaDec(d.temp_max, '°'))}</td><td style="text-align:right;">${esc(climaDec(d.temp_min, '°'))}</td></tr>`;
+    });
+    h += '</tbody></table>';
+  }
+  h += `<p class="modal-info" style="font-size:12px;margin-top:6px;">Medido a ${esc(dist)} km. ${esc(o.nota_fija || '')}</p>`;
+  return h;
+}
+/* Sección "Lluvia: campo vs INIA (últimos 30 días)". Usa observado_largo (hasta 35 días) o, si no hay, observado. */
+function climaHtmlCampoVsInia(datos){
+  const ob = (datos.observado_largo && Array.isArray(datos.observado_largo.dias)) ? datos.observado_largo : datos.observado;
+  if(!ob || !Array.isArray(ob.dias)) return '';
+  const cmp = climaCompararLluvias(ob.dias, (typeof estado !== 'undefined' && estado) ? estado.lluvias : []);
+  if(!cmp) return '';
+  const enVentana = cmp.filas.some(f => f.campo !== null);
+  let h = `<h4 style="margin:10px 0 4px;">Lluvia: campo vs INIA (últimos ${cmp.dias} días)</h4>`;
+  h += '<p class="modal-info" style="font-size:12px;">El campo anota la lluvia a la mañana siguiente; por eso se compara con INIA del día anterior y ese día.</p>';
+  if(!enVentana) h += '<p class="modal-info">No hay lluvias registradas en el campo en estos días</p>';
+  cmp.filas.slice(0, 15).forEach(f => { h += climaFilaLluvia(f); });
+  h += `<div style="margin-top:6px;">Total campo: <b>${esc(climaDec(cmp.totalCampo, ' mm'))}</b> · Total INIA: <b>${esc(climaDec(cmp.totalInia, ' mm'))}</b></div>`;
+  return h;
+}
+function climaRender(){
+  const cont = document.getElementById('clima-contenido');
+  if(!cont) return;
+  const cache = climaCache();
+  let h = '';
+  if(!climaClave()) h += '<p class="modal-info">Para ver el clima hace falta la clave del campo de este equipo.</p><div class="form-botones"><button class="btn btn-agregar" data-clima-clave-campo>Cargar la clave del campo</button></div>';
+  if(_climaMensaje) h += `<p class="modal-info" role="status" style="color:#8f5f12;font-weight:600;">${esc(_climaMensaje)}</p>`;
+  if(!cache){
+    h += '<p class="modal-info">Todavía no hay datos de clima guardados en este equipo.</p>';
+  }else{
+    const datos = cache.datos;
+    const viejo = (Date.now() - Date.parse(datos.generado_en || cache.leidoEn)) > CLIMA_VIEJO_MS || !!(datos.pronostico && datos.pronostico.vencido);
+    h += `<p class="modal-info" style="font-weight:600;">Datos al ${esc(textoFechaCopia(datos.generado_en || cache.leidoEn))}${viejo ? ' (viejos)' : ''}</p>`;
+    /* Avisos */
+    const cls = climaVigentesDe(datos);
+    h += '<h4 style="margin:10px 0 4px;">Avisos de INUMET</h4>';
+    if(!cls.vigentes.length) h += '<p class="modal-info">Sin avisos de INUMET vigentes</p>';
+    cls.vigentes.forEach(a => {
+      const zona = climaPotrerosEnZona(a.poligonos);
+      const nivel = a.nivel_afectacion === 'zona_comprende_campo' ? 'La zona del aviso cubre el campo'
+        : (a.nivel_afectacion === 'departamental' ? 'Aviso para el departamento (Rivera)' : 'Aviso de INUMET (ver el detalle en INUMET)');
+      const niv = climaNivelDe(a), P = CLIMA_PALETA[niv.nivel];
+      const enlace = String(a.url || '').startsWith('https://www.inumet.gub.uy/') ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ver en INUMET</a>` : '';
+      h += `<div style="border-left:4px solid ${P.fondo};padding:4px 8px;margin:6px 0;">`
+        + `<div style="font-weight:700;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${P.fondo};margin-right:6px;vertical-align:middle;"></span>${esc(a.event || 'Aviso')}</div>`
+        + `<div>Desde ${esc(climaHora(a.onset))} hasta ${esc(climaHora(a.expires))}</div>`
+        + `<div>${esc(nivel)}</div>`
+        + `<div>${zona.length ? 'Potreros en la zona: ' + esc(zona.join(', ')) : 'Ningún potrero del mapa cae en la zona del aviso'}</div>`
+        + `<div style="margin-top:4px;">${esc(a.aviso || '')}</div>`
+        + (niv.estimado ? '<div style="font-size:12px;color:#8f5f12;">color estimado por severidad (INUMET no publica tabla)</div>' : '')
+        + (enlace ? `<div>${enlace}</div>` : '')
+        + '</div>';
+    });
+    /* Lluvia */
+    const pr = datos.pronostico;
+    h += '<h4 style="margin:10px 0 4px;">Lluvia</h4>';
+    if(!pr){
+      h += '<p class="modal-info">Todavía no hay pronóstico.</p>';
+    }else{
+      const ac = pr.acumulados || {};
+      const fila = (clave, etiqueta) => {
+        const v = ac[clave] || {};
+        return `<div>${etiqueta}: <b>${esc(climaNum(v.mm, ' mm'))}</b>${v.cobertura_parcial ? ' (pronóstico incompleto)' : ''}</div>`;
+      };
+      h += fila('h24', 'Próximas 24 h') + fila('h48', 'Próximas 48 h') + fila('h72', 'Próximas 72 h');
+      /* Días: solo de hoy en adelante */
+      const hoy = fechaISOHoy();
+      const dias = (Array.isArray(pr.dias) ? pr.dias : []).filter(d => d && typeof d.fecha === 'string' && d.fecha >= hoy);
+      if(dias.length){
+        h += '<table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:6px;"><thead><tr><th style="text-align:left;">Día</th><th>Mín / máx</th><th style="text-align:right;">Lluvia</th></tr></thead><tbody>';
+        dias.forEach(d => {
+          h += `<tr><td>${esc(fechaISOaDisplay(d.fecha))}</td><td style="text-align:center;">${esc(climaNum(d.temp_min, '°'))} / ${esc(climaNum(d.temp_max, '°'))}</td><td style="text-align:right;">${esc(climaNum(d.lluvia_mm, ' mm'))}${d.lluvia_parcial ? ' *' : ''}</td></tr>`;
+        });
+        h += '</tbody></table>';
+        if(dias.some(d => d.lluvia_parcial)) h += '<p class="modal-info">* lluvia parcial: el pronóstico de ese día está incompleto.</p>';
+      }
+    }
+    /* INIA: medido en la estación de INIA, no en el campo */
+    h += climaHtmlInia(datos);
+    h += climaHtmlCampoVsInia(datos);
+    /* Atribución (obligatoria por licencia) */
+    const atrib = [];
+    (Array.isArray(datos.fuentes) ? datos.fuentes : []).forEach(f => {
+      if(f && f.id === 'inia-gras' && !datos.observado) return;
+      if(f && f.atribucion && atrib.indexOf(String(f.atribucion)) < 0) atrib.push(String(f.atribucion));
+    });
+    if(cls.vigentes.some(a => a.fuente === 'INUMET') && atrib.indexOf('Fuente: INUMET') < 0) atrib.push('Fuente: INUMET');
+    if(datos.observado && atrib.indexOf('Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)') < 0) atrib.push('Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)');
+    if(atrib.length) h += '<p class="modal-info" style="font-size:12px;margin-top:10px;">' + atrib.map(x => esc(x)).join('<br>') + '</p>';
+  }
+  cont.innerHTML = h;
+  const bm = document.getElementById('clima-mapa');
+  if(bm) bm.textContent = _climaCapaVisible ? '🗺 Ocultar avisos en el mapa' : '🗺 Mostrar avisos en el mapa';
+}
+/* Nivel de color de un aviso: el que manda INUMET (amarilla, naranja o roja). Si no manda ninguno, sale de la severidad
+   CAP (Moderate = amarilla, Severe = naranja, Extreme = roja; Minor o desconocida = amarilla). `estimado` = se derivó. */
+function climaNivelDe(a){
+  const c = String(a && a.color || '').trim().toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(CLIMA_PALETA, c)) return {nivel: c, estimado: false};
+  const sev = String(a && a.severity || '');
+  const nivel = Object.prototype.hasOwnProperty.call(CLIMA_SEVERIDAD, sev) ? CLIMA_SEVERIDAD[sev] : 'amarilla';
+  return {nivel: nivel, estimado: true};
+}
+function climaHoraMin(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return '?';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+/* Más grave primero (roja > naranja > amarilla); a igual nivel, el que termina más tarde. */
+function climaOrdenar(lista){
+  return lista.slice().sort((x, y) => {
+    const dr = CLIMA_RANGO[climaNivelDe(y).nivel] - CLIMA_RANGO[climaNivelDe(x).nivel];
+    if(dr) return dr;
+    return (Date.parse(y.expires) || 0) - (Date.parse(x.expires) || 0);
+  });
+}
+function climaTextoToque(a){
+  return String(a.event || 'Aviso') + ' · hasta ' + climaHoraMin(a.expires) + '. ' + String(a.aviso || '');
+}
+/* Potrero de la zona resaltado: relleno y contorno del nivel de su aviso más grave; grosor 3. */
+function climaEstiloResalte(nivel){
+  const P = CLIMA_PALETA[nivel] || CLIMA_PALETA.amarilla;
+  return {color: P.borde, weight: 3, fillColor: P.relleno, fillOpacity: 0.45};
+}
+/* Pone el resaltado en los potreros de _climaResaltados. Cada potrero (poligonos[n]) guarda su capa en .layer. */
+function climaResaltarPotreros(){
+  _climaResaltados.forEach(n => { try{
+    const item = poligonos[n];
+    if(!item || !item.layer) return;
+    if(item.oculto || (seleccionActual !== n && parteTapada(n))) return;   // doble oculto o parte tapada: queda con el estilo de la app
+    item.layer.setStyle(climaEstiloResalte(_climaNivelPotrero[n]));
+    if(!item.layer._climaToque){ item.layer._climaToque = true; item.layer.on('click', () => { const a = _climaAvisoPotrero[n]; if(a) toast(climaTextoToque(a)); }); }
+  }catch(e){} });
+}
+/* refrescarColoresMapa (de la app) repinta todos los potreros: después de cada repintado se vuelve a poner el resaltado
+   (la función de la app ya restaura fillColor y fillOpacity, así que al ocultar el potrero vuelve a su relleno). Si hay
+   potreros de la zona sin polígono (arranque tardío) se vuelve a pintar el aviso una vez que aparecen. */
+const _climaRefrescarBase = refrescarColoresMapa;
+refrescarColoresMapa = function(){
+  _climaRefrescarBase();
+  if(_climaCapaVisible && _climaPendientes.some(n => poligonos[n] && poligonos[n].layer)){ climaPintarMapa(); return; }
+  climaResaltarPotreros();
+};
+/* Banner de aviso sobre el mapa (aparece aunque los avisos estén ocultos en el mapa) y texto del botón 🌦️ Clima. */
+function climaActualizarBanner(){
+  const cache = climaCache();
+  const vig = cache ? climaOrdenar(climaVigentesDe(cache.datos).vigentes) : [];
+  const btn = document.getElementById('btn-clima');
+  if(btn) btn.textContent = vig.length ? '🌦️ Clima ⚠️' : '🌦️ Clima';
+  const b = document.getElementById('clima-banner');
+  if(!b) return;
+  if(!vig.length){ b.style.display = 'none'; b.textContent = ''; return; }
+  const a = vig[0], P = CLIMA_PALETA[climaNivelDe(a).nivel];
+  const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
+  const n = climaPotrerosEnZona(anillos).length;
+  b.textContent = `⚠️ Aviso ${P.nombre} de INUMET: ${a.event || 'Aviso'} hasta ${climaHoraMin(a.expires)} · ${n} potreros en la zona`
+    + (vig.length > 1 ? ` (+${vig.length - 1} más)` : '');
+  b.style.backgroundColor = P.fondo;
+  b.style.color = P.texto;
+  b.style.display = 'flex';
+}
+let _climaFirma = '';   // firma del último repintado (avisos vigentes, nivel, vencimiento, capa visible, potreros con capa)
+function climaFirma(){
+  const cache = climaCache();
+  const vig = cache ? climaOrdenar(climaVigentesDe(cache.datos).vigentes) : [];
+  const avisos = vig.map(a => [a.identifier, a.expires, climaNivelDe(a).nivel].join('|')).join(';');
+  const conCapa = Object.keys(poligonos).filter(k => poligonos[k] && poligonos[k].layer).length;
+  return [avisos, _climaCapaVisible ? 1 : 0, conCapa].join('#');
+}
+function climaPintarMapa(){
+  _climaCapas.forEach(l => { try{ map.removeLayer(l); }catch(e){} });
+  _climaCapas = [];
+  /* Quita el resaltado anterior volviendo al estilo que la app le da a cada potrero (no a un color fijo). */
+  const _viejosResaltados = _climaResaltados;
+  _climaResaltados = [];
+  _climaNivelPotrero = {};
+  _climaAvisoPotrero = {};
+  _climaPendientes = [];
+  if(_viejosResaltados.length) refrescarColoresMapa();
+  const cache = climaCache();
+  if(cache){
+    const cls = climaVigentesDe(cache.datos);
+    cls.vigentes.forEach(a => {
+      const anillos = (Array.isArray(a.poligonos) ? a.poligonos : []).filter(an => Array.isArray(an) && an.length >= 3);
+      const niv = climaNivelDe(a).nivel;
+      climaPotrerosEnZona(anillos).forEach(n => {
+        const previo = _climaNivelPotrero[n];
+        if(!previo || CLIMA_RANGO[niv] > CLIMA_RANGO[previo]){ _climaNivelPotrero[n] = niv; _climaAvisoPotrero[n] = a; }
+      });
+      if(!_climaCapaVisible) return;
+      const P = CLIMA_PALETA[niv];
+      anillos.forEach(an => {
+        try{
+          const capa = L.polygon(an, {color:P.borde, weight:2, dashArray:'6 4', fillColor:P.borde, fillOpacity:0.06, interactive:false}).addTo(map);
+          _climaCapas.push(capa);
+        }catch(e){}
+      });
+    });
+  }
+  if(_climaCapaVisible){
+    Object.keys(_climaNivelPotrero).forEach(n => {
+      if(poligonos[n] && poligonos[n].layer) _climaResaltados.push(n); else _climaPendientes.push(n);
+    });
+    climaResaltarPotreros();
+  }
+  climaActualizarBanner();
+  _climaFirma = climaFirma();
+}
+/* Reloj de un minuto: el banner y el botón se actualizan siempre (es barato); el mapa se repinta solo si cambió
+   algo de los avisos, así que un aviso que vence entre dos ticks sale del mapa y del banner. */
+function climaTick(){
+  const cambio = climaFirma() !== _climaFirma;
+  climaActualizarBanner();
+  if(cambio) climaPintarMapa();
+}
+/* INIA: /observado sin frenar el resumen. Si no llega en CLIMA_OBS_TIMEOUT_MS, o falla, no hace nada. */
+var CLIMA_OBS_TIMEOUT_MS = 8000;
+async function climaPedirObservado(clave){
+  let timer = null, abort = null;
+  try{
+    const init = { headers: { 'x-clave-clima': clave }, cache: 'no-store' };
+    if(typeof AbortController === 'function'){ abort = new AbortController(); init.signal = abort.signal; }
+    const pedido = fetch(CONFIG.climaUrl + '/clima/v1/' + CONFIG.climaCampo + '/observado', init).then(async r => {
+      if(r.status !== 200) return undefined;
+      const jo = await r.json();
+      if(!jo || typeof jo !== 'object') return undefined;
+      return Object.prototype.hasOwnProperty.call(jo, 'observado') ? jo.observado : jo;
+    });
+    const limite = new Promise((_, rechazo) => { timer = setTimeout(() => { try{ if(abort) abort.abort(); }catch(e){} rechazo(new Error('timeout')); }, CLIMA_OBS_TIMEOUT_MS); });
+    const obs = await Promise.race([pedido, limite]);
+    if(obs === undefined) return;
+    const c = climaCache();
+    if(!c) return;
+    c.datos.observado_largo = obs;
+    climaGuardarCache(c);
+    climaRender();
+    climaPintarMapa();
+  }catch(e){}
+  finally{ if(timer !== null) clearTimeout(timer); }
+}
+/* Pide el pronóstico al motor. Sin clave no pide nada. Nunca tira error: si algo falla, deja la caché y avisa. */
+async function climaLeer(){
+  try{
+    if(!CONFIG.climaUrl || !CONFIG.climaCampo) return false;
+    if(_climaLeyendo) return false;
+    const clave = climaClave();
+    if(!clave) return false;
+    _climaLeyendo = true;
+    let pedirObs = false;
+    try{
+      if(!navigator.onLine || typeof fetch !== 'function') throw new TypeError('sin conexion');
+      const url = CONFIG.climaUrl + '/clima/v1/' + CONFIG.climaCampo + '/resumen';
+      const r = await fetch(url, { headers: { 'x-clave-clima': clave }, cache: 'no-store' });
+      if(r.status === 200){
+        const datos = await r.json();
+        if(!datos || typeof datos !== 'object') throw new TypeError('respuesta vacía');
+        /* INIA: el resumen no espera a /observado. Se guarda con el observado_largo anterior, y /observado se pide aparte. */
+        const previa = climaCache();
+        if(previa && previa.datos && previa.datos.observado_largo !== undefined) datos.observado_largo = previa.datos.observado_largo;
+        climaGuardarCache({ leidoEn: new Date().toISOString(), datos: datos });
+        pedirObs = true;
+        _climaMensaje = '';
+      }else if(r.status === 401){
+        _climaMensaje = CONFIG.prueba ? 'La clave del clima no es válida' : 'La clave del campo no es válida';
+      }else if(r.status === 503){
+        _climaMensaje = 'El motor todavía no tiene datos';
+      }else{
+        _climaMensaje = 'El motor del clima tuvo un error: se muestran los datos guardados';
+      }
+    }catch(e){
+      _climaMensaje = CLIMA_MSG_SIN_CONEXION;
+    }finally{
+      _climaLeyendo = false;
+    }
+    climaRender();
+    climaPintarMapa();
+    if(pedirObs) climaPedirObservado(clave);
+    return true;
+  }catch(e){
+    _climaLeyendo = false;
+    return false;
+  }
+}
+function climaMostrar(id, ver){
+  const m = document.getElementById(id);
+  if(m) m.style.display = ver ? 'flex' : 'none';
+}
+function climaOn(id, evento, fn){
+  const e = document.getElementById(id);
+  if(e) e.addEventListener(evento, fn);
+}
+climaOn('btn-clima', 'click', () => { climaRender(); climaMostrar('modal-clima', true); });
+climaOn('clima-banner', 'click', () => { climaRender(); climaMostrar('modal-clima', true); });
+climaOn('clima-banner', 'keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); climaRender(); climaMostrar('modal-clima', true); } });
+climaOn('clima-actualizar', 'click', () => { climaLeer(); });
+climaOn('clima-mapa', 'click', () => { _climaCapaVisible = !_climaCapaVisible; climaRender(); climaPintarMapa(); });
+climaOn('clima-contenido', 'click', e => { const b = e.target.closest('[data-clima-clave-campo]'); if(b && typeof abrirModalClaveCampo === 'function') abrirModalClaveCampo(); });
+climaOn('clima-cerrar', 'click', () => climaMostrar('modal-clima', false));
+climaOn('clima-cerrar-x', 'click', () => climaMostrar('modal-clima', false));
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ climaMostrar('modal-clima', false); } });
+/* Arranque: pinta lo guardado (aunque no haya señal), pide al abrir si hay clave, cada 10 minutos con la página visible
+   y al volver la conexión. Timers propios: no depende de sincronizar() ni de Supabase. */
+climaRender();
+climaPintarMapa();
+if(!Object.keys(poligonos).length) setTimeout(climaPintarMapa, 0);   // arranque sin potreros dibujados: se repinta al terminar
+if(climaClave()) climaLeer();
+setInterval(() => { if(document.visibilityState === 'visible' && climaClave()) climaLeer(); }, CLIMA_CADA_MS);
+setInterval(climaTick, 60 * 1000);   // un aviso que vence con la app abierta sale del mapa y del banner
+window.addEventListener('online', () => { if(climaClave()) climaLeer(); });
 </script>
 <script>
 if (navigator.storage && navigator.storage.persist) {

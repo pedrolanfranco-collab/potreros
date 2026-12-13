@@ -304,8 +304,11 @@ jobs:
       - name: "la-vuelta-test aislada (auditoria 1/10/2026) -- la copia de prueba nunca habla con Supabase"
         run: node tests/probar_test_aislado.js la-vuelta-test/index.html
 
-      - name: "Clima en la copia de prueba (9/12/2026) -- panel, avisos INUMET, claves, 401/503/sin señal, escapado, backup sin clave; las 9 apps reales sin clima"
+      - name: "Clima en la copia de prueba (9/12/2026) -- panel, avisos INUMET, claves, 401/503/sin señal, escapado, backup sin clave; Pone Chico sin clima"
         run: node tests/probar_clima_prueba.js
+
+      - name: "Clima en las apps reales de La Vuelta y María Laura (13/12/2026) -- PC, móvil y Campo: entrada, clave del campo, banner, INIA, CSP; Pone Chico sin clima"
+        run: node tests/probar_clima.js la-vuelta-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html maria-laura-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html pone-chico-pc/index.html pone-chico-movil/index.html pone-chico-movil-campo/index.html
 
       - name: "Service workers: precarga robusta, apertura offline y caches propias (auditoria Campo 8/10/2026)"
         run: node tests/probar_sw_offline.js
