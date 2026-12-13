@@ -13,6 +13,7 @@
  *   - el texto remoto va escapado (<img onerror> no se crea);
  *   - la clave no sale en el Backup JSON ni en estado;
  *   - la intersección de polígonos detecta un potrero que solo se cruza por los lados.
+ *   - sección "Medido en INIA" (observado), comparación campo vs INIA y pedido a /observado (con la clave).
  *
  * Uso: node tests/probar_clima_prueba.js   (sin argumentos; lee las carpetas del repo)
  */
@@ -60,7 +61,30 @@ function alerta(extra) {
     fuente: 'INUMET', tipo_dato: 'alerta_oficial',
   }, extra || {});
 }
-function respuesta(alertas) {
+/* INIA (GRAS) como lo entrega el motor: el resumen trae los últimos 10 días; /observado hasta 35. */
+const INIA_NOMBRE = 'INIA Tacuarembó - La Magnolia';
+function diasINIA(n, fin, lluvia){
+  const [y, m, d] = fin.split('-').map(Number);
+  const salida = [];
+  for(let i = n - 1; i >= 0; i--){
+    const iso = new Date(Date.UTC(y, m - 1, d - i)).toISOString().slice(0, 10);
+    salida.push({fecha: iso, lluvia_mm: lluvia(iso), temp_max: 20, temp_min: 10, etp_mm: 3.5, helada: false});
+  }
+  return salida;
+}
+function inia(extra){
+  return Object.assign({
+    fuente: 'inia-gras', tipo_dato: 'observacion',
+    estacion: {nombre: INIA_NOMBRE, distancia_km: 50},
+    ultima_fecha: '2026-12-08', vencido: false,
+    dias: diasINIA(10, '2026-12-08', iso => (iso === '2026-12-06' ? null : (iso === '2026-12-08' ? 4 : 0))),
+    acumulados: {lluvia_7d: {mm: 12.3, dias_con_dato: 7, dias_esperados: 7}, lluvia_30d: {mm: 40.1, dias_con_dato: 30, dias_esperados: 30}, etp_7d: {mm: 18.4, dias_con_dato: 7, dias_esperados: 7}},
+    helada_ultimos_7d: false,
+    nota: 'Datos medidos en la estación de INIA, a 50 km del campo. No son mediciones del campo.',
+    nota_fija: 'No son mediciones del campo.',
+  }, extra || {});
+}
+function respuesta(alertas, obs) {
   return {
     campo: 'la-vuelta', nombre: 'La Vuelta', generado_en: ahoraIso(-600e3),
     pronostico: {
@@ -75,9 +99,11 @@ function respuesta(alertas) {
     },
     agro: null,
     alertas,
+    observado: obs || null,
     fuentes: [
       { id: 'yr', atribucion: 'Data from MET Norway (CC BY 4.0)', ultima_ok: ahoraIso(-600e3), ultimo_error: null },
       { id: 'inumet', atribucion: 'Fuente: INUMET', ultima_ok: ahoraIso(-600e3), ultimo_error: null },
+      ...(obs ? [{ id: 'inia-gras', atribucion: 'Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)', ultima_ok: ahoraIso(-600e3), ultimo_error: null }] : []),
     ],
   };
 }
@@ -86,9 +112,12 @@ function respuesta(alertas) {
 function fabricarFetch(ctl) {
   return async (url, opts) => {
     const u = String(url);
+    const esObs = u.endsWith('/observado');
     if (u.includes('/clima/v1/')) ctl.llamadas.push({ url: u, clave: opts && opts.headers ? opts.headers['x-clave-clima'] : undefined });
-    if (ctl.error) throw new TypeError('Failed to fetch');
-    const r = ctl.resp || { status: 404, body: { error: { codigo: 'no_encontrado', mensaje: 'no' } } };
+    if (ctl.error || (esObs && ctl.errorObs)) throw new TypeError('Failed to fetch');
+    if (esObs && ctl.obsPendiente) await new Promise(res => { ctl.liberarObs = res; });
+    const noEsta = { status: 404, body: { error: { codigo: 'no_encontrado', mensaje: 'no' } } };
+    const r = esObs ? (ctl.respObs || noEsta) : (ctl.resp || noEsta);
     return { status: r.status, ok: r.status === 200, json: async () => JSON.parse(JSON.stringify(r.body)) };
   };
 }
@@ -111,7 +140,7 @@ function stubLeaflet(win, registro) {
 }
 
 /* Abre la copia de prueba como en el celular (sin Supabase). Devuelve la ventana y los registros de prueba. */
-async function abrirApp({ clave, resp, error } = {}) {
+async function abrirApp({ clave, resp, error, respObs, errorObs, obsPendiente } = {}) {
   const html = leer(TEST).replace(/<script src="https?:\/\/[^"]*"[^>]*><\/script>/g, '');
   const errores = [];
   const vc = new VirtualConsole();
@@ -129,11 +158,11 @@ async function abrirApp({ clave, resp, error } = {}) {
   const BlobOriginal = win.Blob;
   win.Blob = class extends BlobOriginal { constructor(partes, opts) { super(partes, opts); blobs.push(partes.map(String).join('')); } };
   if (clave) win.localStorage.setItem(CLAVE_ESTABLECIMIENTO, clave);
-  const ctl = { resp: resp || null, error: !!error, llamadas: [] };
+  const ctl = { resp: resp || null, error: !!error, llamadas: [], respObs: respObs || null, errorObs: !!errorObs, obsPendiente: !!obsPendiente };
   win.fetch = fabricarFetch(ctl);
   const codigo = Array.from(win.document.querySelectorAll('script')).map(s => s.textContent).filter(Boolean).join('\n');
   // Las variables let/const del script no se ven desde un eval aparte: se exponen dentro del mismo eval (como en probar_test_aislado.js).
-  try { win.eval(codigo + ';window.__geo = POTREROS_GEO; window.__climaCapas = () => _climaCapas; window.__estado = () => estado; window.__poligonos = () => poligonos; window.__config = () => CONFIG;'); }
+  try { win.eval(codigo + ';window.__geo = POTREROS_GEO; window.__climaCapas = () => _climaCapas; window.__estado = () => estado; window.__poligonos = () => poligonos; window.__config = () => CONFIG; window.__climaLeyendo = () => _climaLeyendo;'); }
   catch (e) { errores.push('ERROR AL CARGAR: ' + e.stack); }
   await dormir(150);
   return { win, dom, errores, ctl, poligonos, blobs };
@@ -160,6 +189,7 @@ const capasMapa = win => (typeof win.__climaCapas === 'function' ? win.__climaCa
   console.log('\n[2] la copia de prueba tiene el clima y su CSP deja salir solo al motor');
   const testHtml = leer(TEST);
   chequear('la-vuelta-test: tiene la ruta del motor', testHtml.includes('clima/v1'));
+  chequear('la-vuelta-test: versión 3.3-clima (sin 3.2-clima)', testHtml.includes('3.3-clima') && !testHtml.includes('3.2-clima'));
   chequear('la-vuelta-test: CONFIG trae climaUrl y climaCampo', testHtml.includes(`"climaUrl":"${WORKER}"`) && testHtml.includes('"climaCampo":"la-vuelta"'));
   const metaTest = (testHtml.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/) || [])[1] || '';
   const connect = ((metaTest.match(/connect-src ([^;]*)/) || [])[1] || '').trim().split(/\s+/);
@@ -505,6 +535,196 @@ const capasMapa = win => (typeof win.__climaCapas === 'function' ? win.__climaCa
   const stTp = ultimo2(tp.win, 'CERRO');
   chequear('parte tapada: conserva su estilo punteado de la app', !!stTp && stTp.dashArray === '4 4' && !resaltado(stTp), JSON.stringify(stTp));
   tp.dom.window.close();
+
+  /* ---------- 24. sección "Medido en INIA": nombre, distancia, lluvia, ETP, tabla y nota ---------- */
+  console.log('\n[24] sección "Medido en INIA"');
+  const ini = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()], inia()) } });
+  const ti = textoPanel(ini.win);
+  chequear('muestra "Medido en INIA (INIA Tacuarembó - La Magnolia, 50 km)"', ti.includes('Medido en INIA (INIA Tacuarembó - La Magnolia, 50 km)'), ti.slice(0, 300));
+  chequear('último dato 08/12, sin "(atrasado)"', ti.includes('Último dato: 08/12') && !ti.includes('(atrasado)'), ti.slice(0, 300));
+  chequear('lluvia de los últimos 7 días', ti.includes('Lluvia últimos 7 días: 12,3 mm'), ti.slice(0, 300));
+  chequear('lluvia de los últimos 30 días', ti.includes('Lluvia últimos 30 días: 40,1 mm'), ti.slice(0, 300));
+  chequear('agua que pierde el pasto (ETP) 7 días', ti.includes('Agua que pierde el pasto (ETP) 7 días: 18,4 mm'), ti.slice(0, 300));
+  chequear('sin helada: no aparece la línea', !ti.includes('Hubo helada'));
+  const tablaIni = ini.win.document.querySelector('#clima-contenido table.clima-tabla-inia');
+  const filasIni = tablaIni ? [...tablaIni.querySelectorAll('tbody tr')].map(r => r.textContent.replace(/\s+/g, ' ').trim()) : [];
+  chequear('tabla de INIA: últimos 7 días', filasIni.length === 7, filasIni.join(' | ') || 'sin tabla');
+  chequear('tabla de INIA: el día sin dato muestra —', filasIni.length === 7 && filasIni[4].includes('06/12/2026') && filasIni[4].includes('—'), filasIni.join(' | '));
+  chequear('tabla de INIA: el último día trae sus mm', filasIni.length === 7 && filasIni[6].includes('08/12/2026') && filasIni[6].includes('4 mm'), filasIni.join(' | '));
+  chequear('nota fija con la distancia', ti.includes('Medido a 50 km. No son mediciones del campo.'), ti.slice(0, 300));
+  chequear('la sección va después de los días del pronóstico y antes de la atribución',
+    ti.indexOf('Medido en INIA') > ti.indexOf('Próximas 72 h') && ti.indexOf('Medido en INIA') < ti.indexOf('Data from MET Norway'), ti.slice(0, 300));
+  chequear('atribución "Fuente: INIA GRAS…" cuando hay observado', ti.includes('Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)'), ti.slice(-300));
+  ini.dom.window.close();
+
+  /* ---------- 24b. casos del bloque INIA ---------- */
+  const nulo = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()]) } });
+  chequear('observado null: "Sin datos de INIA por ahora"', textoPanel(nulo.win).includes('Sin datos de INIA por ahora'), textoPanel(nulo.win).slice(0, 200));
+  chequear('observado null: no hay sección de INIA', !textoPanel(nulo.win).includes('Medido en INIA'));
+  nulo.dom.window.close();
+  const atrasado = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()], inia({ vencido: true })) } });
+  chequear('vencido: "Último dato: 08/12 (atrasado)"', textoPanel(atrasado.win).includes('Último dato: 08/12 (atrasado)'), textoPanel(atrasado.win).slice(0, 300));
+  atrasado.dom.window.close();
+  const helada = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()], inia({ helada_ultimos_7d: true })) } });
+  chequear('helada en 7 días: "Hubo helada en los últimos 7 días"', textoPanel(helada.win).includes('Hubo helada en los últimos 7 días'), textoPanel(helada.win).slice(0, 300));
+  helada.dom.window.close();
+  const faltan = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()], inia({ acumulados: {
+    lluvia_7d: { mm: 12.3, dias_con_dato: 7, dias_esperados: 7 }, lluvia_30d: { mm: 30.5, dias_con_dato: 28, dias_esperados: 30 }, etp_7d: { mm: 18.4, dias_con_dato: 7, dias_esperados: 7 } } })) } });
+  chequear('30 días con 28 de 30 datos: "(faltan 2 días)"', textoPanel(faltan.win).includes('Lluvia últimos 30 días: 30,5 mm (faltan 2 días)'), textoPanel(faltan.win).slice(0, 300));
+  faltan.dom.window.close();
+  const escIni = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()], inia({ estacion: { nombre: '<img src=x onerror="alert(1)">', distancia_km: 50 } })) } });
+  const contEsc = escIni.win.document.getElementById('clima-contenido');
+  chequear('nombre de la estación: no se crea ningún <img>', !!contEsc && contEsc.querySelector('img') === null);
+  chequear('nombre de la estación: se muestra literal', !!contEsc && contEsc.textContent.includes('<img src=x onerror="alert(1)">'));
+  escIni.dom.window.close();
+  const sinObsAtrib = respuesta([alerta()], null);
+  sinObsAtrib.fuentes.push({ id: 'inia-gras', atribucion: 'Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)', ultima_ok: null, ultimo_error: null });
+  const sa = await abrirApp({ clave: CLAVE, resp: { status: 200, body: sinObsAtrib } });
+  chequear('sin observado, la atribución de INIA no aparece', !textoPanel(sa.win).includes('INIA GRAS'), textoPanel(sa.win).slice(0, 200));
+  sa.dom.window.close();
+
+  /* ---------- 25. "Lluvia: campo vs INIA (últimos 30 días)" ---------- */
+  console.log('\n[25] "Lluvia: campo vs INIA (últimos 30 días)"');
+  const LLUVIA_INIA = { '2026-11-03': 20.3, '2026-11-04': 0.5, '2026-11-07': 3, '2026-11-10': 10 };
+  const largo = diasINIA(10, '2026-11-10', iso => (iso in LLUVIA_INIA ? LLUVIA_INIA[iso] : 0));
+  const regLluvia = (fecha, mm) => ({ id: 'r' + fecha + '-' + mm, fecha: fecha, mm: mm, dispositivo: 'celu', usuario: 'Pedro' });
+  const respCmp = { status: 200, body: respuesta([alerta()], inia()) };
+  const obsLargo = { status: 200, body: { observado: inia({ dias: largo }) } };
+  const cmp = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: obsLargo });
+  cmp.win.__estado().lluvias.push(regLluvia('04/11/2026', 40), regLluvia('06/11/2026', 5), regLluvia('06/11/2026', 2.5));
+  cmp.win.climaRender();
+  const filasL = w => [...w.document.querySelectorAll('#clima-contenido .clima-fila-lluvia')].map(e => e.textContent.replace(/\s+/g, ' ').trim());
+  const L = filasL(cmp.win);
+  const tc = textoPanel(cmp.win);
+  chequear('encabezado "Lluvia: campo vs INIA (últimos 10 días)" (INIA de 10 días)', tc.includes('Lluvia: campo vs INIA (últimos 10 días)'), tc.slice(0, 200));
+  chequear('línea de explicación de la mañana siguiente', tc.includes('El campo anota la lluvia a la mañana siguiente; por eso se compara con INIA del día anterior y ese día.'));
+  chequear('04/11: "Campo 40 mm · INIA 20,8 mm" (INIA 03/11 + 04/11)', L.some(f => f.includes('Campo 40 mm · INIA 20,8 mm')), L.join(' | '));
+  chequear('06/11: dos registros se suman ("Campo 7,5 mm")', L.some(f => f.startsWith('06/11 · Campo 7,5 mm · INIA 0 mm')), L.join(' | '));
+  chequear('10/11: INIA 10 mm sin registro en el campo', L.some(f => f.includes('10/11 · Campo — · INIA 10 mm (sin registro en el campo)')), L.join(' | '));
+  chequear('07/11: INIA 3 mm sin registro no da fila', !L.some(f => f.startsWith('07/11')), L.join(' | '));
+  chequear('03/11: INIA 20,3 mm cubierto por el registro del 04/11, no da fila', !L.some(f => f.startsWith('03/11')), L.join(' | '));
+  chequear('orden: más nuevas primero (10/11, 06/11, 04/11)', L.length === 3 && L[0].startsWith('10/11') && L[1].startsWith('06/11') && L[2].startsWith('04/11'), L.join(' | '));
+  chequear('totales: "Total campo: 47,5 mm · Total INIA: 33,8 mm"', tc.includes('Total campo: 47,5 mm · Total INIA: 33,8 mm'), tc.slice(0, 400));
+  chequear('con registros no aparece el aviso de "no hay lluvias"', !tc.includes('No hay lluvias registradas en el campo en estos días'));
+  cmp.dom.window.close();
+
+  const sinReg = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: obsLargo });
+  chequear('sin registros del campo en la ventana: lo dice', textoPanel(sinReg.win).includes('No hay lluvias registradas en el campo en estos días'), textoPanel(sinReg.win).slice(0, 200));
+  sinReg.dom.window.close();
+
+  const muchos = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: { status: 200, body: { observado: inia({ dias: diasINIA(22, '2026-11-10', () => 0) }) } } });
+  for(let i = 0; i < 22; i++){
+    const d = new Date(Date.UTC(2026, 9, 20 + i));
+    muchos.win.__estado().lluvias.push(regLluvia(`${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`, 1));
+  }
+  muchos.win.climaRender();
+  const LM = filasL(muchos.win);
+  chequear('como máximo 15 filas', LM.length === 15, 'filas: ' + LM.length);
+  chequear('las 15 filas son las más nuevas (empieza 10/11 y termina 27/10)', LM.length === 15 && LM[0].startsWith('10/11') && LM[14].startsWith('27/10'), LM.join(' | '));
+  chequear('los totales cuentan todas las filas, no solo las 15 (el 20/10 queda fuera: su día anterior no está)', textoPanel(muchos.win).includes('Total campo: 21 mm'), textoPanel(muchos.win).slice(0, 400));
+  muchos.dom.window.close();
+
+  /* ---------- 26. /observado va después de /resumen, con la clave; si falla se conserva el anterior ---------- */
+  console.log('\n[26] /observado después de /resumen, con la clave; si falla se conserva el anterior');
+  const CLAVE_CACHE_LV = 'la_vuelta_test_clima_v1';
+  const fo = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: obsLargo });
+  chequear('el segundo pedido es /observado, con la clave',
+    fo.ctl.llamadas.length >= 2 && fo.ctl.llamadas[0].url === WORKER + '/clima/v1/la-vuelta/resumen'
+      && fo.ctl.llamadas[1].url === WORKER + '/clima/v1/la-vuelta/observado' && fo.ctl.llamadas[1].clave === CLAVE,
+    JSON.stringify(fo.ctl.llamadas.slice(0, 2)));
+  const cacheFo = () => JSON.parse(fo.win.localStorage.getItem(CLAVE_CACHE_LV) || 'null');
+  chequear('observado_largo queda dentro de cache.datos (10 días)', !!cacheFo() && !!cacheFo().datos.observado_largo && cacheFo().datos.observado_largo.dias.length === 10,
+    JSON.stringify(cacheFo() && cacheFo().datos.observado_largo || null).slice(0, 200));
+  fo.ctl.errorObs = true;
+  await fo.win.climaLeer('manual');
+  chequear('si /observado falla, se conserva el observado_largo anterior', !!cacheFo() && !!cacheFo().datos.observado_largo && cacheFo().datos.observado_largo.dias.length === 10);
+  chequear('si solo falla /observado, no hay mensaje de error',
+    !textoPanel(fo.win).includes('Sin conexión') && !textoPanel(fo.win).includes('tuvo un error') && textoPanel(fo.win).includes('Tormentas fuertes'), textoPanel(fo.win).slice(0, 200));
+  fo.dom.window.close();
+  const bare = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: { status: 200, body: inia({ dias: largo }) } });
+  const cb = JSON.parse(bare.win.localStorage.getItem(CLAVE_CACHE_LV) || 'null');
+  chequear('si /observado trae el bloque sin envoltorio, también se guarda', !!cb && !!cb.datos.observado_largo && cb.datos.observado_largo.dias.length === 10);
+  bare.dom.window.close();
+  const f401 = await abrirApp({ clave: CLAVE, resp: { status: 401, body: { error: { codigo: 'clave_invalida', mensaje: 'no' } } }, respObs: obsLargo });
+  chequear('con resumen 401 no se pide /observado', f401.ctl.llamadas.length === 1, 'pedidos: ' + f401.ctl.llamadas.length);
+  f401.dom.window.close();
+
+  /* ---------- 27. /observado no frena el resumen: se pinta igual, la marca se libera; si llega después, aparece la comparación ---------- */
+  console.log('\n[27] /observado pendiente: el resumen ya se ve, la marca se libera y la comparación aparece cuando llega');
+  const nb = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()]) }, respObs: { status: 200, body: { observado: inia({ dias: largo }) } }, obsPendiente: true });
+  const tNb = textoPanel(nb.win);
+  chequear('con /observado pendiente, el resumen ya se ve', tNb.includes('Tormentas fuertes') && /Datos al \d{2}\/\d{2}\/\d{4}/.test(tNb), tNb.slice(0, 200));
+  chequear('con /observado pendiente, la marca de lectura ya está libre', nb.win.__climaLeyendo() === false, String(nb.win.__climaLeyendo()));
+  chequear('con /observado pendiente, todavía no hay comparación', !tNb.includes('Lluvia: campo vs INIA'), tNb.slice(0, 200));
+  nb.win.__estado().lluvias.push(regLluvia('04/11/2026', 40));
+  nb.win.climaRender();
+  chequear('/observado quedó pedido (una sola vez, con la clave)', nb.ctl.llamadas.filter(c => c.url.endsWith('/observado')).length === 1, JSON.stringify(nb.ctl.llamadas));
+  if (typeof nb.ctl.liberarObs === 'function') nb.ctl.liberarObs();
+  await dormir(80);
+  chequear('cuando llega /observado, aparece la comparación', textoPanel(nb.win).includes('Lluvia: campo vs INIA (últimos 10 días)'), textoPanel(nb.win).slice(0, 200));
+  chequear('la marca de lectura sigue libre después de /observado', nb.win.__climaLeyendo() === false);
+  nb.dom.window.close();
+
+  /* ---------- 27b. /observado que nunca responde: se corta por tiempo, sin error y sin frenar ---------- */
+  console.log('\n[27b] /observado que nunca responde: corte por tiempo, sin error');
+  const to = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()]) }, obsPendiente: true });
+  to.win.CLIMA_OBS_TIMEOUT_MS = 60;
+  const retTo = await Promise.race([to.win.climaLeer('manual'), dormir(1000).then(() => 'colgado')]);
+  chequear('climaLeer vuelve sin esperar a /observado', retTo === true, String(retTo));
+  chequear('la marca de lectura queda libre al volver', to.win.__climaLeyendo() === false);
+  await dormir(150);
+  const tTo = textoPanel(to.win);
+  chequear('tras el corte: el resumen sigue en pantalla, sin mensaje de error', tTo.includes('Tormentas fuertes') && !tTo.includes('Sin conexión') && !tTo.includes('tuvo un error'), tTo.slice(0, 200));
+  const cTo = JSON.parse(to.win.localStorage.getItem(CLAVE_CACHE_LV) || 'null');
+  chequear('tras el corte: la caché no trae observado_largo', !!cTo && cTo.datos.observado_largo === undefined, JSON.stringify(cTo && cTo.datos.observado_largo));
+  to.dom.window.close();
+
+  /* ---------- 25w. ventana: últimos 30 días de INIA; el día D cuenta si D-1 está dentro de la ventana ---------- */
+  console.log('\n[25w] ventana de 30 días de INIA; el día D cuenta solo si D-1 está dentro');
+  const largo35 = diasINIA(35, '2026-11-10', () => 1);
+  const w35 = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: { status: 200, body: { observado: inia({ dias: largo35 }) } } });
+  w35.win.__estado().lluvias.push(regLluvia('10/10/2026', 3), regLluvia('12/10/2026', 5), regLluvia('13/10/2026', 2));
+  w35.win.climaRender();
+  const TW = textoPanel(w35.win);
+  const LW = filasL(w35.win);
+  chequear('título con 30 días (la ventana se recorta a 30)', TW.includes('Lluvia: campo vs INIA (últimos 30 días)'), TW.slice(0, 200));
+  chequear('registro del 10/10, antes de la ventana, no da fila', !LW.some(f => f.startsWith('10/10')), LW.join(' | '));
+  chequear('registro del 12/10: su día anterior (11/10) queda fuera, no da fila', !LW.some(f => f.startsWith('12/10')), LW.join(' | '));
+  chequear('registro del 13/10: su día anterior (12/10) está dentro, sí da fila', LW.some(f => f.startsWith('13/10 · Campo 2 mm · INIA 2 mm')), LW.join(' | '));
+  chequear('totales solo con lo que cae en la ventana', TW.includes('Total campo: 2 mm · Total INIA: 30 mm'), TW.slice(0, 400));
+  w35.dom.window.close();
+
+  /* ---------- 25i. registros inválidos del campo se ignoran (fecha, mm) ---------- */
+  console.log('\n[25i] registros del campo inválidos se ignoran (fecha, mm)');
+  const inv = await abrirApp({ clave: CLAVE, resp: respCmp, respObs: obsLargo });
+  inv.win.__estado().lluvias.push(regLluvia('04/11/2026', 40), regLluvia('06/11/2026', 5), regLluvia('06/11/2026', 2.5));
+  inv.win.__estado().lluvias.push(regLluvia('45/11/2026', 9), regLluvia('04/13/2026', 9), regLluvia('xx/11/2026', 9),
+    regLluvia('07/11/2026', 0), regLluvia('08/11/2026', -3), regLluvia('09/11/2026', 'abc'));
+  inv.win.climaRender();
+  const LI = filasL(inv.win);
+  const TI = textoPanel(inv.win);
+  chequear('fecha inválida (día 45, mes 13, texto) no da fila', !LI.some(f => f.includes('Campo 9 mm')), LI.join(' | '));
+  chequear('mm 0, negativo o no numérico no dan fila', !LI.some(f => f.startsWith('07/11') || f.startsWith('08/11') || f.startsWith('09/11')), LI.join(' | '));
+  chequear('los totales no cambian con los inválidos', TI.includes('Total campo: 47,5 mm · Total INIA: 33,8 mm'), TI.slice(0, 400));
+  inv.dom.window.close();
+
+  /* ---------- 28. atribución de INIA cuando hay observado, aunque fuentes no la traiga ---------- */
+  console.log('\n[28] atribución de INIA con observado y sin entrada en fuentes');
+  const sinEntrada = respuesta([alerta()], inia());
+  sinEntrada.fuentes = sinEntrada.fuentes.filter(f => f.id !== 'inia-gras');
+  const at = await abrirApp({ clave: CLAVE, resp: { status: 200, body: sinEntrada } });
+  chequear('muestra "Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)"', textoPanel(at.win).includes('Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)'), textoPanel(at.win).slice(-200));
+  at.dom.window.close();
+
+  /* ---------- 29. tabla de INIA: los últimos 7 días salen ordenados por fecha ---------- */
+  console.log('\n[29] tabla de INIA ordenada por fecha aunque venga desordenada');
+  const desordenado = diasINIA(10, '2026-12-08', () => 0).reverse();
+  const dsd = await abrirApp({ clave: CLAVE, resp: { status: 200, body: respuesta([alerta()], inia({ dias: desordenado })) } });
+  const tb = dsd.win.document.querySelector('#clima-contenido table.clima-tabla-inia');
+  const fb = tb ? [...tb.querySelectorAll('tbody tr')].map(r => r.textContent.replace(/\s+/g, ' ').trim()) : [];
+  chequear('primera fila 02/12/2026', fb.length === 7 && fb[0].includes('02/12/2026'), fb.join(' | ') || 'sin tabla');
+  chequear('última fila 08/12/2026', fb.length === 7 && fb[6].includes('08/12/2026'), fb.join(' | ') || 'sin tabla');
+  dsd.dom.window.close();
 
   console.log('\n' + (fallas ? fallas + ' verificacion(es) fallaron' : 'Todo OK'));
   process.exit(fallas ? 1 : 0);

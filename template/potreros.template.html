@@ -20926,6 +20926,129 @@ function climaPotrerosEnZona(anillos){
   });
   return salida;
 }
+/* INIA (observado): medido en la estación de INIA (GRAS), a cierta distancia del campo. No son mediciones del campo. */
+/* Número con coma decimal (1 decimal). null/no numérico = guion. */
+function climaDec(n, suf){
+  if(typeof n !== 'number' || !isFinite(n)) return '—';
+  return String(Math.round(n * 10) / 10).replace('.', ',') + (suf || '');
+}
+function climaDdmmIso(iso){ return String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7); }
+/* "dd/mm/yyyy" (estado.lluvias) -> "yyyy-mm-dd". Null si no se puede leer. */
+function climaIsoDeDMY(f){
+  const p = String(f || '').split('/');
+  if(p.length !== 3 || !/^\d{1,2}$/.test(p[0]) || !/^\d{1,2}$/.test(p[1]) || !/^\d{4}$/.test(p[2])) return null;
+  const d = +p[0], m = +p[1], y = +p[2];
+  if(d < 1 || d > 31 || m < 1 || m > 12) return null;
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+/* Días entre dos fechas ISO (b - a). */
+function climaDiasEntre(a, b){
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+}
+/* Suma n días a una fecha ISO (aritmética en UTC: no depende de la hora local). */
+function climaIsoMas(iso, n){
+  const p = String(iso).split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+}
+/* Suma de los números de la lista; null si ninguno es un número. */
+function climaSumaMm(vals){
+  const ok = vals.filter(v => typeof v === 'number' && isFinite(v));
+  return ok.length ? ok.reduce((s, v) => s + v, 0) : null;
+}
+/* Campo vs INIA. Cada día con registro del campo (suma de sus registros) se compara con INIA del día anterior más ese día,
+   porque el campo anota la lluvia a la mañana siguiente. Ventana: de la primera fecha de INIA a la última + 1 día.
+   Un día de INIA con 5 mm o más que no tiene registro del campo ni ese día ni al siguiente va como fila aparte. */
+function climaCompararLluvias(dias, lluvias){
+  const validos = dias.filter(d => d && typeof d.fecha === 'string');
+  if(!validos.length) return null;
+  const ultima = validos.reduce((m, d) => (d.fecha > m ? d.fecha : m), validos[0].fecha);
+  const primeraDatos = validos.reduce((m, d) => (d.fecha < m ? d.fecha : m), validos[0].fecha);
+  const hace29 = climaIsoMas(ultima, -29);
+  const inicio = primeraDatos > hace29 ? primeraDatos : hace29;
+  const inia = {};
+  let totalInia = 0;
+  validos.forEach(d => {
+    if(d.fecha < inicio || d.fecha > ultima) return;
+    const mm = (typeof d.lluvia_mm === 'number' && isFinite(d.lluvia_mm)) ? d.lluvia_mm : null;
+    inia[d.fecha] = mm;
+    if(mm !== null) totalInia += mm;
+  });
+  const campo = {};
+  (Array.isArray(lluvias) ? lluvias : []).forEach(l => {
+    const iso = climaIsoDeDMY(l && l.fecha);
+    if(!iso || !l || typeof l.mm !== 'number' || !isFinite(l.mm) || l.mm <= 0) return;
+    campo[iso] = (campo[iso] || 0) + l.mm;
+  });
+  const filas = [];
+  let totalCampo = 0;
+  const primeraFarm = climaIsoMas(inicio, 1), ultimaFarm = climaIsoMas(ultima, 1);
+  Object.keys(campo).forEach(iso => {
+    if(iso < primeraFarm || iso > ultimaFarm) return;
+    totalCampo += campo[iso];
+    filas.push({fecha: iso, campo: campo[iso], inia: climaSumaMm([inia[climaIsoMas(iso, -1)], inia[iso]])});
+  });
+  validos.forEach(d => {
+    if(d.fecha < inicio || d.fecha > ultima) return;
+    if(typeof d.lluvia_mm !== 'number' || !isFinite(d.lluvia_mm) || d.lluvia_mm < 5) return;
+    if(campo[d.fecha] !== undefined || campo[climaIsoMas(d.fecha, 1)] !== undefined) return;
+    filas.push({fecha: d.fecha, campo: null, inia: d.lluvia_mm});
+  });
+  filas.sort((a, b) => (a.fecha < b.fecha ? 1 : (a.fecha > b.fecha ? -1 : 0)));
+  return {filas: filas, totalCampo: totalCampo, totalInia: totalInia, dias: climaDiasEntre(inicio, ultima) + 1};
+}
+function climaFilaLluvia(f){
+  const dd = climaDdmmIso(f.fecha);
+  if(f.campo !== null){
+    return `<div class="clima-fila-lluvia" style="font-size:13px;padding:2px 0;">${esc(dd)} · Campo ${esc(climaDec(f.campo, ' mm'))} · INIA ${esc(climaDec(f.inia, ' mm'))} <span style="color:var(--texto-suave);font-size:12px;">(día anterior + ese día)</span></div>`;
+  }
+  return `<div class="clima-fila-lluvia" style="font-size:13px;padding:2px 0;">${esc(dd)} · Campo — · INIA ${esc(climaDec(f.inia, ' mm'))} <span style="color:var(--texto-suave);font-size:12px;">(sin registro en el campo)</span></div>`;
+}
+/* Sección "Medido en INIA": estación, último dato, lluvia 7 y 30 días, ETP, helada, 7 días y nota fija. */
+function climaHtmlInia(datos){
+  const o = datos.observado;
+  if(!o || typeof o !== 'object') return '<p class="modal-info">Sin datos de INIA por ahora</p>';
+  const dist = (o.estacion && typeof o.estacion.distancia_km === 'number') ? String(o.estacion.distancia_km) : '?';
+  const nombre = (o.estacion && o.estacion.nombre) ? o.estacion.nombre : 'estación';
+  const ac = o.acumulados || {};
+  const faltan = v => {
+    if(!v || typeof v.dias_con_dato !== 'number' || typeof v.dias_esperados !== 'number' || v.dias_con_dato >= v.dias_esperados) return '';
+    const n = v.dias_esperados - v.dias_con_dato;
+    return ` (faltan ${n} ${n === 1 ? 'día' : 'días'})`;
+  };
+  const ult = /^\d{4}-\d{2}-\d{2}/.test(String(o.ultima_fecha || '')) ? climaDdmmIso(o.ultima_fecha) : '—';
+  let h = `<h4 style="margin:10px 0 4px;">Medido en INIA (${esc(nombre)}, ${esc(dist)} km)</h4>`;
+  h += `<div>Último dato: ${esc(ult)}${o.vencido ? ' (atrasado)' : ''}</div>`;
+  h += `<div>Lluvia últimos 7 días: <b>${esc(climaDec((ac.lluvia_7d || {}).mm, ' mm'))}</b>${esc(faltan(ac.lluvia_7d))}</div>`;
+  h += `<div>Lluvia últimos 30 días: <b>${esc(climaDec((ac.lluvia_30d || {}).mm, ' mm'))}</b>${esc(faltan(ac.lluvia_30d))}</div>`;
+  h += `<div>Agua que pierde el pasto (ETP) 7 días: <b>${esc(climaDec((ac.etp_7d || {}).mm, ' mm'))}</b></div>`;
+  if(o.helada_ultimos_7d === true) h += '<div style="color:#8f5f12;font-weight:600;">Hubo helada en los últimos 7 días</div>';
+  const ultimos = (Array.isArray(o.dias) ? o.dias : []).filter(d => d && typeof d.fecha === 'string')
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : (a.fecha > b.fecha ? 1 : 0))).slice(-7);
+  if(ultimos.length){
+    h += '<table class="clima-tabla-inia" style="width:100%;font-size:13px;border-collapse:collapse;margin-top:6px;"><thead><tr><th style="text-align:left;">Fecha</th><th style="text-align:right;">Lluvia</th><th style="text-align:right;">Máx</th><th style="text-align:right;">Mín</th></tr></thead><tbody>';
+    ultimos.forEach(d => {
+      h += `<tr><td>${esc(fechaISOaDisplay(d.fecha))}</td><td style="text-align:right;">${esc(climaDec(d.lluvia_mm, ' mm'))}</td><td style="text-align:right;">${esc(climaDec(d.temp_max, '°'))}</td><td style="text-align:right;">${esc(climaDec(d.temp_min, '°'))}</td></tr>`;
+    });
+    h += '</tbody></table>';
+  }
+  h += `<p class="modal-info" style="font-size:12px;margin-top:6px;">Medido a ${esc(dist)} km. ${esc(o.nota_fija || '')}</p>`;
+  return h;
+}
+/* Sección "Lluvia: campo vs INIA (últimos 30 días)". Usa observado_largo (hasta 35 días) o, si no hay, observado. */
+function climaHtmlCampoVsInia(datos){
+  const ob = (datos.observado_largo && Array.isArray(datos.observado_largo.dias)) ? datos.observado_largo : datos.observado;
+  if(!ob || !Array.isArray(ob.dias)) return '';
+  const cmp = climaCompararLluvias(ob.dias, (typeof estado !== 'undefined' && estado) ? estado.lluvias : []);
+  if(!cmp) return '';
+  const enVentana = cmp.filas.some(f => f.campo !== null);
+  let h = `<h4 style="margin:10px 0 4px;">Lluvia: campo vs INIA (últimos ${cmp.dias} días)</h4>`;
+  h += '<p class="modal-info" style="font-size:12px;">El campo anota la lluvia a la mañana siguiente; por eso se compara con INIA del día anterior y ese día.</p>';
+  if(!enVentana) h += '<p class="modal-info">No hay lluvias registradas en el campo en estos días</p>';
+  cmp.filas.slice(0, 15).forEach(f => { h += climaFilaLluvia(f); });
+  h += `<div style="margin-top:6px;">Total campo: <b>${esc(climaDec(cmp.totalCampo, ' mm'))}</b> · Total INIA: <b>${esc(climaDec(cmp.totalInia, ' mm'))}</b></div>`;
+  return h;
+}
 function climaRender(){
   const cont = document.getElementById('clima-contenido');
   if(!cont) return;
@@ -20983,12 +21106,17 @@ function climaRender(){
         if(dias.some(d => d.lluvia_parcial)) h += '<p class="modal-info">* lluvia parcial: el pronóstico de ese día está incompleto.</p>';
       }
     }
+    /* INIA: medido en la estación de INIA, no en el campo */
+    h += climaHtmlInia(datos);
+    h += climaHtmlCampoVsInia(datos);
     /* Atribución (obligatoria por licencia) */
     const atrib = [];
     (Array.isArray(datos.fuentes) ? datos.fuentes : []).forEach(f => {
+      if(f && f.id === 'inia-gras' && !datos.observado) return;
       if(f && f.atribucion && atrib.indexOf(String(f.atribucion)) < 0) atrib.push(String(f.atribucion));
     });
     if(cls.vigentes.some(a => a.fuente === 'INUMET') && atrib.indexOf('Fuente: INUMET') < 0) atrib.push('Fuente: INUMET');
+    if(datos.observado && atrib.indexOf('Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)') < 0) atrib.push('Fuente: INIA GRAS – Banco de Datos Agroclimáticos (gras.inia.uy)');
     if(atrib.length) h += '<p class="modal-info" style="font-size:12px;margin-top:10px;">' + atrib.map(x => esc(x)).join('<br>') + '</p>';
   }
   cont.innerHTML = h;
@@ -21117,6 +21245,31 @@ function climaTick(){
   climaActualizarBanner();
   if(cambio) climaPintarMapa();
 }
+/* INIA: /observado sin frenar el resumen. Si no llega en CLIMA_OBS_TIMEOUT_MS, o falla, no hace nada. */
+var CLIMA_OBS_TIMEOUT_MS = 8000;
+async function climaPedirObservado(clave){
+  let timer = null, abort = null;
+  try{
+    const init = { headers: { 'x-clave-clima': clave }, cache: 'no-store' };
+    if(typeof AbortController === 'function'){ abort = new AbortController(); init.signal = abort.signal; }
+    const pedido = fetch(CONFIG.climaUrl + '/clima/v1/' + CONFIG.climaCampo + '/observado', init).then(async r => {
+      if(r.status !== 200) return undefined;
+      const jo = await r.json();
+      if(!jo || typeof jo !== 'object') return undefined;
+      return Object.prototype.hasOwnProperty.call(jo, 'observado') ? jo.observado : jo;
+    });
+    const limite = new Promise((_, rechazo) => { timer = setTimeout(() => { try{ if(abort) abort.abort(); }catch(e){} rechazo(new Error('timeout')); }, CLIMA_OBS_TIMEOUT_MS); });
+    const obs = await Promise.race([pedido, limite]);
+    if(obs === undefined) return;
+    const c = climaCache();
+    if(!c) return;
+    c.datos.observado_largo = obs;
+    climaGuardarCache(c);
+    climaRender();
+    climaPintarMapa();
+  }catch(e){}
+  finally{ if(timer !== null) clearTimeout(timer); }
+}
 /* Pide el pronóstico al motor. Sin clave no pide nada. Nunca tira error: si algo falla, deja la caché y avisa. */
 async function climaLeer(){
   try{
@@ -21125,6 +21278,7 @@ async function climaLeer(){
     const clave = climaClave();
     if(!clave) return false;
     _climaLeyendo = true;
+    let pedirObs = false;
     try{
       if(!navigator.onLine || typeof fetch !== 'function') throw new TypeError('sin conexion');
       const url = CONFIG.climaUrl + '/clima/v1/' + CONFIG.climaCampo + '/resumen';
@@ -21132,7 +21286,11 @@ async function climaLeer(){
       if(r.status === 200){
         const datos = await r.json();
         if(!datos || typeof datos !== 'object') throw new TypeError('respuesta vacía');
+        /* INIA: el resumen no espera a /observado. Se guarda con el observado_largo anterior, y /observado se pide aparte. */
+        const previa = climaCache();
+        if(previa && previa.datos && previa.datos.observado_largo !== undefined) datos.observado_largo = previa.datos.observado_largo;
         climaGuardarCache({ leidoEn: new Date().toISOString(), datos: datos });
+        pedirObs = true;
         _climaMensaje = '';
       }else if(r.status === 401){
         _climaMensaje = 'La clave del clima no es válida';
@@ -21148,6 +21306,7 @@ async function climaLeer(){
     }
     climaRender();
     climaPintarMapa();
+    if(pedirObs) climaPedirObservado(clave);
     return true;
   }catch(e){
     _climaLeyendo = false;
