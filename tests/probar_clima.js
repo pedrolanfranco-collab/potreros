@@ -222,7 +222,20 @@ const connectSrc = html => {
     const tCmp = textoDe(cmp.win, 'clima-contenido');
     chequear(`${carpeta}: sale la sección "Medido en INIA"`, tCmp.includes('Medido en INIA'), tCmp.slice(0, 200));
     chequear(`${carpeta}: sale "Lluvia: campo vs INIA" con total`, tCmp.includes('Lluvia: campo vs INIA') && tCmp.includes('Total campo:'), tCmp.slice(-300));
+    /* Orden del panel (13/12/2026, pedido de Pedro): el pronóstico de Yr va primero y con su nombre. */
+    const iPron = tCmp.indexOf('Pronóstico (Yr)'), iAvisos = tCmp.indexOf('Avisos de INUMET'), iInia = tCmp.indexOf('Medido en INIA');
+    chequear(`${carpeta}: el panel tiene el título "Pronóstico (Yr)"`, iPron >= 0, tCmp.slice(0, 200));
+    chequear(`${carpeta}: el pronóstico va antes que los avisos y que INIA`, iPron >= 0 && iPron < iAvisos && iPron < iInia, `pron ${iPron} avisos ${iAvisos} inia ${iInia}`);
     cmp.dom.window.close();
+
+    /* Un aviso que cubre todo el campo dice "Todos los potreros" en vez de la lista entera. */
+    const ENORME = [[-33, -58], [-33, -53], [-30, -53], [-30, -58], [-33, -58]];
+    const todo = await abrirApp(abs, d, { clave: CLAVE_CAMPO, resp: { status: 200, body: respuesta([alerta({ poligonos: [ENORME] })]) } });
+    await dormir(50);
+    if (typeof todo.win.climaRender === 'function') todo.win.climaRender();
+    const tTodo = textoDe(todo.win, 'clima-contenido');
+    chequear(`${carpeta}: aviso sobre todo el campo dice "Todos los potreros"`, tTodo.includes('Potreros en la zona: todos los potreros del mapa') && !tTodo.includes('Potreros en la zona: todos los potreros del mapa,'), tTodo.slice(0, 400));
+    todo.dom.window.close();
 
     ab.dom.window.close();
   }
