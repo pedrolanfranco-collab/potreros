@@ -289,6 +289,24 @@ cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantida
 chequear("entore con tarea de fin hecha no cuenta como abierto (queda solo Otoño)",
          cod == 0 and "Otoño 2026" in out, (cod, err, out))
 
+# 13/12/2026 (6A): el cierre es del entore. Cerrado propio sin tarea hecha = cerrado; abierto propio con la tarea
+# hecha = abierto; un entore_editado de una version vieja (sin `cerrado`) no lo cambia.
+ENT_PROPIO = {"tipo": "entore", "detalle": {"id": "ef000000-0000-4000-8000-000000000005", "nombre": "Propio",
+                                            "fechaInicio": "01/10/2026", "tareaFinId": "fin-p", "fechaFin": "31/01/2027",
+                                            "cerrado": False}}
+CIERRE_PROPIO = {"tipo": "entore_editado", "detalle": dict(ENT_PROPIO["detalle"], cerrado=True)}
+EDIT_VIEJO = {"tipo": "entore_editado", "detalle": {"id": "ef000000-0000-4000-8000-000000000005", "nombre": "Propio",
+                                                    "fechaInicio": "01/10/2026", "tareaFinId": "fin-p"}}
+HECHA_FIN_P = {"tipo": "tarea_hecha", "detalle": {"id": "fin-p", "fechaHecha": "01/12/2026"}}
+fake = FakeSupa(entores=[ENT_A, ENT_PROPIO, CIERRE_PROPIO, EDIT_VIEJO])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("entore cerrado con su dato propio (sin tarea hecha) no cuenta como abierto, aunque llegue una edicion vieja",
+         cod == 0 and "Otoño 2026" in out, (cod, err, out))
+fake = FakeSupa(entores=[ENT_PROPIO, HECHA_FIN_P])
+cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5"], fake)
+chequear("entore abierto con su dato propio sigue abierto aunque la tarea de fin este hecha",
+         cod == 0 and "Propio" in out, (cod, err, out))
+
 fake = FakeSupa(entores=[ENT_A, ENT_CERRADO, HECHA_FIN_C])
 cod, out, err = correr(["--tipo", "entore-vacas", "--via", "natural", "--cantidad", "5",
                         "--entore", "viejo"], fake)
