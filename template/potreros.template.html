@@ -21053,6 +21053,12 @@ function climaDentro(lat, lon, coords){
   }
   return dentro;
 }
+/* Cuántos potreros cuenta climaPotrerosEnZona como máximo (los mismos que mira: sin dobles y con polígono). */
+function climaTotalPotreros(){
+  if(typeof POTREROS_GEO === 'undefined') return Infinity;
+  const n = POTREROS_GEO.filter(p => p && Array.isArray(p.coords) && p.coords.length >= 3 && !esDoble(p.nombre)).length;
+  return n > 1 ? n : Infinity;
+}
 function climaPotrerosEnZona(anillos){
   const salida = [];
   if(!Array.isArray(anillos) || typeof POTREROS_GEO === 'undefined') return salida;
@@ -21211,29 +21217,9 @@ function climaRender(){
     const datos = cache.datos;
     const viejo = (Date.now() - Date.parse(datos.generado_en || cache.leidoEn)) > CLIMA_VIEJO_MS || !!(datos.pronostico && datos.pronostico.vencido);
     h += `<p class="modal-info" style="font-weight:600;">Datos al ${esc(textoFechaCopia(datos.generado_en || cache.leidoEn))}${viejo ? ' (viejos)' : ''}</p>`;
-    /* Avisos */
-    const cls = climaVigentesDe(datos);
-    h += '<h4 style="margin:10px 0 4px;">Avisos de INUMET</h4>';
-    if(!cls.vigentes.length) h += '<p class="modal-info">Sin avisos de INUMET vigentes</p>';
-    cls.vigentes.forEach(a => {
-      const zona = climaPotrerosEnZona(a.poligonos);
-      const nivel = a.nivel_afectacion === 'zona_comprende_campo' ? 'La zona del aviso cubre el campo'
-        : (a.nivel_afectacion === 'departamental' ? 'Aviso para el departamento (Rivera)' : 'Aviso de INUMET (ver el detalle en INUMET)');
-      const niv = climaNivelDe(a), P = CLIMA_PALETA[niv.nivel];
-      const enlace = String(a.url || '').startsWith('https://www.inumet.gub.uy/') ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ver en INUMET</a>` : '';
-      h += `<div style="border-left:4px solid ${P.fondo};padding:4px 8px;margin:6px 0;">`
-        + `<div style="font-weight:700;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${P.fondo};margin-right:6px;vertical-align:middle;"></span>${esc(a.event || 'Aviso')}</div>`
-        + `<div>Desde ${esc(climaHora(a.onset))} hasta ${esc(climaHora(a.expires))}</div>`
-        + `<div>${esc(nivel)}</div>`
-        + `<div>${zona.length ? 'Potreros en la zona: ' + esc(zona.join(', ')) : 'Ningún potrero del mapa cae en la zona del aviso'}</div>`
-        + `<div style="margin-top:4px;">${esc(a.aviso || '')}</div>`
-        + (niv.estimado ? '<div style="font-size:12px;color:#8f5f12;">color estimado por severidad (INUMET no publica tabla)</div>' : '')
-        + (enlace ? `<div>${enlace}</div>` : '')
-        + '</div>';
-    });
-    /* Lluvia */
+    /* Pronóstico de Yr: va primero (pedido de Pedro, 13/12/2026) */
     const pr = datos.pronostico;
-    h += '<h4 style="margin:10px 0 4px;">Lluvia</h4>';
+    h += '<h4 style="margin:10px 0 4px;">🌦️ Pronóstico (Yr)</h4>';
     if(!pr){
       h += '<p class="modal-info">Todavía no hay pronóstico.</p>';
     }else{
@@ -21255,6 +21241,26 @@ function climaRender(){
         if(dias.some(d => d.lluvia_parcial)) h += '<p class="modal-info">* lluvia parcial: el pronóstico de ese día está incompleto.</p>';
       }
     }
+    /* Avisos */
+    const cls = climaVigentesDe(datos);
+    h += '<h4 style="margin:10px 0 4px;">Avisos de INUMET</h4>';
+    if(!cls.vigentes.length) h += '<p class="modal-info">Sin avisos de INUMET vigentes</p>';
+    cls.vigentes.forEach(a => {
+      const zona = climaPotrerosEnZona(a.poligonos);
+      const nivel = a.nivel_afectacion === 'zona_comprende_campo' ? 'La zona del aviso cubre el campo'
+        : (a.nivel_afectacion === 'departamental' ? 'Aviso para el departamento (Rivera)' : 'Aviso de INUMET (ver el detalle en INUMET)');
+      const niv = climaNivelDe(a), P = CLIMA_PALETA[niv.nivel];
+      const enlace = String(a.url || '').startsWith('https://www.inumet.gub.uy/') ? `<a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ver en INUMET</a>` : '';
+      h += `<div style="border-left:4px solid ${P.fondo};padding:4px 8px;margin:6px 0;">`
+        + `<div style="font-weight:700;"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${P.fondo};margin-right:6px;vertical-align:middle;"></span>${esc(a.event || 'Aviso')}</div>`
+        + `<div>Desde ${esc(climaHora(a.onset))} hasta ${esc(climaHora(a.expires))}</div>`
+        + `<div>${esc(nivel)}</div>`
+        + `<div>${zona.length ? 'Potreros en la zona: ' + (zona.length >= climaTotalPotreros() ? 'todos los potreros del mapa' : esc(zona.join(', '))) : 'Ningún potrero del mapa cae en la zona del aviso'}</div>`
+        + `<div style="margin-top:4px;">${esc(a.aviso || '')}</div>`
+        + (niv.estimado ? '<div style="font-size:12px;color:#8f5f12;">color estimado por severidad (INUMET no publica tabla)</div>' : '')
+        + (enlace ? `<div>${enlace}</div>` : '')
+        + '</div>';
+    });
     /* INIA: medido en la estación de INIA, no en el campo */
     h += climaHtmlInia(datos);
     h += climaHtmlCampoVsInia(datos);
