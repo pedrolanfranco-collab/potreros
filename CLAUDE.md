@@ -95,7 +95,7 @@ Cada una salió de un error real. El porqué y el detalle están en el archivo d
 
 ## Guía por tema (`docs/guia/`)
 
-Leer el archivo **antes** de tocar ese tema. Son el texto completo de la guía anterior, sin recortes.
+Leer el archivo **antes** de tocar ese tema. Cada uno tiene el detalle completo de su tema.
 
 | Archivo | Qué tiene | Leer antes de… |
 |---|---|---|
