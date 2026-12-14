@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-X/JXj1iDyAxUfctbgwe5Mt9FVNk9Rc44/Kuyi170714=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vOSDdWF6awcyYmBrZNNjv89Cs/t4accxYUqBfTpAWOg=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pone Chico — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -469,6 +469,15 @@
   #fi-tabla td.num, #fi-tabla th.num{text-align:right;}
   #fi-tabla tr.fi-abierta > td{background:#efe7cf;}
   #fi-tabla .fi-sin{color:var(--texto-suave);}
+  /* 14/12/2026: histórico por categoría (vs. antes y Promedio por categoría) */
+  #modal-faenas-inac .modal-box{max-width:900px;}
+  #fi-tabla .fi-peor{color:var(--rojo-hacienda);font-weight:700;}
+  #fi-tabla .fi-mejor{color:var(--verde-campo);font-weight:700;}
+  #fi-tabla .fi-vs-detalle{font-size:11px;}
+  #fi-cat-tabla{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid var(--linea);border-radius:8px;margin-bottom:10px;}
+  #fi-cat-tabla th{text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--texto-suave);padding:6px 8px;border-bottom:1px solid var(--linea);}
+  #fi-cat-tabla td{padding:5px 8px;border-bottom:1px solid #eee6cd;}
+  #fi-cat-tabla td.num, #fi-cat-tabla th.num{text-align:right;}
   #fi-tabla .fi-abrir{font:inherit;font-weight:600;background:none;border:none;padding:0;cursor:pointer;color:var(--texto);text-decoration:underline;}
   #fi-tabla table.fi-sub{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px;}
   #fi-tabla table.fi-sub td, #fi-tabla table.fi-sub th{padding:3px 6px;border-bottom:1px solid #eee6cd;background:#fff;text-align:left;font-weight:400;}
@@ -725,14 +734,14 @@
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v4.3 (completa) · 13/12/2026</div>
+  <div class="pr-pie">v4.4 (completa) · 13/12/2026</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>Pone Chico <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v4.3 (completa) · 13/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v4.4 (completa) · 13/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -1952,8 +1961,15 @@
   <div class="modal-box">
     <h3>🥩 Faenas INAC</h3>
     <button class="btn-cerrar-x" id="fi-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
-    <p class="modal-info">Lo que el frigorífico informó a INAC de cada tropa. Tocá el número de tropa para ver sus lotes y animales. <b>Rend. INAC</b> usa el peso en el frigorífico; <b>Rend. campo</b>, la última pesada del bastón (60 días o menos antes de la faena).</p>
+    <p class="modal-info">Lo que el frigorífico informó a INAC de cada tropa. Tocá el número de tropa para ver sus lotes y animales. <b>Rend. INAC</b> usa el peso en el frigorífico; <b>Rend. campo</b>, la última pesada del bastón (60 días o menos antes de la faena). <b>vs. antes</b> compara cada lote con los lotes anteriores de la misma categoría: verde, mejor; rojo, peor.</p>
     <div id="fi-mensaje" class="modal-info" role="status"></div>
+    <div id="fi-categorias" style="display:none;">
+      <p class="modal-info"><b>Promedio por categoría</b> (todas las tropas, por cabeza)</p>
+      <table id="fi-cat-tabla">
+        <thead><tr><th>Categoría</th><th class="num">Lotes</th><th class="num">Cabezas</th><th class="num">Kg en pie/cab</th><th class="num">Kg carcasa/cab</th><th class="num">Rendimiento</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
     <div class="vs-tabla-caja" id="fi-tabla-caja" style="display:none;max-height:60vh;">
       <table id="fi-tabla">
         <thead><tr><th>Fecha</th><th>Frigorífico</th><th>Tropa</th><th>Cabezas</th><th class="num">Carcasa</th><th class="num">Rend. INAC</th><th class="num">Rend. campo</th></tr></thead>
@@ -2030,7 +2046,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.3","fechaVersionPc":"13/12/2026","manejo":false,"entore":false,"versionMovil":"4.3","fechaVersionMovil":"13/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.3","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.4","fechaVersionPc":"13/12/2026","manejo":false,"entore":false,"versionMovil":"4.3","fechaVersionMovil":"13/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.3","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2839,7 +2855,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-4.3';
+const VERSION_APP = 'pc-4.4';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -5306,7 +5322,55 @@ function agruparFaenasInac(lotes, animales){
     return t;
   });
   lista.sort((x, y) => y.fecha.localeCompare(x.fecha) || x.tropa.localeCompare(y.tropa));
+  // 14/12/2026 (visual aprobado por Pedro): cada lote contra los lotes ANTERIORES (fecha menor) de la misma categoría
+  // de este campo (la consulta ya filtra por establecimiento). Se calcula al abrir, no se guarda.
+  const todos = [];
+  lista.forEach(t => t.lotes.forEach(l => todos.push({l, fecha: t.fecha, cat: categoriaFi(l)})));
+  todos.forEach(x => {
+    const ant = todos.filter(y => y.cat === x.cat && y.fecha < x.fecha).map(y => y.l);
+    const hist = promedioLotesFi(ant), yo = promedioLotesFi([x.l]);
+    x.l._histN = ant.length;
+    x.l._hist = hist;
+    x.l._yo = yo;
+    x.l._dif = hist && yo ? {carcCab: yo.carcCab - hist.carcCab, rend: yo.rend - hist.rend} : null;
+  });
   return lista;
+}
+function categoriaFi(l){ return String(l.categoria || 'sin categoría').trim().toLowerCase(); }
+// Promedios ponderados por cabeza (mismo criterio que rendInac): Σ kg / Σ cabezas y Σ carcasa / Σ kg en pie.
+// Un lote sin cabezas, sin kg en pie o sin carcasa no entra.
+function promedioLotesFi(lotes){
+  let n = 0, cab = 0, pie = 0, carc = 0;
+  (lotes || []).forEach(l => {
+    const c = numFi(l.cabezas), p = numFi(l.kg_pie), k = numFi(l.kg_clasificacion);
+    if(!c || !p || k == null) return;
+    n++; cab += c; pie += p; carc += k;
+  });
+  return n ? {lotes: n, cabezas: cab, pieCab: pie / cab, carcCab: carc / cab, rend: carc / pie * 100} : null;
+}
+function promedioPorCategoriaFi(tropas){
+  const grupos = new Map();
+  (tropas || []).forEach(t => t.lotes.forEach(l => {
+    const k = categoriaFi(l);
+    if(!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(l);
+  }));
+  return [...grupos.entries()].map(([k, ls]) => Object.assign({categoria: k.charAt(0).toUpperCase() + k.slice(1)}, promedioLotesFi(ls)))
+    .filter(g => g.lotes).sort((a, b) => b.cabezas - a.cabezas || a.categoria.localeCompare(b.categoria));
+}
+// "+26,4 kg" / "−13,4 kg" en verde (mejor) o rojo (peor); lo que redondea a 0 va sin color
+function difFiHTML(n, unidad){
+  const r = Math.round(n * 10) / 10;
+  const txt = (r > 0 ? '+' : r < 0 ? '−' : '') + fmtNumES(Math.abs(r), 1) + ' ' + unidad;
+  return r ? `<span class="${r > 0 ? 'fi-mejor' : 'fi-peor'}">${esc(txt)}</span>` : esc(txt);
+}
+function vsAntesFiHTML(l){
+  if(!l._histN) return `<span class="fi-sin">primera tropa de ${esc(categoriaFi(l))}</span>`;
+  if(!l._dif) return '<span class="fi-sin">sin dato</span>';
+  const h = l._hist, poco = h.cabezas < 5;
+  return `${difFiHTML(l._dif.carcCab, 'kg')} · ${difFiHTML(l._dif.rend, 'pts')}<br><span class="fi-sin fi-vs-detalle">`
+    + esc(`${fmtNumES(l._yo.carcCab, 1)} kg/cab · antes ${fmtNumES(h.carcCab, 1)} kg y ${fmtPctFi(h.rend)} (${plural(h.lotes, 'lote', 'lotes')}`
+      + (poco ? `) · poco histórico: ${h.cabezas} cab.` : `, ${h.cabezas} cab.)`)) + '</span>';
 }
 function cabezasTropaTexto(t){
   return t.lotes.map(l => `${numFi(l.cabezas) || 0} ${String(l.categoria || 'sin categoría').toLowerCase()}`).join(', ');
@@ -5315,16 +5379,19 @@ function fmtPctFi(n){ return n == null ? '—' : fmtNumES(n, 1) + ' %'; }
 function detalleTropaFiHTML(t){
   const lotes = t.lotes.map(l => `<tr><td>Lote ${esc(l.lote)}</td><td>${esc(l.categoria || '')}</td><td>${esc(numFi(l.cabezas) || 0)} cab.${numFi(l.muertos) ? ` (${esc(l.muertos)} muertos)` : ''}</td>`
     + `<td>${esc(fmtKg(numFi(l.kg_pie)))} en pie</td><td>${esc(fmtKg(numFi(l.kg_clasificacion)))} carcasa</td><td>${esc(fmtPctFi(numFi(l.rend_clasificacion)))}</td>`
-    + `<td>${esc(numFi(l.con_caravana) || 0)} con caravana</td></tr>`).join('');
+    + `<td>${esc(numFi(l.con_caravana) || 0)} con caravana</td><td>${vsAntesFiHTML(l)}</td></tr>`).join('');
   const anim = t.animales.length
     ? t.animales.map(a => { const fa = a.faena; return `<tr><td>${esc(a.id8)}</td><td>${esc(fa.lote != null ? fa.lote : '')}${a.categoria ? ' · ' + esc(a.categoria) : ''}</td>`
       + `<td>${esc(fmtKg(numFi(fa.kg)))}</td><td>${esc(fa.dent != null ? fa.dent : '')}</td><td>${esc((fa.conf || fa.term) ? `${fa.conf || '?'} / ${fa.term || '?'}` : '')}</td>`
       + `<td>${esc(fa.kg_pie ? fmtKg(fa.kg_pie) : '')}</td><td>${esc(fa.rend != null ? fmtPctFi(numFi(fa.rend)) : 'sin dato')}</td></tr>`; }).join('')
     : '<tr><td colspan="7" class="fi-sin">Ningún animal de esta tropa está en el padrón (es de antes de la base del bastón, o vino sin caravana).</td></tr>';
-  return `<table class="fi-sub"><tr><th colspan="7">Lotes según INAC</th></tr>${lotes}</table>`
+  return `<table class="fi-sub"><tr><th colspan="7">Lotes según INAC</th><th>vs. antes</th></tr>${lotes}</table>`
     + `<table class="fi-sub"><tr><th>Caravana</th><th>Lote</th><th>Carcasa</th><th>Dientes</th><th>Tipif.</th><th>Pesada</th><th>Rend. campo</th></tr>${anim}</table>`;
 }
 function pintarFaenasInac(){
+  document.querySelector('#fi-cat-tabla tbody').innerHTML = promedioPorCategoriaFi(_fiTropas).map(g => `<tr><td>${esc(g.categoria)}</td>`
+    + `<td class="num">${esc(g.lotes)}</td><td class="num">${esc(g.cabezas)}</td><td class="num">${esc(fmtNumES(g.pieCab, 0))} kg</td>`
+    + `<td class="num">${esc(fmtNumES(g.carcCab, 1))} kg</td><td class="num">${esc(fmtPctFi(g.rend))}</td></tr>`).join('');
   const cuerpo = document.querySelector('#fi-tabla tbody');
   cuerpo.innerHTML = _fiTropas.map((t, i) => `<tr data-fi="${i}"><td>${esc(fechaISOaDisplay(t.fecha))}</td><td>${esc(t.frigorifico)}</td>`
     + `<td><button type="button" class="fi-abrir" data-fi-abrir="${i}" aria-expanded="false">${esc(t.tropa)} ▸</button></td>`
@@ -5366,6 +5433,7 @@ async function cargarFaenasInac(){
 async function abrirFaenasInac(){
   document.getElementById('modal-faenas-inac').style.display = 'flex';
   document.getElementById('fi-tabla-caja').style.display = 'none';
+  document.getElementById('fi-categorias').style.display = 'none';
   document.getElementById('fi-mensaje').textContent = 'Cargando…';
   const r = await cargarFaenasInac();
   if(r.error){
@@ -5381,6 +5449,7 @@ async function abrirFaenasInac(){
   document.getElementById('fi-mensaje').textContent = `${plural(_fiTropas.length, 'tropa', 'tropas')}, ${plural(cab, 'cabeza', 'cabezas')}.`
     + (r.sinAnimales ? ' No se pudieron leer los animales: se ven solo las tropas.' : '');
   document.getElementById('fi-tabla-caja').style.display = '';
+  document.getElementById('fi-categorias').style.display = '';
   pintarFaenasInac();
 }
 if(CONFIG.caravanasHabilitado){
