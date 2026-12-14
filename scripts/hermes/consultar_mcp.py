@@ -35,7 +35,7 @@ LIMITE_MAXIMO = 100
 NOTA_FOTO = ("Cifras de stock_potreros: la foto que publican las apps; puede estar atrasada si ningun "
              "equipo sincronizo despues de un movimiento.")
 # Motor de clima (solo lectura). Clave del campo en x-clave-clima; los establecimientos se mapean a su ruta.
-CLIMA_HOST = "potreros-clima-prueba.potreros-clima.workers.dev"
+CLIMA_HOST = "potreros-clima.potreros-clima.workers.dev"
 CLIMA_BASE = "https://" + CLIMA_HOST
 CAMPOS_CLIMA = {"la_vuelta": "la-vuelta", "maria_laura": "maria-laura"}
 NIVELES_AVISAN = ("zona_comprende_campo", "departamental")     # los avisos que alcanzan el campo

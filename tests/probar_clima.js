@@ -23,7 +23,7 @@ const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const raiz = path.join(__dirname, '..');
-const WORKER = 'https://potreros-clima-prueba.potreros-clima.workers.dev';
+const WORKER = 'https://potreros-clima.potreros-clima.workers.dev';
 const CLAVE_CAMPO = 'claveprueba0001';   // clave de juguete: no es la real
 
 let fallas = 0;

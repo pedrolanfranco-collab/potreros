@@ -28,7 +28,7 @@ const TEST = 'la-vuelta-test/index.html';
 const REALES = ['pone-chico-pc', 'pone-chico-movil', 'pone-chico-movil-campo'];
 const REALES_LV_ML = ['la-vuelta-pc', 'la-vuelta-movil', 'la-vuelta-movil-campo', 'maria-laura-pc', 'maria-laura-movil',
   'maria-laura-movil-campo'];
-const WORKER = 'https://potreros-clima-prueba.potreros-clima.workers.dev';
+const WORKER = 'https://potreros-clima.potreros-clima.workers.dev';
 const CLAVE = 'claveclimaprueba0001';   // clave de prueba inventada: no es la real
 const CLAVE_ESTABLECIMIENTO = 'clave_clima_la_vuelta_test';
 
@@ -197,7 +197,7 @@ const capasMapa = win => (typeof win.__climaCapas === 'function' ? win.__climaCa
   console.log('\n[2] la copia de prueba tiene el clima y su CSP deja salir solo al motor');
   const testHtml = leer(TEST);
   chequear('la-vuelta-test: tiene la ruta del motor', testHtml.includes('clima/v1'));
-  chequear('la-vuelta-test: versión 3.4-clima (sin 3.3-clima)', testHtml.includes('3.4-clima') && !testHtml.includes('3.3-clima'));
+  chequear('la-vuelta-test: versión 3.5-clima (sin 3.4-clima)', testHtml.includes('3.5-clima') && !testHtml.includes('3.4-clima'));
   chequear('la-vuelta-test: CONFIG trae climaUrl y climaCampo', testHtml.includes(`"climaUrl":"${WORKER}"`) && testHtml.includes('"climaCampo":"la-vuelta"'));
   const metaTest = (testHtml.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/) || [])[1] || '';
   const connect = ((metaTest.match(/connect-src ([^;]*)/) || [])[1] || '').trim().split(/\s+/);
