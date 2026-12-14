@@ -42,11 +42,11 @@ const REPO_DIR = process.env.POTREROS_REPO_DIR || path.join(__dirname, '..');
 
 // Versión propia de la copia de prueba (9/12/2026): su CACHE del sw.js y el número que muestra la app. Así la copia
 // de prueba cambia de versión sin tocar la Campo real de La Vuelta (que sigue en versionMovilSimple del config).
-const versionPrueba = '3.4-clima';
+const versionPrueba = '3.5-clima';
 const fechaVersionPrueba = '13/12/2026';
 // Motor de clima (Worker de Cloudflare, solo lectura). La copia de prueba lo lleva con su clave propia; La Vuelta y
 // María Laura lo llevan en sus configs (climaUrl / climaCampo) con la clave del campo. Pone Chico no lo tiene.
-const CLIMA_URL_PRUEBA = 'https://potreros-clima-prueba.potreros-clima.workers.dev';
+const CLIMA_URL_PRUEBA = 'https://potreros-clima.potreros-clima.workers.dev';
 
 const ESTABLECIMIENTOS = [
   {
