@@ -313,6 +313,8 @@ Cada aviso vigente de INUMET cuyo alcance es la zona que comprende el campo (`zo
 departamento (`departamental`) se manda **una vez** a cada persona. Los avisos `fuera` y los `vencida` no se mandan.
 Si el mismo aviso alcanza los dos campos, sale **un** mensaje por persona que nombra los dos.
 
+- **Horario**: los WhatsApp salen solo de 6 a 22, hora de Uruguay (pedido de Pedro, 13/12/2026). Fuera de
+  horario la corrida no manda ni marca nada; a las 6 sale lo que siga vigente. `--simular` no mira el horario.
 - **Destinatarios**: Pedro y Felipe, buscados por `nombre` (sin distinguir mayúsculas) en
   `C:\Users\Pedro\AppData\Local\hermes\whatsapp_personas.json`. `HERMES_CLIMA_DESTINOS` cambia los nombres
   (separados por coma) y `HERMES_PERSONAS` cambia el archivo. Un nombre que no está, o que tiene dos números, sale

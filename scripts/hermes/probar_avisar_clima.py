@@ -76,10 +76,10 @@ class Escenario:
             return False, "fallo simulado hacia %s" % numero   # el numero debe salir enmascarado en el log
         return True, ""
 
-    def correr(self, nombres=("Pedro", "Felipe"), simular=False, con_lock=False):
+    def correr(self, nombres=("Pedro", "Felipe"), simular=False, con_lock=False, ahora=AHORA):
         return av.correr(simular=simular, estado_path=self.estado, personas_path=self.personas,
                          nombres=list(nombres), obtener=self.obtener, enviar=self.enviar,
-                         ahora=AHORA, log_path=self.log, lock_path=self.lock if con_lock else None)
+                         ahora=ahora, log_path=self.log, lock_path=self.lock if con_lock else None)
 
     def leer_estado(self):
         if not os.path.exists(self.estado):
@@ -278,10 +278,13 @@ def pruebas():
     def roto(*a, **k):
         raise RuntimeError("secreto-del-error")
     av.cargar_destinos = roto
+    horario_original = av.en_horario
+    av.en_horario = lambda ahora: True   # main usa el reloj real: que la prueba no dependa de la hora
     try:
         c = av.main(["--estado", e.estado], obtener=e.obtener, enviar=e.enviar, lock_path=e.lock, log_path=logp)
     finally:
         av.cargar_destinos = original
+        av.en_horario = horario_original
     txt = open(logp, encoding="utf-8").read() if os.path.exists(logp) else ""
     chequear("L3. excepcion: exit 1, lock soltado, log con el nombre de la clase y sin el mensaje",
              c == 1 and not os.path.exists(e.lock) and "RuntimeError" in txt and "secreto-del-error" not in txt)
@@ -394,6 +397,25 @@ def pruebas():
     chequear("N2. un telefono con parentesis y guiones no queda", "099" not in m2 and "123" not in m2)
     chequear("N3. horas y cifras cortas no se tocan",
              av.enmascarar("13/12 17:05 y 1500 mm") == "13/12 17:05 y 1500 mm")
+    # H. horario (pedido de Pedro, 13/12/2026): WhatsApp solo de 6 a 22 (hora de Uruguay, UTC-3).
+    noche = datetime(2026, 12, 14, 2, 0, tzinfo=timezone.utc)      # 23:00 en Uruguay
+    e = Escenario()
+    e.avisos(la_vuelta=[alerta()])
+    c = e.correr(ahora=noche)
+    chequear("H1. a las 23 no manda nada, exit 0 y no guarda estado",
+             c == 0 and e.envios == [] and e.leer_estado() is None)
+    chequear("H1b. el log dice que esta fuera de horario", "fuera de horario" in e.texto_log())
+    c = e.correr(ahora=datetime(2026, 12, 14, 1, 0, tzinfo=timezone.utc))   # 22:00 en punto: ya no
+    chequear("H2. a las 22:00 en punto tampoco manda", c == 0 and e.envios == [])
+    c = e.correr(ahora=datetime(2026, 12, 14, 8, 59, tzinfo=timezone.utc))  # 5:59
+    chequear("H3. a las 5:59 tampoco", c == 0 and e.envios == [])
+    c = e.correr(ahora=datetime(2026, 12, 14, 9, 0, tzinfo=timezone.utc))   # 6:00: el aviso todavia vigente sale
+    chequear("H4. a las 6:00 sale el aviso que sigue vigente, a los dos",
+             c == 0 and [n for n, _ in e.envios] == ["Pedro", "Felipe"])
+    e = Escenario()
+    e.avisos(la_vuelta=[alerta()])
+    c = e.correr(ahora=datetime(2026, 12, 14, 0, 59, tzinfo=timezone.utc))  # 21:59: todavia si
+    chequear("H5. a las 21:59 todavia manda", c == 0 and len(e.envios) == 2)
     return res
 
 

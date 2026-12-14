@@ -271,8 +271,21 @@ def correr(*, simular, estado_path, personas_path, nombres, obtener, enviar, aho
         _soltar_lock(lock_path)
 
 
+# Horario de los WhatsApp (pedido de Pedro, 13/12/2026): de 6 a 22, hora de Uruguay. Fuera de horario no se
+# manda ni se marca nada: a las 6 sale lo que siga vigente (lo vencido de noche ya no se manda).
+HORA_DESDE = 6
+HORA_HASTA = 22
+
+
+def en_horario(ahora):
+    return HORA_DESDE <= ahora.astimezone(cm.MVD).hour < HORA_HASTA
+
+
 def _ejecutar(anotar, *, simular, estado_path, personas_path, nombres, obtener, enviar, ahora):
     errores = 0
+    if not simular and not en_horario(ahora):
+        anotar("fuera de horario (los WhatsApp salen de %d a %d): no mando nada" % (HORA_DESDE, HORA_HASTA))
+        return 0
 
     try:
         estado, aviso_estado = leer_estado(estado_path)
