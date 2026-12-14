@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-tNBQaeVZqwJKK4NwjtMcdh5bJvNnRRqoiDQ40X1wjrY=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-X/JXj1iDyAxUfctbgwe5Mt9FVNk9Rc44/Kuyi170714=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pone Chico — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -463,6 +463,16 @@
   #sl-tabla thead th{position:sticky;top:0;background:var(--crema-alta);text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--texto-suave);padding:6px 8px;border-bottom:1px solid var(--linea);}
   #sl-tabla td{padding:5px 8px;vertical-align:top;border-bottom:1px solid #eee6cd;}
   #sl-tabla td.sl-car{font-family:'JetBrains Mono',monospace;}
+  #fi-tabla{width:100%;border-collapse:collapse;font-size:13px;}
+  #fi-tabla thead th{position:sticky;top:0;background:var(--crema-alta);text-align:left;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--texto-suave);padding:6px 8px;border-bottom:1px solid var(--linea);}
+  #fi-tabla td{padding:5px 8px;vertical-align:top;border-bottom:1px solid #eee6cd;}
+  #fi-tabla td.num, #fi-tabla th.num{text-align:right;}
+  #fi-tabla tr.fi-abierta > td{background:#efe7cf;}
+  #fi-tabla .fi-sin{color:var(--texto-suave);}
+  #fi-tabla .fi-abrir{font:inherit;font-weight:600;background:none;border:none;padding:0;cursor:pointer;color:var(--texto);text-decoration:underline;}
+  #fi-tabla table.fi-sub{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 8px;}
+  #fi-tabla table.fi-sub td, #fi-tabla table.fi-sub th{padding:3px 6px;border-bottom:1px solid #eee6cd;background:#fff;text-align:left;font-weight:400;}
+  #fi-tabla table.fi-sub th{color:var(--texto-suave);}
   #sl-tabla tr.sl-vivo td.sl-estado{color:#8a4b0f;font-weight:600;}
   #sl-tabla tr.sl-pend td.sl-estado{color:#8f5f12;font-weight:600;}
   /* 3/11/2026: pantalla "🧴 Insumos" (stock de productos veterinarios; La Vuelta y María Laura, CONFIG.insumos). */
@@ -715,14 +725,14 @@
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v4.2 (completa) · 13/12/2026</div>
+  <div class="pr-pie">v4.3 (completa) · 13/12/2026</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>Pone Chico <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v4.2 (completa) · 13/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v4.3 (completa) · 13/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -821,6 +831,7 @@
             <button class="btn btn-json" id="btn-lecturas-stock" style="display:none;">📋 Lecturas vs stock</button>
             <button class="btn btn-json" id="btn-faltantes" style="display:none;">⚠ Datos faltantes</button>
             <button class="btn btn-json" id="btn-snig-sin-lectura" style="display:none;">🧾 SNIG sin lectura</button>
+            <button class="btn btn-json" id="btn-faenas-inac" style="display:none;">🥩 Faenas INAC</button>
             <button class="btn btn-json" id="btn-gestion" style="display:none;">📈 Gestión del ejercicio</button>
           </div>
         </div>
@@ -1937,6 +1948,23 @@
     </div>
   </div>
 </div>
+<div id="modal-faenas-inac" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🥩 Faenas INAC</h3>
+    <button class="btn-cerrar-x" id="fi-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
+    <p class="modal-info">Lo que el frigorífico informó a INAC de cada tropa. Tocá el número de tropa para ver sus lotes y animales. <b>Rend. INAC</b> usa el peso en el frigorífico; <b>Rend. campo</b>, la última pesada del bastón (60 días o menos antes de la faena).</p>
+    <div id="fi-mensaje" class="modal-info" role="status"></div>
+    <div class="vs-tabla-caja" id="fi-tabla-caja" style="display:none;max-height:60vh;">
+      <table id="fi-tabla">
+        <thead><tr><th>Fecha</th><th>Frigorífico</th><th>Tropa</th><th>Cabezas</th><th class="num">Carcasa</th><th class="num">Rend. INAC</th><th class="num">Rend. campo</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="form-botones">
+      <button class="btn btn-secundario" id="fi-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
 <div id="modal-puntos" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
   <div class="modal-box">
     <h3>Aguadas, instalaciones y caminos</h3>
@@ -2002,7 +2030,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.2","fechaVersionPc":"13/12/2026","manejo":false,"entore":false,"versionMovil":"4.2","fechaVersionMovil":"13/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.2","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.3","fechaVersionPc":"13/12/2026","manejo":false,"entore":false,"versionMovil":"4.3","fechaVersionMovil":"13/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.3","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2811,10 +2839,13 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-4.2';
+const VERSION_APP = 'pc-4.3';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
+/* 14/12/2026, a pedido de Pedro: la faena que informa INAC (animales_caravana.faena) se muestra en la ficha de
+   "🔎 Buscar caravana" de la PC y la móvil completa. Campo no (decisión de Pedro): ahí la ficha queda como estaba. */
+const MOSTRAR_FAENA = true;
 /* `opciones` (opcional): {eventId} para fijar el id del evento, y {establecimiento}
    para escribirlo en el stream de OTRO establecimiento (traslados entre campos; la
    cola guarda el establecimiento destino junto con el evento). */
@@ -5159,8 +5190,8 @@ async function cargarSnigSinLectura(){
   const client = clienteSupabase();
   if(!client) return {error: 'sin conexión'};
   try{
-    const res = await traerTodo(() => client.from(TABLA_CARAVANAS).select(PADRON_COLUMNAS)
-      .eq('establecimiento', ESTABLECIMIENTO).eq('en_snig', true).is('ultima_lectura', null), null, 'id8');
+    const res = await leerPadronCon(cols => traerTodo(() => client.from(TABLA_CARAVANAS).select(cols)
+      .eq('establecimiento', ESTABLECIMIENTO).eq('en_snig', true).is('ultima_lectura', null), null, 'id8'));
     if(res.error) return {error: res.error.message || 'error de consulta'};
     return {lista: snigListaSinLectura(limpiarTextoRemoto(res.data || []))};
   }catch(e){
@@ -5231,6 +5262,135 @@ if(CONFIG.propietarioSnig && CONFIG.caravanasHabilitado){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=> URL.revokeObjectURL(url), 1000);
     toast('Lista descargada');
+  });
+}
+/* ======================= FAENAS INAC (PC, 14/12/2026) ======================= */
+/* Visual aprobado por Pedro el 14/12/2026. Lee la tabla faenas_inac (una fila por tropa y lote, la sube la PC del
+   Lector con publicar_faenas.py) y, para el detalle, los animales del padrón con `faena` (animales_caravana.faena).
+   Solo lee. Una tropa = mismo frigorífico, número de tropa y fecha. */
+const TABLA_FAENAS_INAC = 'faenas_inac';
+let _fiTropas = [];
+function numFi(v){ const n = Number(v); return v == null || v === '' || !isFinite(n) ? null : n; }
+function agruparFaenasInac(lotes, animales){
+  const tropas = new Map();
+  (lotes || []).forEach(l => {
+    const k = [l.frigorifico_id, l.tropa, String(l.fecha || '').slice(0, 10)].join('|');
+    if(!tropas.has(k)) tropas.set(k, {clave: k, tropa: String(l.tropa), fecha: String(l.fecha || '').slice(0, 10),
+      frigorifico: l.frigorifico || '', lotes: [], animales: []});
+    tropas.get(k).lotes.push(l);
+  });
+  (animales || []).forEach(a => {
+    const fa = a && a.faena;
+    if(!fa || !fa.tropa) return;
+    const frig = String(fa.frig || '').trim().toLowerCase();
+    for(const t of tropas.values()){
+      const mismoFrig = !frig || !t.frigorifico || String(t.frigorifico).trim().toLowerCase() === frig;
+      if(t.tropa === String(fa.tropa) && t.fecha === String(fa.f || '').slice(0, 10) && mismoFrig){ t.animales.push(a); break; }
+    }
+  });
+  const lista = [...tropas.values()].map(t => {
+    t.lotes.sort((x, y) => (Number(x.lote) || 0) - (Number(y.lote) || 0));
+    let cab = 0, kgC = 0, kgP = 0, okInac = true;
+    t.lotes.forEach(l => {
+      cab += numFi(l.cabezas) || 0;
+      const c = numFi(l.kg_clasificacion), p = numFi(l.kg_pie);
+      if(c == null || !p) okInac = false; else { kgC += c; kgP += p; }
+    });
+    const rends = t.animales.map(a => numFi(a.faena.rend)).filter(r => r != null);
+    t.cabezas = cab;
+    t.kgCarcasa = t.lotes.every(l => numFi(l.kg_clasificacion) != null) ? t.lotes.reduce((s, l) => s + numFi(l.kg_clasificacion), 0) : null;
+    t.rendInac = okInac && kgP ? kgC / kgP * 100 : null;
+    t.rendCampo = rends.length ? rends.reduce((s, r) => s + r, 0) / rends.length : null;
+    t.nRend = rends.length;
+    t.animales.sort((x, y) => (Number(x.faena.lote) || 0) - (Number(y.faena.lote) || 0) || String(x.id8).localeCompare(String(y.id8)));
+    return t;
+  });
+  lista.sort((x, y) => y.fecha.localeCompare(x.fecha) || x.tropa.localeCompare(y.tropa));
+  return lista;
+}
+function cabezasTropaTexto(t){
+  return t.lotes.map(l => `${numFi(l.cabezas) || 0} ${String(l.categoria || 'sin categoría').toLowerCase()}`).join(', ');
+}
+function fmtPctFi(n){ return n == null ? '—' : fmtNumES(n, 1) + ' %'; }
+function detalleTropaFiHTML(t){
+  const lotes = t.lotes.map(l => `<tr><td>Lote ${esc(l.lote)}</td><td>${esc(l.categoria || '')}</td><td>${esc(numFi(l.cabezas) || 0)} cab.${numFi(l.muertos) ? ` (${esc(l.muertos)} muertos)` : ''}</td>`
+    + `<td>${esc(fmtKg(numFi(l.kg_pie)))} en pie</td><td>${esc(fmtKg(numFi(l.kg_clasificacion)))} carcasa</td><td>${esc(fmtPctFi(numFi(l.rend_clasificacion)))}</td>`
+    + `<td>${esc(numFi(l.con_caravana) || 0)} con caravana</td></tr>`).join('');
+  const anim = t.animales.length
+    ? t.animales.map(a => { const fa = a.faena; return `<tr><td>${esc(a.id8)}</td><td>${esc(fa.lote != null ? fa.lote : '')}${a.categoria ? ' · ' + esc(a.categoria) : ''}</td>`
+      + `<td>${esc(fmtKg(numFi(fa.kg)))}</td><td>${esc(fa.dent != null ? fa.dent : '')}</td><td>${esc((fa.conf || fa.term) ? `${fa.conf || '?'} / ${fa.term || '?'}` : '')}</td>`
+      + `<td>${esc(fa.kg_pie ? fmtKg(fa.kg_pie) : '')}</td><td>${esc(fa.rend != null ? fmtPctFi(numFi(fa.rend)) : 'sin dato')}</td></tr>`; }).join('')
+    : '<tr><td colspan="7" class="fi-sin">Ningún animal de esta tropa está en el padrón (es de antes de la base del bastón, o vino sin caravana).</td></tr>';
+  return `<table class="fi-sub"><tr><th colspan="7">Lotes según INAC</th></tr>${lotes}</table>`
+    + `<table class="fi-sub"><tr><th>Caravana</th><th>Lote</th><th>Carcasa</th><th>Dientes</th><th>Tipif.</th><th>Pesada</th><th>Rend. campo</th></tr>${anim}</table>`;
+}
+function pintarFaenasInac(){
+  const cuerpo = document.querySelector('#fi-tabla tbody');
+  cuerpo.innerHTML = _fiTropas.map((t, i) => `<tr data-fi="${i}"><td>${esc(fechaISOaDisplay(t.fecha))}</td><td>${esc(t.frigorifico)}</td>`
+    + `<td><button type="button" class="fi-abrir" data-fi-abrir="${i}" aria-expanded="false">${esc(t.tropa)} ▸</button></td>`
+    + `<td>${esc(cabezasTropaTexto(t))}</td><td class="num">${esc(fmtKg(t.kgCarcasa))}</td><td class="num">${esc(fmtPctFi(t.rendInac))}</td>`
+    + `<td class="num">${t.rendCampo == null ? '<span class="fi-sin">sin dato</span>' : esc(fmtPctFi(t.rendCampo)) + ` <span class="fi-sin">(${t.nRend})</span>`}</td></tr>`).join('');
+}
+function alternarTropaFi(i){
+  const fila = document.querySelector(`#fi-tabla tr[data-fi="${i}"]`);
+  const boton = fila && fila.querySelector('[data-fi-abrir]');
+  if(!fila || !boton) return;
+  const sig = fila.nextElementSibling;
+  if(sig && sig.classList.contains('fi-detalle')){
+    sig.remove(); fila.classList.remove('fi-abierta');
+    boton.setAttribute('aria-expanded', 'false'); boton.textContent = _fiTropas[i].tropa + ' ▸';
+    return;
+  }
+  const det = document.createElement('tr');
+  det.className = 'fi-detalle';
+  det.innerHTML = `<td colspan="7">${detalleTropaFiHTML(_fiTropas[i])}</td>`;
+  fila.after(det); fila.classList.add('fi-abierta');
+  boton.setAttribute('aria-expanded', 'true'); boton.textContent = _fiTropas[i].tropa + ' ▾';
+}
+async function cargarFaenasInac(){
+  const client = clienteSupabase();
+  if(!client) return {error: 'sin conexión'};
+  try{
+    const rl = await traerTodo(() => client.from(TABLA_FAENAS_INAC).select('*').eq('establecimiento', ESTABLECIMIENTO)
+      .order('frigorifico_id', {ascending: true}).order('lote', {ascending: true}), null, 'tropa');
+    if(rl.error) return {error: rl.error.message || 'error de consulta'};
+    const ra = await traerTodo(() => client.from(TABLA_CARAVANAS).select('id8,categoria,faena')
+      .eq('establecimiento', ESTABLECIMIENTO).not('faena', 'is', null), null, 'id8');
+    // Si no se pudieron leer los animales (sin la columna faena, o falló la consulta) igual se ven las tropas, con aviso
+    const animales = ra.error ? [] : limpiarTextoRemoto(ra.data || []);
+    return {tropas: agruparFaenasInac(limpiarTextoRemoto(rl.data || []), animales), sinAnimales: !!ra.error};
+  }catch(e){
+    return {error: 'sin señal'};
+  }
+}
+async function abrirFaenasInac(){
+  document.getElementById('modal-faenas-inac').style.display = 'flex';
+  document.getElementById('fi-tabla-caja').style.display = 'none';
+  document.getElementById('fi-mensaje').textContent = 'Cargando…';
+  const r = await cargarFaenasInac();
+  if(r.error){
+    document.getElementById('fi-mensaje').textContent = 'No se pudo consultar (' + String(r.error).slice(0, 120) + '). Necesitás señal para ver las faenas.';
+    return;
+  }
+  _fiTropas = r.tropas;
+  if(!_fiTropas.length){
+    document.getElementById('fi-mensaje').textContent = 'No hay faenas de INAC para este campo todavía.';
+    return;
+  }
+  const cab = _fiTropas.reduce((s, t) => s + t.cabezas, 0);
+  document.getElementById('fi-mensaje').textContent = `${plural(_fiTropas.length, 'tropa', 'tropas')}, ${plural(cab, 'cabeza', 'cabezas')}.`
+    + (r.sinAnimales ? ' No se pudieron leer los animales: se ven solo las tropas.' : '');
+  document.getElementById('fi-tabla-caja').style.display = '';
+  pintarFaenasInac();
+}
+if(CONFIG.caravanasHabilitado){
+  document.getElementById('btn-faenas-inac').style.display = '';
+  document.getElementById('btn-faenas-inac').addEventListener('click', abrirFaenasInac);
+  document.getElementById('fi-cerrar').addEventListener('click', ()=> document.getElementById('modal-faenas-inac').style.display = 'none');
+  document.getElementById('fi-cerrar-x').addEventListener('click', ()=> document.getElementById('fi-cerrar').click());
+  document.getElementById('fi-tabla').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-fi-abrir]');
+    if(b) alternarTropaFi(Number(b.getAttribute('data-fi-abrir')));
   });
 }
 /* Fase 3, paso 2 (11/10/2026, visual aprobado por Pedro): con CONFIG.colaOrdenada el indicador cuenta
@@ -8039,7 +8199,7 @@ document.getElementById('herramientas-cerrar').addEventListener('click', ()=>{
 const SECCIONES_PC = {
   stock:       { titulo: '📊 Stock total', ids: ['btn-stock'] },
   potreros:    { titulo: '🌾 Potreros', ids: ['btn-importar-kml', 'btn-dibujar-potrero', 'btn-coeficientes', 'btn-ranking-pasto'] },
-  hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-recaravanear', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura'] },
+  hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-recaravanear', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura', 'btn-faenas-inac'] },
   sanidad:     { titulo: '🏥 Sanidad e insumos', ids: ['btn-sanidad', 'btn-insumos', 'btn-bano'] },
   lluvias:     { titulo: '🌧 Lluvias y eventos', ids: ['btn-lluvias', 'btn-esquila'] },
   tareas:      { titulo: '✅ Tareas', ids: ['btn-tareas'] },
@@ -12765,7 +12925,10 @@ function normalizarCaravana(txt){
    Vale solo para el ID de dispositivo que la bajó. Sin IndexedDB queda en memoria, como la cola de fotos.
    Si la ficha empieza a mostrar una columna nueva, agregarla a PADRON_COLUMNAS. Detalle en CLAUDE.md. */
 const PADRON_COLUMNAS_BASE = 'id8,sexo,categoria,gen,propietario,potrero,estado_carencia,fecha_apto,producto_carencia,proximo_tratamiento,ultimo_peso,peso_fecha,ultima_lectura,estado_vida,baja_motivo,baja_fecha,baja_guia,pesadas,ganancia_diaria,rodeo,rodeo_fecha,nota,nota_fecha,en_snig,propietario_snig,campo_snig,snig_ingreso';
-const PADRON_COLUMNAS = PADRON_COLUMNAS_BASE + ',caravanas_anteriores'; // 8/12/2026: si la columna no existe todavía, leerPadronCon() la saca
+/* Columnas opcionales (más nuevas que la tabla): si Supabase todavía no tiene una, leerPadronCon() la saca y sigue.
+   caravanas_anteriores: 8/12/2026 (recaravaneos.sql). faena: 14/12/2026 (scripts/inac/faenas_inac.sql). */
+const PADRON_OPCIONALES = ['caravanas_anteriores', 'faena'];
+const PADRON_COLUMNAS = PADRON_COLUMNAS_BASE + ',' + PADRON_OPCIONALES.join(',');
 const PADRON_CADA_MS = 30 * 60 * 1000;          // diferencias: cada media hora como mucho
 const PADRON_COMPLETA_MS = 24 * 60 * 60 * 1000; // bajada entera: una vez por día
 const PADRON_VIEJO_DIAS = 7;                    // desde ahí la ficha avisa que la copia es vieja
@@ -12907,20 +13070,25 @@ const TABLA_RECARAVANEOS = 'recaravaneos';
 const RECAR_MOTIVOS = ['Perdió el botón', 'Perdió la tarjeta', 'Caravana rota', 'Otro'];
 const ES_PC_APP = true;
 let recarLista = [];              // filas de recaravaneos de este establecimiento, tal como están en la base (o en la copia)
-let _sinColCaravanasAnt = false;  // true si Supabase todavía no tiene caravanas_anteriores: el padrón se lee sin ella
+const _padronSinCol = new Set();  // columnas opcionales que Supabase todavía no tiene: el padrón se lee sin ellas
 
-function colsPadron(){ return _sinColCaravanasAnt ? PADRON_COLUMNAS_BASE : PADRON_COLUMNAS; }
-/* Si el padrón todavía no tiene la columna caravanas_anteriores (no corrió el SQL), el select entero falla. Se reintenta
-   una vez sin ella y se recuerda en la sesión (con aviso en consola): la búsqueda sigue andando. */
-function errorSinColCaravanasAnt(error){
-  const t = String((error && error.message) || '') + ' ' + String((error && error.details) || '');
-  return t.indexOf('caravanas_anteriores') !== -1 && ((error && error.code === '42703') || /does not exist|no existe/i.test(t));
+function colsPadron(){
+  return [PADRON_COLUMNAS_BASE].concat(PADRON_OPCIONALES.filter(c => !_padronSinCol.has(c))).join(',');
 }
+/* Si el padrón todavía no tiene una columna opcional (no corrió su SQL), el select entero falla. Devuelve cuál falta. */
+function columnaOpcionalFaltante(error){
+  const t = String((error && error.message) || '') + ' ' + String((error && error.details) || '');
+  if(!((error && error.code === '42703') || /does not exist|no existe/i.test(t))) return null;
+  return PADRON_OPCIONALES.find(c => !_padronSinCol.has(c) && t.indexOf(c) !== -1) || null;
+}
+/* Se reintenta sin la columna que falta y se recuerda en la sesión (con aviso en consola): la búsqueda sigue andando. */
 async function leerPadronCon(armar){
   let res = await armar(colsPadron());
-  if(res && res.error && !_sinColCaravanasAnt && errorSinColCaravanasAnt(res.error)){
-    _sinColCaravanasAnt = true;
-    console.warn('animales_caravana todavía no tiene caravanas_anteriores: el padrón se lee sin esa columna (falta correr scripts/caravanas/recaravaneos.sql)');
+  for(let i = 0; i < PADRON_OPCIONALES.length && res && res.error; i++){
+    const falta = columnaOpcionalFaltante(res.error);
+    if(!falta) break;
+    _padronSinCol.add(falta);
+    console.warn('animales_caravana todavía no tiene ' + falta + ': el padrón se lee sin esa columna');
     res = await armar(colsPadron());
   }
   return res;
@@ -13450,7 +13618,10 @@ function carenciaHoy(a){
    ejemplo), mirar la otra. */
 function resumenBaja(a){
   let t;
-  if(a.baja_motivo === 'faenado' || a.baja_motivo === 'muerto'){
+  const fa = faenaDe(a);
+  if(fa){
+    t = textoFaena(fa);
+  }else if(a.baja_motivo === 'faenado' || a.baja_motivo === 'muerto'){
     t = 'el SNIG lo declara ' + a.baja_motivo;
   }else{
     t = 'salió del campo'
@@ -13459,6 +13630,43 @@ function resumenBaja(a){
   }
   if(a.estado_vida === 'BAJA PROBABLE') t += ' — probable, falta el export del SNIG';
   return t;
+}
+
+/* ======================= FAENA DE INAC (14/12/2026) ======================= */
+/* La arma la PC (Lector del bastón: bajar_inac.py + faenas.py) con lo que el frigorífico informa a INAC, y la publica
+   en animales_caravana.faena (jsonb), solo para el animal que quedó BAJA 'faenado' con esa fecha:
+     {f:fecha, tropa, lote, frig:frigorífico, kg:carcasa (las 2 medias, 4a balanza), dent:dientes, sub:subcategoría,
+      conf:conformación, term:terminación, kg_pie:última pesada del bastón, dias_pie:días antes de la faena,
+      rend:kg/kg_pie en % (solo si la pesada tiene 60 días o menos)}
+   La app SOLO LEE. Sin el dato (o en Campo) no se muestra nada. */
+function faenaDe(a){
+  const fa = a && a.faena;
+  return (MOSTRAR_FAENA && fa && typeof fa === 'object' && fa.f) ? fa : null;
+}
+function textoFaena(fa){
+  return 'faenado el ' + fechaISOaDisplay(String(fa.f).slice(0, 10))
+    + (fa.frig ? ' en ' + fa.frig : '') + (fa.tropa ? ' (tropa ' + fa.tropa + ')' : '');
+}
+function textoRendCampo(fa){
+  if(fa.rend != null && isFinite(Number(fa.rend))){
+    return fmtNumES(fa.rend, 1) + ' %' + (fa.kg_pie ? ` (pesada de ${fmtKg(fa.kg_pie)}, ${fa.dias_pie} días antes)` : '');
+  }
+  if(fa.kg_pie && fa.dias_pie != null) return `sin dato: la última pesada es de ${fa.dias_pie} días antes`;
+  return 'sin dato: no hay pesada del bastón';
+}
+function faenaFichaHTML(a){
+  const fa = faenaDe(a);
+  if(!fa) return '';
+  const filas = [
+    ['Carcasa', fa.kg != null ? fmtKg(fa.kg) : null],
+    ['Dientes', fa.dent != null ? String(fa.dent) + (fa.sub ? ' · ' + fa.sub : '') : (fa.sub || null)],
+    ['Tipificación', (fa.conf || fa.term) ? `${fa.conf || '?'} / ${fa.term || '?'}` : null],
+    ['Rend. al campo', textoRendCampo(fa)],
+  ].filter(([,v]) => v !== null && v !== undefined && v !== '');
+  return `<div class="modal-info" style="margin-top:10px;"><b>🥩 Faena (INAC)</b><br>${esc(textoFaena(fa).replace(/^f/, 'F'))}${fa.lote != null ? ', lote ' + esc(fa.lote) : ''}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      ${filas.map(([k,v])=>`<tr><td style="padding:3px 6px;color:#5a6572;">${k}</td><td style="padding:3px 6px;font-weight:600;">${esc(v)}</td></tr>`).join('')}
+    </table>`;
 }
 
 /* ======================= PESADAS (historial y lote) ======================= */
@@ -13915,7 +14123,10 @@ function fichaCaravanaHTML(a, cartelDebajo){
     const probable = a.estado_vida === 'BAJA PROBABLE';
     color = '#5a6572';
     estado = '📤 YA NO ESTÁ EN EL CAMPO';
-    if(a.baja_motivo === 'faenado' || a.baja_motivo === 'muerto'){
+    const fa = faenaDe(a);
+    if(fa){
+      detalle = textoFaena(fa).replace(/^f/, 'F') + (a.baja_guia ? `, guía ${a.baja_guia}` : '') + '.';
+    }else if(a.baja_motivo === 'faenado' || a.baja_motivo === 'muerto'){
       detalle = a.baja_motivo === 'faenado'
         ? 'El SNIG lo declara faenado.'
         : 'El SNIG lo declara muerto.';
@@ -13966,7 +14177,7 @@ function fichaCaravanaHTML(a, cartelDebajo){
     </div>${cartelDebajo || ''}${snig && snig.alerta ? `<div style="color:#8f5f12;font-weight:600;margin:-4px 0 8px;">${esc(snig.alerta)}</div>` : ''}
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
       ${filas.map(([k,v])=>`<tr><td style="padding:3px 6px;color:#5a6572;">${k}</td><td style="padding:3px 6px;font-weight:600;">${esc(v)}</td></tr>`).join('')}
-    </table>${CONFIG.pesadasHistorial ? pesadasFichaHTML(a) : ''}${CONFIG.reproduccion ? reproFichaHTML(a) : ''}${CONFIG.manejo && typeof eventosManejoFichaHTML==='function' ? eventosManejoFichaHTML(a.id8) : ''}${recarBotonesFichaHTML(a)}`;
+    </table>${faenaFichaHTML(a)}${CONFIG.pesadasHistorial ? pesadasFichaHTML(a) : ''}${CONFIG.reproduccion ? reproFichaHTML(a) : ''}${CONFIG.manejo && typeof eventosManejoFichaHTML==='function' ? eventosManejoFichaHTML(a.id8) : ''}${recarBotonesFichaHTML(a)}`;
 }
 function eventosManejoFichaHTML(id8){
   const ids=new Set([id8,...anterioresDe(id8).map(x=>x.id8)]); // 8/12/2026: también los de las caravanas anteriores

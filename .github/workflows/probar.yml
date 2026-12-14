@@ -199,6 +199,9 @@ jobs:
       - name: "Recaravaneo (La Vuelta y Maria Laura, PC y movil; Pone Chico no) -- cargar con y sin senal, bloqueos, cadena vieja/nueva, anular solo en la PC, padron sin caravanas_anteriores, version y fecha"
         run: node tests/probar_recaravaneo.js la-vuelta-pc/index.html la-vuelta-movil/index.html la-vuelta-movil-campo/index.html maria-laura-pc/index.html maria-laura-movil/index.html maria-laura-movil-campo/index.html pone-chico-movil/index.html
 
+      - name: "Faenas de INAC (ficha de la PC y movil, Campo sin cambios, ventana de la PC, padron sin la columna faena)"
+        run: node tests/probar_faenas_inac.js
+
       - name: "Reportes de campo (Infraestructura / Capin Annoni) -- GPS de un toque, tocar el mapa, marcar resuelto, sincronizado"
         run: node tests/probar_infraestructura.js la-vuelta-pc/index.html la-vuelta-movil/index.html maria-laura-pc/index.html maria-laura-movil/index.html pone-chico-pc/index.html pone-chico-movil/index.html
 
