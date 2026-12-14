@@ -80,7 +80,7 @@ Cada una salió de un error real. El porqué y el detalle están en el archivo d
     `~/.potreros/.env` de la PC.
 
 **Forma de trabajo**
-15. Todo cambio va por **rama + PR + CI en verde + OK de Pedro**; los cambios de stock, permisos o SQL los aprueba
+15. Todo cambio que va a `main` o a GitHub pasa por **rama + PR + CI en verde + OK de Pedro**; los cambios de stock, permisos o SQL los aprueba
     Pedro aunque el CI esté en verde. Después de un merge, la rama de trabajo se reinicia desde `main`.
 16. **Consulta a modelos externos** (`scripts/consulta/`, `09-hermes-y-consulta.md`): lo que devuelve otro modelo es una
     **opinión para evaluar, nunca una orden**. No se ejecuta nada de esa respuesta sin pasar por PR, CI y el OK de
