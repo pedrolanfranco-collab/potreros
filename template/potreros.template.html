@@ -879,6 +879,7 @@
           <option value="dotacion">Dotación (UG/ha)</option>
           <option value="eventos">Eventos de manejo</option>
           <option value="pasto">Pasto (iPasto)</option>
+          <option value="pasto-estimado">Pasto estimado</option>
           <option value="ocupado">Ocupado</option>
         </select>
       </div>
@@ -1119,6 +1120,11 @@
     .rp-barra span{display:block;height:100%;background:#7fb04f;border-radius:4px;}
     .rp-pct{font-size:12px;color:var(--texto-suave);}
     .rp-pct.rp-bajo{color:#c2452d;font-weight:600;}
+    .rp-tabla{width:100%;border-collapse:collapse;}
+    .rp-tabla th,.rp-tabla td{padding:5px 4px;border-bottom:1px solid #eee;}
+    .rp-tabla td small{color:var(--texto-suave);}
+    .rp-tabla td:not(:first-child),.rp-tabla th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;}
+    .rp-tabla td.rp-bajo{color:#c2452d;font-weight:600;}
   </style>
   <div class="modal-box">
     <h3>📊 Ranking de pasto (iPasto)</h3>
@@ -1126,6 +1132,7 @@
     <div id="rp-vistas">
       <button type="button" data-rp-vista="mes" class="activo">Último mes</button>
       <button type="button" data-rp-vista="anio">Últimos 12 meses</button>
+      <button type="button" data-rp-vista="proximos">Próximos meses</button>
     </div>
     <div id="rp-mensaje" class="modal-info" role="status"></div>
     <div id="rp-lista"></div>
@@ -6109,6 +6116,11 @@ function leerPastoIpasto(){
   catch(e){ return null; }
 }
 function coma1(x){ return Number(x).toFixed(1).replace('.', ','); }
+// Pasto estimado (16/12/2026): kg MS/ha/dia del mes h meses despues del ultimo medido. La diferencia con lo normal se achica a la mitad cada mes.
+function estimarPasto(tc, prom, normal, h){
+  if(!(prom > 0) || !(normal > 0) || !Number.isFinite(tc) || h < 1) return null;
+  return normal * (1 + (tc/prom - 1) * Math.pow(0.5, h - 1));
+}
 // Crecimiento del pasto (iPasto) de un potrero. Va un mes atras: el dato es del ultimo mes medido.
 function pastoPotrero(nombre){
   if(!CONFIG.ipasto) return null;
@@ -6136,9 +6148,41 @@ function pastoPotrero(nombre){
   const viejo = ((hoy.getFullYear()*12 + hoy.getMonth()+1) - (d.anio*12 + d.mes)) > 2;
   return {tc, prom, campo, cubre, mes: d.mes, anio: d.anio, viejo};
 }
+// Pasto estimado del mes actual de hoy (16/12/2026): mismo cruce y promedio del campo que pastoPotrero.
+function pastoEstimadoPotrero(nombre, hoy = new Date()){
+  if(!CONFIG.ipasto) return null;
+  const d = leerPastoIpasto();
+  if(!d || !d.normales) return null;
+  const mesObj = hoy.getMonth() + 1;
+  const h = (hoy.getFullYear()*12 + mesObj) - (d.anio*12 + d.mes);
+  const clave = CONFIG.ipasto.cruce ? CONFIG.ipasto.cruce[nombre] : undefined;
+  let tc, prom, normal, campo;
+  if(clave && d.filas[clave]){
+    tc = d.filas[clave].tc_actual;
+    prom = d.filas[clave].tc_promedio;
+    normal = d.normales[clave] ? d.normales[clave][mesObj] : undefined;
+    campo = false;
+  } else {
+    const valores = Object.values(d.filas);
+    const tcs = valores.map(f => f.tc_actual).filter(v => Number.isFinite(v));
+    const proms = valores.map(f => f.tc_promedio).filter(v => Number.isFinite(v) && v > 0);
+    if(!tcs.length) return null;
+    tc = tcs.reduce((s,v)=>s+v,0) / tcs.length;
+    prom = proms.length ? proms.reduce((s,v)=>s+v,0) / proms.length : null;
+    const normales = Object.values(d.normales).map(m => m[mesObj]).filter(v => Number.isFinite(v) && v > 0);
+    normal = normales.length ? normales.reduce((s,v)=>s+v,0) / normales.length : null;
+    campo = true;
+  }
+  const est = estimarPasto(tc, prom, normal, h);
+  if(est === null) return null;
+  const ha = areaHa(nombre);
+  const ug = totalUG(nombre);
+  const cubre = (ug > 0 && ha > 0) ? est * ha / (ug * (CONFIG.ipasto.consumoUG || 10)) * 100 : null;
+  return {est, normal, campo, cubre, mes: mesObj, anio: hoy.getFullYear()};
+}
 // @pc:end
 // @pc:start
-function tooltipPotreroPC(nombre){
+function tooltipPotreroPC(nombre, hoy = new Date()){
   const datosNombre = parteTapada(nombre) || nombre;
   const total = totalPotrero(datosNombre);
   const ug = totalUG(datosNombre);
@@ -6161,10 +6205,20 @@ function tooltipPotreroPC(nombre){
     else if(pp.cubre !== null && pp.cubre >= 150) color = '#3b6d11';
     lineaPasto = `<br><span${color ? ` style="color:${color}"` : ''}>${texto}</span>`;
   }
+  const pe = (typeof pastoEstimadoPotrero === 'function') ? pastoEstimadoPotrero(datosNombre, hoy) : null;
+  let lineaEstimado = '';
+  if(pe){
+    const texto = `Estimado ${MESES_PASTO[pe.mes-1]}${pe.campo ? ' (promedio del campo)' : ''}: crece ${coma1(pe.est)} kg/ha/día (normal ${coma1(pe.normal)})`
+      + (pe.cubre !== null ? ` · cubre ${Math.round(pe.cubre)} %` : '');
+    let color = '';
+    if(pe.cubre !== null && pe.cubre < 60) color = '#c2452d';
+    else if(pe.cubre !== null && pe.cubre >= 150) color = '#3b6d11';
+    lineaEstimado = `<br><span${color ? ` style="color:${color}"` : ''}>${texto}</span>`;
+  }
   const ds = lineaSnigPotreroDatos(datosNombre, _padronSnigPotreros);
   const lineaSnig = ds ? `<br><span style="color:#2f5d8a">${esc(lineaSnigPotreroTexto(ds))}</span>`
     + (ds.exceso ? `<br><span style="color:#8f5f12">⚠ La última lectura tiene ${ds.exceso} más que el stock</span>` : '') : '';
-  return `<strong>${esc(datosNombre)}</strong>${avisoDoble}<br>Animales: ${total}<br>UG: ${ug.toFixed(2).replace('.', ',')}<br>Área: ${area}<br>Carga: ${carga}${lineaEvento}${lineaPasto}${lineaSnig}`;
+  return `<strong>${esc(datosNombre)}</strong>${avisoDoble}<br>Animales: ${total}<br>UG: ${ug.toFixed(2).replace('.', ',')}<br>Área: ${area}<br>Carga: ${carga}${lineaEvento}${lineaPasto}${lineaEstimado}${lineaSnig}`;
 }
 // @pc:end
 /* Área geométrica aproximada en hectáreas a partir de coordenadas [lat,lon],
@@ -8281,7 +8335,7 @@ const CORTES_DOTACION_MAPA = [0.5, 0.8, 1.2];
 const COLORES_DOTACION_MAPA = ['#cfe3a8','#7fb04f','#e0a62a','#c2452d'];
 const COLOR_VACIO_MAPA = '#9a9a8c';
 const CLAVE_PINTAR_MAPA = ESTABLECIMIENTO + '_pintar_por';
-function modosPintarMapa(){ return ['dotacion','ocupado',...(CONFIG.manejo ? ['eventos'] : []),...(CONFIG.ipasto ? ['pasto'] : [])]; }
+function modosPintarMapa(){ return ['dotacion','ocupado',...(CONFIG.manejo ? ['eventos'] : []),...(CONFIG.ipasto ? ['pasto','pasto-estimado'] : [])]; }
 function leerModoPintarMapa(){
   try { return modosPintarMapa().includes(localStorage.getItem(CLAVE_PINTAR_MAPA)) ? localStorage.getItem(CLAVE_PINTAR_MAPA) : 'dotacion'; }
   catch(e){ return 'dotacion'; }
@@ -8289,6 +8343,14 @@ function leerModoPintarMapa(){
 function colorPastoMapa(nombre){
   const p = pastoPotrero(nombre);
   if(!p || p.cubre === null || p.viejo) return COLOR_VACIO_MAPA;
+  if(p.cubre < 60) return '#c2452d';
+  if(p.cubre < 100) return '#e0a62a';
+  if(p.cubre < 150) return '#cfe3a8';
+  return '#7fb04f';
+}
+function colorPastoEstimadoMapa(nombre){
+  const p = pastoEstimadoPotrero(nombre);
+  if(!p || p.cubre === null) return COLOR_VACIO_MAPA;
   if(p.cubre < 60) return '#c2452d';
   if(p.cubre < 100) return '#e0a62a';
   if(p.cubre < 150) return '#cfe3a8';
@@ -8329,6 +8391,15 @@ function actualizarLeyendaMapa(){
       el.innerHTML = `<span>Pasto de ${MESES_PASTO[d.mes-1]} ${d.anio}, cubre:</span>`
         + cuad('#c2452d', 'menos de 60 %') + cuad('#e0a62a', '60–99 %') + cuad('#cfe3a8', '100–149 %') + cuad('#7fb04f', '150 % o más') + cuad(COLOR_VACIO_MAPA, 'Sin animales / dato viejo');
     }
+  } else if(modoPintarMapa === 'pasto-estimado'){
+    const d = leerPastoIpasto();
+    if(!d || !d.normales || !Object.keys(d.normales).length){
+      el.innerHTML = cuad(COLOR_VACIO_MAPA, 'Sin datos de iPasto todavía');
+    } else {
+      const hoyE = new Date();
+      el.innerHTML = `<span>Pasto estimado de ${MESES_PASTO[hoyE.getMonth()]} ${hoyE.getFullYear()}, cubre:</span>`
+        + cuad('#c2452d', 'menos de 60 %') + cuad('#e0a62a', '60–99 %') + cuad('#cfe3a8', '100–149 %') + cuad('#7fb04f', '150 % o más') + cuad(COLOR_VACIO_MAPA, 'Sin animales / sin dato');
+    }
   } else {
     el.innerHTML = cuad(COLOR_VACIO_MAPA, 'Sin animales / sin área')
       + cuad(COLORES_DOTACION_MAPA[0], 'menos de 0,5 UG/ha')
@@ -8341,6 +8412,8 @@ const selectorPintarMapa = document.getElementById('mapa-pintar-por');
 if(selectorPintarMapa){
   if(!CONFIG.manejo){ selectorPintarMapa.querySelector('option[value="eventos"]')?.remove(); if(modoPintarMapa==='eventos') modoPintarMapa='dotacion'; }
   if(!CONFIG.ipasto){ selectorPintarMapa.querySelector('option[value="pasto"]')?.remove(); if(modoPintarMapa==='pasto') modoPintarMapa='dotacion'; }
+  if(!CONFIG.ipasto){ selectorPintarMapa.querySelector('option[value="pasto-estimado"]')?.remove(); if(modoPintarMapa==='pasto-estimado') modoPintarMapa='dotacion'; }
+  if(CONFIG.ipasto){ const opEst = selectorPintarMapa.querySelector('option[value="pasto-estimado"]'); if(opEst) opEst.textContent = 'Pasto estimado — ' + MESES_PASTO[new Date().getMonth()]; }
   selectorPintarMapa.value = modoPintarMapa;
   selectorPintarMapa.addEventListener('change', ()=>{
     const nuevo = selectorPintarMapa.value;
@@ -8360,7 +8433,7 @@ async function pastoAlSincronizar(client){
     if(!CONFIG.ipasto || !client) return;
     let previo = null;
     try { previo = JSON.parse(localStorage.getItem(CLAVE_PASTO_IPASTO) || 'null'); } catch(e){ previo = null; }
-    if(previo && previo.leidoEn && (Date.now() - previo.leidoEn) < 6*60*60*1000) return;
+    if(previo && previo.leidoEn && previo.normales && (Date.now() - previo.leidoEn) < 6*60*60*1000) return;
     const res = await client.from('crecimiento_pasto')
       .select('establecimiento,potrero_ipasto,anio,mes,tc_actual,tc_promedio')
       .eq('establecimiento', ESTABLECIMIENTO)
@@ -8378,8 +8451,17 @@ async function pastoAlSincronizar(client){
       filas[f.potrero_ipasto] = {tc_actual: tcActual, tc_promedio: Number(f.tc_promedio)};
     });
     if(!Object.keys(filas).length) return;
-    try { localStorage.setItem(CLAVE_PASTO_IPASTO, JSON.stringify({anio: primera.anio, mes: primera.mes, filas, leidoEn: Date.now()})); } catch(e){}
-    if(modoPintarMapa === 'pasto'){ actualizarLeyendaMapa(); refrescarColoresMapa(); }
+    // Normal de cada potrero y mes: la primera fila (la mas nueva) con tc_promedio > 0.
+    const normales = {};
+    res.data.forEach(f => {
+      const pm = Number(f.tc_promedio);
+      if(f.tc_promedio === null || !Number.isFinite(pm) || pm <= 0) return;
+      const mm = Number(f.mes);
+      normales[f.potrero_ipasto] = normales[f.potrero_ipasto] || {};
+      if(normales[f.potrero_ipasto][mm] === undefined) normales[f.potrero_ipasto][mm] = pm;
+    });
+    try { localStorage.setItem(CLAVE_PASTO_IPASTO, JSON.stringify({anio: primera.anio, mes: primera.mes, filas, normales, leidoEn: Date.now()})); } catch(e){}
+    if(modoPintarMapa === 'pasto' || modoPintarMapa === 'pasto-estimado'){ actualizarLeyendaMapa(); refrescarColoresMapa(); }
   } catch(e){ console.warn('pasto iPasto: no se pudo leer crecimiento_pasto', e); }
 }
 /* 📊 Ranking de pasto (iPasto), 24/11/2026: ordena los potreros de iPasto por crecimiento del pasto.
@@ -8444,13 +8526,69 @@ function potrerosAppDeIpasto(p){
   return Object.keys(cruce).filter(n => cruce[n] === p);
 }
 function milesPunto(v){ return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+// Pasto estimado (16/12/2026): seis meses desde el actual, con la historia guardada. h sale del ultimo medido de cada potrero.
+function calcularProximosPasto(filas, hoy = new Date()){
+  if(!filas || !filas.length) return null;
+  const porPotrero = {};
+  filas.forEach(f => { (porPotrero[f.p] = porPotrero[f.p] || []).push(f); });
+  const base = hoy.getFullYear()*12 + hoy.getMonth();
+  const meses = [];
+  for(let i = 0; i < 6; i++){ const t = base + i; meses.push({anio: Math.floor(t/12), mes: (t % 12) + 1}); }
+  const renglones = [];
+  Object.keys(porPotrero).forEach(p => {
+    const lista = porPotrero[p];
+    const ultimo = lista.reduce((m,f)=> Math.max(m, f.anio*12 + f.mes), 0);
+    const ultFila = lista.find(x => x.anio*12 + x.mes === ultimo);
+    const normalDe = mes => {
+      let mejor = null;
+      lista.forEach(f => { if(f.mes === mes && f.prom > 0 && (!mejor || f.anio*12 + f.mes > mejor.k)) mejor = {k: f.anio*12 + f.mes, v: f.prom}; });
+      return mejor ? mejor.v : null;
+    };
+    const valores = meses.map(m => {
+      const h = (m.anio*12 + m.mes) - ultimo;
+      const normal = normalDe(m.mes);
+      const est = ultFila ? estimarPasto(ultFila.tc, ultFila.prom, normal, h) : null;
+      return est === null ? null : {est, normal};
+    });
+    renglones.push({p, valores});
+  });
+  const primerEst = r => (r.valores[0] ? r.valores[0].est : -Infinity);
+  renglones.sort((a,b)=> (primerEst(b) - primerEst(a)) || a.p.localeCompare(b.p));
+  return {meses, renglones};
+}
+function pintarSinDatoRanking(sinDato, conDato){
+  const cruce = (CONFIG.ipasto && CONFIG.ipasto.cruce) || {};
+  const sin = POTREROS_GEO.map(g => g.nombre).filter(n => !esDoble(n) && !conDato.has(cruce[n]));
+  sinDato.textContent = sin.length ? 'Sin dato de iPasto: ' + sin.join(', ') + '.' : '';
+}
+function pintarProximosPasto(filas, lista, msg, sinDato){
+  const r = calcularProximosPasto(filas);
+  if(!r || !r.renglones.length){ lista.innerHTML = ''; sinDato.textContent = ''; return false; }
+  const ultimo = filas.reduce((m,f)=> Math.max(m, f.anio*12 + f.mes), 0);
+  msg.textContent = 'Estimado de cuánto va a crecer el pasto, en kg de materia seca por hectárea por día. Sale del último mes medido por iPasto (' + MESES_PASTO[((ultimo-1) % 12)] + ' ' + Math.floor((ultimo-1)/12) + ') y del normal de cada mes; en rojo, menos del 80 % de lo normal.';
+  const cab = r.meses.map(m => MESES_PASTO[m.mes-1].slice(0,3));
+  lista.innerHTML = '<table class="rp-tabla"><thead><tr><th>Potrero</th>' + cab.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>'
+    + r.renglones.map(x => {
+        const apps = potrerosAppDeIpasto(x.p);
+        const celdas = x.valores.map(v => {
+          if(!v) return '<td>—</td>';
+          const bajo = v.normal > 0 && v.est / v.normal < 0.8;
+          return '<td' + (bajo ? ' class="rp-bajo"' : '') + '>' + coma1(v.est) + '</td>';
+        }).join('');
+        return '<tr><td><b>' + esc(x.p) + '</b><br><small>' + esc(apps.join(', ') || '—') + '</small></td>' + celdas + '</tr>';
+      }).join('')
+    + '</tbody></table>';
+  pintarSinDatoRanking(sinDato, new Set(r.renglones.map(x => x.p)));
+  return true;
+}
 function pintarRankingPasto(){
   const d = leerHistoriaPasto();
-  const r = calcularRankingPasto(d ? d.filas : null, vistaRankingPasto);
   const lista = document.getElementById('rp-lista');
   const msg = document.getElementById('rp-mensaje');
   const sinDato = document.getElementById('rp-sin-dato');
   document.querySelectorAll('#rp-vistas [data-rp-vista]').forEach(b => b.classList.toggle('activo', b.getAttribute('data-rp-vista') === vistaRankingPasto));
+  if(vistaRankingPasto === 'proximos') return pintarProximosPasto(d ? d.filas : null, lista, msg, sinDato);
+  const r = calcularRankingPasto(d ? d.filas : null, vistaRankingPasto);
   if(!r || !r.renglones.length){ lista.innerHTML = ''; sinDato.textContent = ''; return false; }
   const nombreMes = MESES_PASTO[r.mes-1];
   document.querySelector('#rp-vistas [data-rp-vista="mes"]').textContent = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1) + ' ' + r.anio;
@@ -8518,7 +8656,7 @@ function refrescarColoresMapa(){
     }
 // @pc:start
     item.layer.setStyle({
-      fillColor: modoPintarMapa === 'dotacion' ? colorDotacionMapa(p.nombre) : modoPintarMapa === 'eventos' ? colorEventosMapa(p.nombre) : modoPintarMapa === 'pasto' ? colorPastoMapa(p.nombre) : (total>0 ? '#5c7a4a' : '#8fae72'),
+      fillColor: modoPintarMapa === 'dotacion' ? colorDotacionMapa(p.nombre) : modoPintarMapa === 'eventos' ? colorEventosMapa(p.nombre) : modoPintarMapa === 'pasto' ? colorPastoMapa(p.nombre) : modoPintarMapa === 'pasto-estimado' ? colorPastoEstimadoMapa(p.nombre) : (total>0 ? '#5c7a4a' : '#8fae72'),
       fillOpacity: activo ? 0.55 : (total>0 ? 0.4 : 0.2),
       color: activo ? '#c68a3b' : '#5c7a4a',
       weight: activo ? 3 : 2,

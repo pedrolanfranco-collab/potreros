@@ -257,9 +257,15 @@ async function probarSincronizacion(){
 
   // Con leidoEn reciente (menos de 6 horas) no vuelve a pedir
   const reciente = clienteFalso(filas);
-  win.localStorage.setItem('la_vuelta_pasto_ipasto', datosPasto(2026, 10, {"LV 11":{tc_actual:16.25,tc_promedio:24.27}}, Date.now()));
+  win.localStorage.setItem('la_vuelta_pasto_ipasto', JSON.stringify({...JSON.parse(datosPasto(2026, 10, {"LV 11":{tc_actual:16.25,tc_promedio:24.27}}, Date.now())), normales: {"LV 11": {10: 24.27}}}));
   await sync(reciente.client);
   chequear('con datos de hace menos de 6 horas no vuelve a pedir', reciente.pedido.tabla === null);
+
+  // Copia vieja sin normales (anterior a Pasto estimado) se vuelve a bajar aunque sea reciente
+  const sinNormales = clienteFalso(filas);
+  win.localStorage.setItem('la_vuelta_pasto_ipasto', datosPasto(2026, 10, {"LV 11":{tc_actual:16.25,tc_promedio:24.27}}, Date.now()));
+  await sync(sinNormales.client);
+  chequear('copia reciente sin normales vuelve a pedir', sinNormales.pedido.tabla === 'crecimiento_pasto');
 
   cerrar();
 }
