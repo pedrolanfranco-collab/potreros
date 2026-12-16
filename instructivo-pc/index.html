@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.6</span></li>
-    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.6</span></li>
-    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.3</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.7</span></li>
+    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.7</span></li>
+    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.4</span></li>
   </ul>
   <p class="nota">La versión de tu PC está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.81 (completa)</b>). Si tu número es más viejo, abrí la app con conexión y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>🥩 Faenas INAC: comparar con las tropas de antes</b> <span class="campo">(La Vuelta y María Laura)</span>: arriba de las tropas sale la tabla <b>Promedio por categoría</b> (kilos en pie, kilos de carcasa y rendimiento por cabeza). Al abrir una tropa, cada lote tiene la columna <b>vs. antes</b>: cuántos kilos de carcasa y cuántos puntos de rendimiento dio de más o de menos que los lotes anteriores de su categoría (verde, mejor; rojo, peor). Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
     <li><b>🥩 Faenas INAC y faena en la ficha</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🥩 Faenas INAC</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda). Muestra una fila por tropa faenada, con sus cabezas, su carcasa y sus rendimientos; tocando el número de tropa se ven sus lotes y sus animales. En 🔎 Buscar caravana, un animal faenado muestra el recuadro <b>🥩 Faena (INAC)</b>. Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
     <li><b>🌦️ Clima: el pronóstico primero</b> <span class="campo">(La Vuelta y María Laura)</span>: el panel 🌦️ Clima ahora empieza por <b>🌦️ Pronóstico (Yr)</b> (lluvia de las próximas 24, 48 y 72 horas y los próximos días). Después vienen los avisos de INUMET y lo medido en INIA. Si un aviso toca todos los potreros, dice <b>todos los potreros del mapa</b> en vez de la lista entera. Ver <a href="#clima">🌦️ Clima</a>.</li>
     <li><b>🐂 Entore: cuentas corregidas</b> <span class="campo">(La Vuelta y María Laura)</span>: el <b>fin del entore</b> y su cierre ahora son del entore (la tarea «Fin de entore» es solo un recordatorio); la monta natural puede marcarse como <b>repaso</b> de vacas ya cargadas; la <b>cantidad</b> manda aunque cargues caravanas de solo una parte; cada <b>dosis</b> de semen se cuenta y se cobra; la preñez va al toro de la <b>última IA</b>; y el tacto a mano no deja pasarse de las vacas sin tactar. Ver <a href="#entore">🐂 Entore</a>.</li>
@@ -858,6 +859,9 @@
     <li>Tocá el <b>número de tropa</b> para ver sus lotes (según INAC) y sus animales: caravana, lote, carcasa, dientes, tipificación, pesada y rendimiento.</li>
   </ol>
   <ul>
+    <li>Arriba de las tropas está la tabla <b>Promedio por categoría</b>. Junta todas las tropas y muestra, por categoría, cuántos lotes y cabezas hubo, y los <b>kilos en pie</b>, los <b>kilos de carcasa</b> por cabeza y el <b>rendimiento</b>. Es un promedio por cabeza: un lote de 30 vacas pesa más que uno de 3.</li>
+    <li>En los lotes de una tropa, la columna <b>vs. antes</b> compara el lote con <b>todos los lotes anteriores de la misma categoría</b> de tu campo. Por ejemplo: <b>−13,4 kg · −2,1 pts</b> quiere decir 13,4 kilos de carcasa por cabeza menos y 2,1 puntos de rendimiento menos que antes. <b>Verde</b> es mejor que antes; <b>rojo</b>, peor. Debajo, en gris, dice contra qué compara.</li>
+    <li>Si antes hubo menos de 5 cabezas de esa categoría, dice <b>poco histórico</b>: la comparación vale poco. Si es la primera vez que se faena esa categoría, dice <b>primera tropa de</b> y la categoría.</li>
     <li><b>Rend. campo</b> es el promedio de los animales que tienen una pesada del bastón de 60 días o menos antes de la faena. Entre paréntesis sale cuántos animales entraron en el promedio.</li>
     <li>Rend. campo suele dar más bajo que Rend. INAC, porque usa el peso en el campo, antes del viaje al frigorífico.</li>
   </ul>

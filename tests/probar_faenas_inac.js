@@ -11,6 +11,9 @@
  *    tropas de la más nueva a la más vieja con carcasa, Rend. INAC (suma carcasa / suma kg en pie de los lotes) y Rend.
  *    campo (promedio de los animales con rend); tocar la tropa abre y cierra sus lotes y animales.
  *  - Columna opcional que falta en Supabase (no corrió el SQL): el padrón se lee sin ella.
+ *  - Histórico por categoría (14/12/2026, visual aprobado por Pedro): cada lote contra los lotes ANTERIORES de su categoría
+ *    y de este campo, ponderado por cabeza ("vs. antes": verde mejor, rojo peor, "poco histórico" con menos de 5 cabezas,
+ *    "primera tropa de X"), y la tabla "Promedio por categoría" con todas las tropas.
  *
  * Uso (desde la raíz, como el CI):
  *   node tests/probar_faenas_inac.js
@@ -153,7 +156,9 @@ async function levantar(carpeta, est){
   try {
     win.eval(codigo + '\n;window.__cfg = CONFIG; window.__cols = colsPadron; window.__leerPadronCon = leerPadronCon;'
       + ' window.__secciones = (typeof SECCIONES_PC !== "undefined") ? SECCIONES_PC : null;'
-      + ' window.__resumenBaja = resumenBaja; window.__agrupar = (typeof agruparFaenasInac === "function") ? agruparFaenasInac : null;');
+      + ' window.__resumenBaja = resumenBaja; window.__agrupar = (typeof agruparFaenasInac === "function") ? agruparFaenasInac : null;'
+      + ' window.__vsAntes = (typeof vsAntesFiHTML === "function") ? vsAntesFiHTML : null;'
+      + ' window.__porCategoria = (typeof promedioPorCategoriaFi === "function") ? promedioPorCategoriaFi : null;');
   } catch(e){ errores.push('ERROR AL CARGAR: ' + e.stack); }
   await esperar(60);
   return { win, errores };
@@ -257,9 +262,30 @@ async function probarVentanaPC(carpeta, est, visible){
   const txt = det ? det.textContent : '';
   chequear('detalle con los 2 lotes de INAC', txt.indexOf('Lote 1') >= 0 && txt.indexOf('Lote 2') >= 0 && txt.indexOf('48,3 %') >= 0, txt.slice(0, 200));
   chequear('detalle con los animales y su rendimiento', txt.indexOf('90000001') >= 0 && txt.indexOf('50,6 %') >= 0 && txt.indexOf('90000002') >= 0, txt.slice(0, 400));
+  // vs. antes (tropa del 15/06/2025): la vaca contra la tropa de 2024 (33 cab.: 221,2 kg y 48,7 %); la vaquillona es la primera
+  const lotesDet = det ? Array.from(det.querySelectorAll('table.fi-sub')[0].querySelectorAll('tr')).slice(1) : [];
+  const vs = lotesDet.map(tr => tr.lastElementChild);
+  chequear('columna "vs. antes" en los lotes', !!det && det.querySelector('table.fi-sub th:last-child').textContent === 'vs. antes');
+  chequear('vaca: −25,0 kg · −0,4 pts contra los lotes anteriores', !!vs[0] && vs[0].textContent.indexOf('−25,0 kg · −0,4 pts') === 0, vs[0] && vs[0].textContent);
+  chequear('peor que antes: en rojo (fi-peor)', !!vs[0] && vs[0].querySelectorAll('.fi-peor').length === 2, vs[0] && vs[0].innerHTML);
+  chequear('debajo dice contra qué compara', !!vs[0] && vs[0].textContent.indexOf('196,2 kg/cab · antes 221,2 kg y 48,7 % (1 lote, 33 cab.)') >= 0, vs[0] && vs[0].textContent);
+  chequear('vaquillona: "primera tropa de vaquillona"', !!vs[1] && vs[1].textContent === 'primera tropa de vaquillona', vs[1] && vs[1].textContent);
   abrir.dispatchEvent(new win.Event('click', { bubbles: true }));
   det = filas[1].nextElementSibling;
   chequear('tocarla otra vez la cierra', !det || !det.classList.contains('fi-detalle'));
+  // la tropa de 2026: la vaca contra las DOS anteriores (65 cab.), y no contra el lote de María Laura del 01/01/2026
+  doc.querySelector('#fi-tabla [data-fi-abrir="0"]').dispatchEvent(new win.Event('click', { bubbles: true }));
+  const vs0 = Array.from(filas[0].nextElementSibling.querySelectorAll('table.fi-sub')[0].querySelectorAll('tr')).slice(1).map(tr => tr.lastElementChild.textContent);
+  chequear('vaca 2026: promedio ponderado por cabeza de los lotes anteriores de este campo',
+    vs0[0] === '−22,2 kg · −1,8 pts186,7 kg/cab · antes 208,9 kg y 48,5 % (2 lotes, 65 cab.)', vs0[0]);
+  chequear('toro 2026: "primera tropa de toro"', vs0[1] === 'primera tropa de toro', vs0[1]);
+  doc.querySelector('#fi-tabla [data-fi-abrir="0"]').dispatchEvent(new win.Event('click', { bubbles: true }));
+  // Promedio por categoría (todas las tropas de este campo, por cabeza)
+  chequear('se ve la tabla Promedio por categoría', doc.getElementById('fi-categorias').style.display === '');
+  const cat = filasDe(doc.querySelector('#fi-cat-tabla tbody'));
+  chequear('Promedio por categoría: vaca, toro y vaquillona, de más a menos cabezas',
+    JSON.stringify(cat) === JSON.stringify([['Vaca', '3', '95', '421 kg', '201,9 kg', '47,9 %'], ['Toro', '1', '3', '700 kg', '366,7 kg', '52,4 %'],
+      ['Vaquillona', '1', '3', '400 kg', '200,0 kg', '50,0 %']]), JSON.stringify(cat));
   doc.querySelector('#fi-tabla [data-fi-abrir="2"]').dispatchEvent(new win.Event('click', { bubbles: true }));
   chequear('tropa sin animales en el padrón: lo dice', filas[2].nextElementSibling.textContent.indexOf('Ningún animal de esta tropa está en el padrón') >= 0);
   chequear('solo lee: ningún insert', !CONSULTAS.some(c => c.tabla === 'faenas_inac' && c.cols !== '*'));
@@ -271,6 +297,26 @@ async function probarVentanaPC(carpeta, est, visible){
   chequear('misma tropa en dos frigoríficos: el animal va al suyo',
     ag.length === 2 && ag.find(t => t.frigorifico === 'Frigorífico Dos').animales.length === 1 && ag.find(t => t.frigorifico === 'Otro').animales.length === 0,
     JSON.stringify(ag.map(t => [t.frigorifico, t.animales.length])));
+  // histórico con lotes armados a mano: mayúsculas, poco histórico, mejor (verde), misma fecha, lote sin carcasa
+  const L = (tropa, fecha, lote, categoria, cabezas, kg_pie, kg_clasificacion) => ({ frigorifico_id: 1, frigorifico: 'F', tropa, fecha, lote,
+    categoria, cabezas, kg_pie, kg_clasificacion });
+  const h = win.__agrupar([L('1', '2020-01-01', 1, 'Toro', 2, 1300, 650), L('2', '2021-01-01', 1, 'TORO', 1, 700, 371),
+    L('3', '2022-01-01', 1, 'Vaca', 10, 4000, 2000), L('3', '2022-01-01', 2, 'vaca', 10, 4000, 1900),
+    L('4', '2023-01-01', 1, 'Toro', 2, 1400, null), L('5', '2024-01-01', 1, 'Toro', 2, 1400, 700)], []);
+  const lote = (tropa, n) => h.find(t => t.tropa === tropa).lotes.find(l => Number(l.lote) === n);
+  const toro2 = lote('2', 1);
+  chequear('otra mayúscula es la misma categoría (TORO = Toro)', toro2._histN === 1 && toro2._hist && toro2._hist.cabezas === 2, JSON.stringify(toro2._hist));
+  chequear('mejor que antes: +46,0 kg · +3,0 pts', toro2._dif && Math.abs(toro2._dif.carcCab - 46) < 1e-9 && Math.abs(toro2._dif.rend - 3) < 1e-9, JSON.stringify(toro2._dif));
+  const htmlToro = win.__vsAntes(toro2);
+  chequear('mejor: en verde (fi-mejor)', (htmlToro.match(/fi-mejor/g) || []).length === 2 && htmlToro.indexOf('fi-peor') < 0, htmlToro);
+  chequear('con menos de 5 cabezas antes: "poco histórico: 2 cab."', htmlToro.indexOf('(1 lote) · poco histórico: 2 cab.') >= 0, htmlToro);
+  chequear('dos lotes de la misma fecha no se comparan entre sí', lote('3', 1)._histN === 0 && lote('3', 2)._histN === 0);
+  chequear('lote sin carcasa: "sin dato"', win.__vsAntes(lote('4', 1)) === '<span class="fi-sin">sin dato</span>', win.__vsAntes(lote('4', 1)));
+  chequear('y no entra en el promedio de los siguientes', lote('5', 1)._hist.lotes === 2 && lote('5', 1)._hist.cabezas === 3 && lote('5', 1)._histN === 3,
+    JSON.stringify(lote('5', 1)._hist));
+  const pc = win.__porCategoria(h);
+  chequear('Promedio por categoría ponderado por cabeza (no promedio de lotes)', pc.length === 2 && pc[0].categoria === 'Vaca' && pc[0].cabezas === 20
+    && Math.abs(pc[0].carcCab - 195) < 1e-9 && Math.abs(pc[1].rend - (650 + 371 + 700) / (1300 + 700 + 1400) * 100) < 1e-9, JSON.stringify(pc));
   // no se pudieron leer los animales: se ven las tropas con aviso
   RED.animalesError = true;
   btn.dispatchEvent(new win.Event('click', { bubbles: true }));
@@ -284,6 +330,7 @@ async function probarVentanaPC(carpeta, est, visible){
   await esperar(80);
   chequear('si Supabase falla, lo dice', doc.getElementById('fi-mensaje').textContent.indexOf('No se pudo consultar (permiso)') === 0
     && doc.getElementById('fi-tabla-caja').style.display === 'none', doc.getElementById('fi-mensaje').textContent);
+  chequear('y no queda la tabla por categoría de antes', doc.getElementById('fi-categorias').style.display === 'none');
 }
 
 (async () => {
