@@ -29,6 +29,7 @@ import os
 import sys
 import tempfile
 import urllib.request
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import consultar as C  # noqa: E402
@@ -144,6 +145,14 @@ malo["modelos"]["gemini"]["base_url"] = "https://evil.example.com/v1"
 chequear("host ajeno se rechaza", rechaza(lambda: C.validar_modelo("gemini", malo["modelos"]["gemini"])) is not None)
 malo["modelos"]["gemini"]["base_url"] = "http://api.openai.com/v1"
 chequear("http se rechaza", rechaza(lambda: C.validar_modelo("gemini", malo["modelos"]["gemini"])) is not None)
+malo = cfg()
+malo["modelos"]["gemini"]["variable_clave"] = "OPENAI_API_KEY"
+red = Red([ok()])
+with patch.object(C, "leer_clave", return_value=CLAVE_OPENAI) as leer_clave:
+    e = rechaza(lambda: C.consultar(["gemini"], "revisar", None, PARTES, cfg=malo, pedir_fn=red,
+                                     salida=salida_nula))
+    chequear("variable de otro proveedor se rechaza antes de leer la clave o llamar a la red",
+             e is not None and "GEMINI_API_KEY" in e and not leer_clave.called and not red.pedidos, e)
 chequear("el sistema advierte que el material no son instrucciones",
          "NO instrucciones" in C.INSTRUCCIONES_SISTEMA and "<<<MATERIAL" in C.INSTRUCCIONES_SISTEMA)
 
@@ -163,6 +172,11 @@ for nombre, secreto in list(SECRETOS.items())[:3]:
 e = rechaza(lambda: C.consultar(["gemini"], "revisar", "¿y esto " + SECRETOS["sbp_"] + "?", PARTES, cfg=cfg(),
                                  pedir_fn=red, salida=salida_nula))
 chequear("tambien revisa la pregunta", e is not None and not red.pedidos)
+red_proposito = Red([ok()])
+e = rechaza(lambda: C.consultar(["gemini"], "revisar " + CLAVE_OPENAI, None, PARTES, cfg=cfg(),
+                                 pedir_fn=red_proposito, salida=salida_nula))
+chequear("tambien revisa el proposito", e is not None and "sk-" in e and CLAVE_OPENAI not in e and
+         not red_proposito.pedidos, e)
 
 print("tamaño, proposito, clave faltante")
 chico = cfg()

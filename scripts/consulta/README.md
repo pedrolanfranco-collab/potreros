@@ -51,10 +51,10 @@ Códigos de salida: **0** bien · **1** el proveedor falló · **2** rechazado a
 
 Todas corren **antes** de mandar nada, y con `--modelo todos` antes de llamar al primero:
 
-- **Claves:** no abre `.env`, `.pem`, `.key`, `id_rsa`, `.dpapi`; rechaza el material si tiene algo con forma de clave
+- **Claves:** no abre `.env`, `.pem`, `.key`, `id_rsa`, `.dpapi`; revisa el material, la pregunta y el propósito en busca de claves
   (`sbp_`, `sb_secret_`, JWT, `sk-…`, `AIza…`, `ghp_…`, llaves privadas, `SUPABASE_SECRET_KEY=…`, `CLAVE_CAMPO_…=…`).
   La clave publicable de las apps (`sb_publishable_…`) es pública y pasa.
-- **Destino:** cada clave viaja solo, por https, al host de su proveedor. Los hosts están fijos en `HOSTS_PERMITIDOS` del
+- **Destino:** cada clave viaja solo, por https, al host de su proveedor. El mapa `HOSTS_PERMITIDOS` fija la variable de clave de cada host en el
   script: cambiar `modelos.json` no alcanza para mandar una clave a otro lado. La clave nunca se imprime ni se registra (si el
   proveedor la repite en un error, se tapa).
 - **Tamaño:** tope en `max_bytes_entrada` (200 KB).

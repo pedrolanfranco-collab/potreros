@@ -45,8 +45,12 @@ from urllib import error, parse, request
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 ARCHIVO_MODELOS = os.path.join(CARPETA, "modelos.json")
-# Unicos destinos a los que puede viajar una clave. Agregar un proveedor = su host aca + su linea en modelos.json.
-HOSTS_PERMITIDOS = ("generativelanguage.googleapis.com", "api.openai.com", "api.deepseek.com")
+# Cada host acepta solo la variable de clave de su proveedor.
+HOSTS_PERMITIDOS = {
+    "api.openai.com": "OPENAI_API_KEY",
+    "generativelanguage.googleapis.com": "GEMINI_API_KEY",
+    "api.deepseek.com": "DEEPSEEK_API_KEY",
+}
 TZ_MVD = datetime.timezone(datetime.timedelta(hours=-3))  # Uruguay, UTC-3 todo el año
 CHARS_POR_TOKEN = 3  # estimacion conservadora (en español rinde ~4); solo para el presupuesto previo
 ESPERA_REINTENTO_S = 5
@@ -104,10 +108,14 @@ def validar_modelo(nombre, m):
     url = parse.urlparse(m["base_url"])
     if url.scheme != "https":
         raise Rechazo("el modelo %s no usa https" % nombre)
-    if (url.hostname or "").lower() not in HOSTS_PERMITIDOS:
+    host = (url.hostname or "").lower()
+    if host not in HOSTS_PERMITIDOS:
         raise Rechazo("el host de %s (%s) no esta en HOSTS_PERMITIDOS de consultar.py" % (nombre, url.hostname))
     if not re.match(r"^[A-Z][A-Z0-9_]*$", m["variable_clave"]):
         raise Rechazo("variable_clave de %s no es un nombre de variable valido" % nombre)
+    if m["variable_clave"] != HOSTS_PERMITIDOS[host]:
+        raise Rechazo("variable_clave de %s debe ser %s para el host %s" %
+                      (nombre, HOSTS_PERMITIDOS[host], host))
 
 
 def archivo_env():
@@ -305,10 +313,10 @@ def consultar(nombres, proposito, pregunta, partes, pedido_por="manual", simular
         raise Rechazo("no hay material para mandar")
     mensajes, material = armar_mensajes(proposito.strip(), (pregunta or "").strip(), partes)
 
-    # 1. Filtros sobre el material (iguales para todos los modelos).
-    secretos = buscar_secretos(material + "\n" + (pregunta or ""))
+    # 1. Filtros sobre el texto a enviar (iguales para todos los modelos).
+    secretos = buscar_secretos("\n".join((material, pregunta or "", proposito)))
     if secretos:
-        raise Rechazo("el material parece tener una clave (%s). No se manda nada; sacala y volvé a "
+        raise Rechazo("el material, la pregunta o el proposito parece tener una clave (%s). No se manda nada; sacala y volvé a "
                       "intentar." % ", ".join(secretos))
     tope = int(cfg.get("max_bytes_entrada", 200000))
     tam = len(material.encode("utf-8"))
@@ -316,6 +324,8 @@ def consultar(nombres, proposito, pregunta, partes, pedido_por="manual", simular
         raise Rechazo("el material pesa %d bytes y el tope es %d (max_bytes_entrada)" % (tam, tope))
 
     # 2. Claves y presupuesto, para TODOS los modelos antes de llamar al primero.
+    for n in nombres:
+        validar_modelo(n, modelos[n])
     claves = {}
     for n in nombres:
         m = modelos[n]
