@@ -33,8 +33,23 @@ ALERTA = _fixture("resumen.json")["alertas"][0]     # Moderate, zona_comprende_c
 ID = ALERTA["identifier"]
 
 
-def alerta(**cambios):
+PUNTOS = av.PUNTOS_CAMPO
+# Poligonos REALES de las dos alertas del 19/12/2026 (21:14 y 23:00), "Tormentas fuertes", zona sudoeste.
+# En el texto aparecia "Tacuarembo : Paso de los Toros": el motor las marco "departamental" para Maria Laura
+# y salio un aviso que no correspondia.
+POL_19_1214 = [[-35.072221, -56.891671], [-34.845579, -57.323114], [-34.490666, -58.004031], [-34.408256, -58.126868], [-33.889443, -58.096999], [-33.392661, -58.399827], [-33.132069, -58.342946], [-33.098137, -58.231023], [-33.078865, -58.175748], [-33.049229, -58.128713], [-32.970632, -58.112576], [-32.893118, -58.1088], [-32.742506, -58.11498], [-32.643788, -58.134941], [-32.450898, -57.153205], [-32.362782, -56.927985], [-32.348861, -56.760443], [-32.34422, -56.592902], [-33.985717, -56.219367], [-35.072221, -56.891671]]
+POL_19_2300 = [[-33.044703, -58.127783], [-32.970632, -58.112576], [-32.898058, -58.109041], [-32.249187, -56.477362], [-32.638591, -56.301581], [-32.987151, -55.958258], [-33.481077, -55.944526], [-33.949423, -55.859381], [-34.469567, -56.037909], [-35.011239, -56.54328], [-34.785974, -57.103583], [-33.969926, -56.938788], [-33.044703, -58.127783]]
+
+
+def cuadrado(punto, d=0.05):
+    lat, lon = punto
+    return [[lat - d, lon - d], [lat - d, lon + d], [lat + d, lon + d], [lat + d, lon - d], [lat - d, lon - d]]
+
+
+def alerta(campo="la_vuelta", **cambios):
+    """Alerta vigente con un poligono alrededor del punto del campo (el punto queda adentro)."""
     a = copy.deepcopy(ALERTA)
+    a["poligonos"] = [cuadrado(PUNTOS[campo])]
     a.update(cambios)
     return a
 
@@ -120,14 +135,15 @@ def pruebas():
 
     # 3. fuera y vencida: no se mandan
     e = Escenario()
-    e.avisos(la_vuelta=[alerta(nivel_afectacion="fuera"), alerta(identifier="id-vencida", estado="vencida")])
+    e.avisos(la_vuelta=[alerta(poligonos=[cuadrado((-33.0, -57.0))], identifier="id-lejos"),
+                        alerta(identifier="id-vencida", estado="vencida")])
     c = e.correr()
     chequear("3. aviso 'fuera' o 'vencida' no se manda, exit 0", c == 0 and e.envios == [])
     e.limpiar()
 
     # 4. mismo identificador en los dos campos: un solo mensaje por persona que nombra los dos
     e = Escenario()
-    e.avisos(la_vuelta=[alerta()], maria_laura=[alerta(nivel_afectacion="departamental")])
+    e.avisos(la_vuelta=[alerta()], maria_laura=[alerta("maria_laura")])
     c = e.correr()
     pedro = [t for n, t in e.envios if n == "Pedro"]
     chequear("4a. mismo aviso en los dos campos: un mensaje por persona", c == 0 and len(pedro) == 1
@@ -234,17 +250,16 @@ def pruebas():
     chequear("10b. Severe = naranja", cm.color_de("Severe") == "naranja")
     chequear("10c. Extreme = rojo", cm.color_de("Extreme") == "rojo")
     chequear("10d. otra severidad = amarillo", cm.color_de("Minor") == "amarillo" and cm.color_de(None) == "amarillo")
-    chequear("10e. el encabezado usa el color", "Aviso NARANJA de INUMET" in av.componer(
-        alerta(severity="Severe"), [("La Vuelta", "zona_comprende_campo")]))
+    chequear("10e. el mensaje trae el nivel con el color", "Nivel: NARANJA" in av.componer(
+        alerta(severity="Severe"), ["La Vuelta"]))
 
     # 11. horas en Uruguay (UTC-3)
-    texto = av.componer(ALERTA, [("La Vuelta", "zona_comprende_campo")])
+    texto = av.componer(ALERTA, ["La Vuelta"])
     chequear("11a. horas en UTC-3: 20:05Z es 17:05 y 22:05Z es 19:05",
              "Desde 13/12 17:05 hasta 13/12 19:05" in texto)
     chequear("11b. hora_local convierte a UTC-3", cm.hora_local("2026-12-13T20:05:00Z") == "13/12 17:05")
-    chequear("11c. departamental dice que es para el departamento",
-             "(aviso para el departamento)" in av.componer(alerta(nivel_afectacion="departamental"),
-                                                           [("La Vuelta", "departamental")]))
+    chequear("11c. el mensaje trae Nivel y Tipo, y ya no habla del departamento",
+             "Nivel: AMARILLO" in texto and "Tipo: Tormentas fuertes" in texto and "departamento" not in texto)
 
     # ---- revision del coordinador ----
     # L1. lock reciente: otra corrida en curso; sale 0, no manda y no borra el lock ajeno
@@ -416,6 +431,50 @@ def pruebas():
     e.avisos(la_vuelta=[alerta()])
     c = e.correr(ahora=datetime(2026, 12, 14, 0, 59, tzinfo=timezone.utc))  # 21:59: todavia si
     chequear("H5. a las 21:59 todavia manda", c == 0 and len(e.envios) == 2)
+
+    # P. punto en poligono (20/12/2026): solo avisa si el punto del campo esta ADENTRO del poligono
+    e = Escenario()
+    a1 = alerta(identifier="real-1214", estado="vigente", nivel_afectacion="departamental", poligonos=[POL_19_1214])
+    a2 = alerta(identifier="real-2300", estado="vigente", nivel_afectacion="departamental", poligonos=[POL_19_2300])
+    e.avisos(la_vuelta=[], maria_laura=[a1, a2])
+    c = e.correr()
+    chequear("P1. alertas reales del 19/12 (departamental, poligono lejos): no avisa a ningun campo, exit 0",
+             c == 0 and e.envios == [] and e.leer_estado() in (None, {"avisos": {}}))
+    e.limpiar()
+
+    e = Escenario()
+    e.avisos(la_vuelta=[a1, a2], maria_laura=[a1, a2])
+    c = e.correr()
+    chequear("P1b. lo mismo si el motor las devolviera para La Vuelta tambien", c == 0 and e.envios == [])
+    e.limpiar()
+
+    chequear("P2. el punto de La Vuelta esta adentro del poligono de la fixture (control positivo)",
+             av.punto_en_poligono(PUNTOS["la_vuelta"], ALERTA["poligonos"][0]))
+    chequear("P3. el punto de Maria Laura NO esta adentro del poligono del 19/12 21:14",
+             not av.punto_en_poligono(PUNTOS["maria_laura"], POL_19_1214))
+    triangulo = [[0.0, 0.0], [0.0, 10.0], [10.0, 0.0]]
+    chequear("P4. ray casting: adentro y afuera de un triangulo",
+             av.punto_en_poligono((2.0, 2.0), triangulo) and not av.punto_en_poligono((8.0, 8.0), triangulo))
+
+    e = Escenario()
+    e.avisos(la_vuelta=[alerta(poligonos=[])], maria_laura=[alerta("maria_laura", poligonos=None)])
+    c = e.correr()
+    chequear("P5. alerta sin poligonos: no avisa (el departamento no alcanza)", c == 0 and e.envios == [])
+    e.limpiar()
+
+    e = Escenario()
+    e.avisos(la_vuelta=[alerta()], maria_laura=[alerta()])      # poligono de La Vuelta; Maria Laura queda afuera
+    c = e.correr()
+    pedro = [t for n, t in e.envios if n == "Pedro"]
+    chequear("P6. el poligono cubre La Vuelta pero no Maria Laura: el mensaje nombra solo La Vuelta",
+             c == 0 and len(pedro) == 1 and "Campo: La Vuelta" in pedro[0] and "Campo: Mar" not in pedro[0])
+    e.limpiar()
+
+    chequear("P7. el aviso trae Campo, Nivel y Tipo",
+             all(x in av.componer(ALERTA, ["La Vuelta"]) for x in ("Campo: La Vuelta", "Nivel: AMARILLO", "Tipo: ")))
+    chequear("P8. cada campo con alertas tiene su punto (Pone Chico queda afuera hasta tener coordenadas)",
+             set(cm.CAMPOS_CLIMA) <= set(av.PUNTOS_CAMPO) and "pone_chico" not in av.PUNTOS_CAMPO)
+
     return res
 
 
