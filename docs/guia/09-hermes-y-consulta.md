@@ -25,6 +25,9 @@ reemplaza por dos scripts de Python que usan **solo la clave pública**:
   (`SUPABASE_SECRET_KEY`): esas tablas están cerradas a la llave pública desde la Fase 6. Mismo protocolo (simular,
   mostrar, "sí", `--aplicar --si`). Hermes lee la foto; el script no adivina el campo ni crea productos. Ver
   `docs/guia/10-insumos-y-bano.md` y `scripts/hermes/README.md`.
+- Tratamientos de sanidad por CSV (20/12/2026, a pedido de Pedro): Hermes corre `scripts/sanidad/cargar_sanidad_csv.py`
+  con el archivo que Pedro manda por WhatsApp (`--establecimiento` del campo; María Laura y Pone Chico exigen `dueno`).
+  Clave privada, mismo protocolo (simular, mostrar, "sí", `--aplicar --si`). Detalle en `scripts/hermes/README.md`.
 - Pruebas con red falsa en el CI (`scripts/hermes/probar_*.py`). Auditar lo que cargó Hermes:
   `select … from eventos_sync where dispositivo='hermes-script'`.
 - **Cierre de la Fase 4**: estos scripts leen y escriben con la clave pública, así que también necesitan

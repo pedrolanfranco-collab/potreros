@@ -13,8 +13,9 @@ que escribe la app:
 
 Uso (PowerShell, en esta carpeta):
     python cargar_sanidad_csv.py mis_sanidades.csv                 # SIMULA: valida y dice que cargaria
-    python cargar_sanidad_csv.py mis_sanidades.csv --aplicar       # recien ahi inserta
+    python cargar_sanidad_csv.py mis_sanidades.csv --aplicar       # recien ahi inserta (pide que escribas SI)
     python cargar_sanidad_csv.py mis_sanidades.csv --establecimiento maria_laura
+    python cargar_sanidad_csv.py mis_sanidades.csv --establecimiento maria_laura --aplicar --si   # Hermes, tras el si de Pedro
 
 Columnas (el orden no importa; sin tildes, mayusculas ni espacios da igual; ver sanidad_nuevas.ejemplo.csv):
     obligatorias: fecha, categoria, potrero, cantidad, producto1, dosis1   (+ dueno en maria_laura / pone_chico)
@@ -23,6 +24,8 @@ Columnas (el orden no importa; sin tildes, mayusculas ni espacios da igual; ver 
 
 Reglas que lo hacen seguro:
   - TODO O NADA: si una sola fila tiene un error, no se inserta ninguna (ni con --aplicar).
+  - Con --aplicar pide que se escriba SI antes de insertar (sin SI, o sin teclado, no escribe nada).
+    --si no lo pide: eso SOLO lo usa Hermes despues de que Pedro dijo que si a la simulacion (20/12/2026).
   - El producto se valida contra productos_catalogo (sin importar tildes ni mayusculas) y se guarda
     con el nombre EXACTO del catalogo. Uno que no existe NO se carga: un producto mal escrito
     calcularia una carencia equivocada. Te sugiere los parecidos.
@@ -326,6 +329,17 @@ def armar_registros(filas, est, catalogo, hoy):
     return registros, errores, avisos
 
 
+def pedir_confirmacion():
+    """True solo si se escribe SI. Sin teclado (EOF) es NO: falla cerrado."""
+    try:
+        return input("Escribi SI para cargarlos en la base REAL: ").strip() == "SI"
+    except EOFError:
+        return False
+
+
+NOMBRE_CAMPO = {"la_vuelta": "La Vuelta", "maria_laura": "Maria Laura", "pone_chico": "Pone Chico"}
+
+
 def _publico(reg):
     return {k: v for k, v in reg.items() if not k.startswith("_")}
 
@@ -340,11 +354,12 @@ def _resumen(reg):
 
 
 # ---------------------------------------------------------------- principal
-def main(argv=None, hoy=None):
+def main(argv=None, hoy=None, confirmar=None):
     ap = argparse.ArgumentParser(description="Carga tratamientos de Sanidad desde un CSV (simula por defecto).")
     ap.add_argument("archivo", help="CSV con los tratamientos")
     ap.add_argument("--establecimiento", choices=sorted(TABLAS), default="la_vuelta")
-    ap.add_argument("--aplicar", action="store_true", help="inserta de verdad (sin esto solo simula)")
+    ap.add_argument("--aplicar", action="store_true", help="inserta de verdad (sin esto solo simula); pide el SI")
+    ap.add_argument("--si", action="store_true", help="no pide el SI por teclado (solo Hermes, despues del OK de Pedro)")
     ap.add_argument("--url", default=SUPA_URL, help=argparse.SUPPRESS)      # solo para las pruebas (localhost)
     a = ap.parse_args(argv)
     hoy = hoy or datetime.date.today()
@@ -408,8 +423,11 @@ def main(argv=None, hoy=None):
         print("\nNo hay nada nuevo para cargar.")
         return 0
     if not a.aplicar:
-        print("\n(simulacion: no se escribio nada. Para cargar de verdad, agregar --aplicar)")
+        print("\n(simulacion: no se escribio nada. Para cargar de verdad, agregar --aplicar; pide el SI)")
         return 0
+    if not a.si and not (confirmar or pedir_confirmacion)():
+        print("No se cargo: no se escribio SI.")
+        return 1
 
     status, cuerpo = _rest(a.url, clave, "POST", "%s?on_conflict=id" % tabla, [_publico(r) for r in nuevos],
                            {"Prefer": "resolution=ignore-duplicates,return=minimal"})
@@ -427,6 +445,8 @@ def main(argv=None, hoy=None):
     print("\nOK: %d tratamiento(s) cargados en %s y verificados." % (len(nuevos), tabla))
     if est == "la_vuelta":
         print("La pantalla Sanidad de la app ya los ve; bajar_sanidad_de_potreros.py (cada hora) los lleva a la Planilla.")
+    else:
+        print("La pantalla Sanidad de la app de %s los ve al sincronizar." % NOMBRE_CAMPO[est])
     return 0
 
 

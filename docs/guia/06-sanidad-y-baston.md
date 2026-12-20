@@ -59,6 +59,9 @@ called from `sincronizar()` right after `vaciarColaSync()`).
   Simula por defecto (`--aplicar` para escribir), es todo-o-nada, valida el producto contra `productos_catalogo` y es idempotente
   (id `csv_…` del contenido). No pasa por el Lector XRS2 ni por `Entrada\`. Detalle y columnas en `scripts/sanidad/README.md`;
   prueba `probar_cargar_sanidad_csv.py` (en el CI, `python3`).
+  Desde el 20/12/2026 `--aplicar` pide que se escriba `SI` (`--si` no lo pide) y **Hermes** también lo corre cuando Pedro
+  le manda el CSV por WhatsApp, con el protocolo de siempre (simular, mostrar, esperar el "sí", `--aplicar --si`); ver
+  `scripts/hermes/README.md`. Antes Hermes no tenía carga de sanidad y un CSV mandado por WhatsApp no llegaba a ningún lado.
 
 ### Pesadas (2/10/2026, solo La Vuelta, `CONFIG.pesadasHistorial`)
 
