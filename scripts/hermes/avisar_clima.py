@@ -11,7 +11,8 @@ La corre una tarea programada de Windows cada 10 minutos (este script no instala
 Que hace en cada corrida:
   - Toma un lock (~/.potreros/clima_avisos.lock). Si hay otra corrida reciente (menos de 15 min), sale con 0.
   - Pide /alertas de cada campo (La Vuelta, Maria Laura) con su clave del campo (consultar_mcp.pedir_clima).
-  - Toma los avisos vigentes cuyo alcance es zona_comprende_campo o departamental.
+  - Toma los avisos vigentes cuyo poligono contiene el PUNTO del campo (punto en poligono). Que el departamento
+    aparezca en el texto del aviso NO alcanza (cambio del 20/12/2026).
   - Cada aviso se manda una vez a cada persona. Si un envio falla, esa persona lo recibe en la proxima corrida.
   - Las personas salen de whatsapp_personas.json por nombre (Pedro y Felipe). HERMES_CLIMA_DESTINOS
     cambia los nombres (separados por coma) y HERMES_PERSONAS cambia el archivo.
@@ -51,6 +52,27 @@ ESTADO_DEFAULT = os.path.join(CARPETA_POTREROS, "clima_avisos_estado.json")
 LOG_DEFAULT = os.path.join(CARPETA_POTREROS, "clima_avisos.log")
 LOCK_DEFAULT = os.path.join(CARPETA_POTREROS, "clima_avisos.lock")
 
+# Un punto (lat, lon) por campo: el centro de la caja de los potreros de la app (potreros-clima/src/campos.js).
+# Pone Chico todavia no tiene punto (no tiene potreros dibujados): se agrega aca cuando Pedro pase sus coordenadas.
+PUNTOS_CAMPO = {
+    "la_vuelta": (-31.3978, -55.4456),
+    "maria_laura": (-31.9672, -56.3707),
+}
+
+
+def punto_en_poligono(punto, poligono):
+    """Ray casting. punto = (lat, lon); poligono = lista de [lat, lon]. Igual que puntoEnPoligono de potreros-clima."""
+    lat, lon = punto
+    dentro = False
+    j = len(poligono) - 1
+    for i in range(len(poligono)):
+        lat_i, lon_i = poligono[i]
+        lat_j, lon_j = poligono[j]
+        if (lat_i > lat) != (lat_j > lat) and lon < (lon_j - lon_i) * (lat - lat_i) / (lat_j - lat_i) + lon_i:
+            dentro = not dentro
+        j = i
+    return dentro
+
 
 def enmascarar(texto):
     """Ningun telefono llega al log ni a la pantalla: cualquier tramo con 7 digitos o mas se tapa."""
@@ -60,14 +82,13 @@ def enmascarar(texto):
 
 
 def componer(alerta, campos):
-    """Texto del aviso que recibe la persona. campos = [(nombre del campo, nivel_afectacion)]."""
+    """Texto del aviso que recibe la persona. campos = [nombre del campo]."""
     color = cm.color_de(alerta.get("severity")).upper()
-    lineas = ["⚠️ Aviso %s de INUMET: %s" % (color, alerta.get("event") or "")]
-    for nombre, nivel in campos:
-        if nivel == "departamental":
-            lineas.append("Campo: %s (aviso para el departamento)" % nombre)
-        else:
-            lineas.append("Campo: %s (la zona del aviso cubre el campo)" % nombre)
+    lineas = ["\u26a0\ufe0f Aviso de INUMET"]
+    for nombre in campos:
+        lineas.append("Campo: %s" % nombre)
+    lineas.append("Nivel: %s" % color)
+    lineas.append("Tipo: %s" % (alerta.get("event") or ""))
     desde, hasta = cm.hora_local(alerta.get("onset")), cm.hora_local(alerta.get("expires"))
     if desde and hasta:
         lineas.append("Desde %s hasta %s" % (desde, hasta))
@@ -82,8 +103,17 @@ def componer(alerta, campos):
     return "\n".join(lineas)
 
 
-def _avisa(alerta):
-    return alerta.get("estado") == "vigente" and alerta.get("nivel_afectacion") in cm.NIVELES_AVISAN
+def _avisa(alerta, punto):
+    """Vigente y con el punto del campo ADENTRO de algun poligono. Sin poligonos no se avisa; el departamento no cuenta."""
+    if alerta.get("estado") != "vigente":
+        return False
+    for pol in alerta.get("poligonos") or []:
+        try:
+            if len(pol) >= 3 and punto_en_poligono(punto, pol):
+                return True
+        except (TypeError, ValueError, IndexError):
+            continue
+    return False
 
 
 def _lista_alertas(cuerpo):
@@ -308,6 +338,11 @@ def _ejecutar(anotar, *, simular, estado_path, personas_path, nombres, obtener, 
     farmas_ok = 0
     for est in cm.CAMPOS_CLIMA:
         nombre_campo = cs.ESTABLECIMIENTOS[est]["nombre"]
+        punto = PUNTOS_CAMPO.get(est)
+        if punto is None:
+            anotar("%s: no tiene punto en PUNTOS_CAMPO; no puedo avisar" % nombre_campo)
+            errores += 1
+            continue
         try:
             st, cuerpo = obtener(est, "alertas")
         except Exception as e:  # noqa: BLE001
@@ -329,16 +364,16 @@ def _ejecutar(anotar, *, simular, estado_path, personas_path, nombres, obtener, 
         farmas_ok += 1
         n = 0
         for a in alertas:
-            if not _avisa(a):
+            if not _avisa(a, punto):
                 continue
             ident = a.get("identifier")
             if not ident:
                 anotar("%s: un aviso no trae identificador: lo salteo" % nombre_campo)
                 continue
             entrada = vistos.setdefault(ident, {"alerta": a, "campos": []})
-            entrada["campos"].append((nombre_campo, a.get("nivel_afectacion")))
+            entrada["campos"].append(nombre_campo)
             n += 1
-        anotar("%s: %d aviso(s) vigente(s) que alcanzan el campo" % (nombre_campo, n))
+        anotar("%s: %d aviso(s) vigente(s) con el punto del campo adentro" % (nombre_campo, n))
 
     # 2. cada aviso, a cada persona que todavia no lo tiene
     cambio = False

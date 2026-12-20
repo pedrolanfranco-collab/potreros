@@ -309,8 +309,7 @@ C:\Users\Pedro\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe scripts
 
 ## Avisos de clima por WhatsApp (`avisar_clima.py`)
 
-Cada aviso vigente de INUMET cuyo alcance es la zona que comprende el campo (`zona_comprende_campo`) o el
-departamento (`departamental`) se manda **una vez** a cada persona. Los avisos `fuera` y los `vencida` no se mandan.
+Cada aviso vigente de INUMET cuyo poligono contiene el punto del campo (punto en poligono) se manda **una vez** a cada persona. Que el departamento aparezca en el texto del aviso **no alcanza** (cambio del 20/12/2026: el 19/12 salio un aviso para Maria Laura solo porque el texto nombraba Paso de los Toros). Los avisos vencidos no se mandan. Un punto por campo en `PUNTOS_CAMPO` (La Vuelta y Maria Laura; Pone Chico todavia sin punto).
 Si el mismo aviso alcanza los dos campos, sale **un** mensaje por persona que nombra los dos.
 
 - **Horario**: los WhatsApp salen solo de 6 a 22, hora de Uruguay (pedido de Pedro, 13/12/2026). Fuera de
