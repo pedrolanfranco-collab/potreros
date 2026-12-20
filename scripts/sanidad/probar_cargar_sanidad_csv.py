@@ -13,10 +13,12 @@ Verifica:
   - separador ; y , , decimales con coma, fechas AAAA-MM-DD y DD/MM/AAAA, encabezados con tildes y alias;
   - filas iguales en el archivo -> ids distintos; el id no cambia si cambian solo las observaciones;
   - maria_laura / pone_chico: tabla propia, exigen dueno, no llevan establecimiento;
+  - --aplicar pide el SI (sin SI o sin teclado no escribe); --aplicar --si escribe sin preguntar (Hermes);
   - la clave nunca se imprime, no viaja a otra direccion que Supabase/localhost, y una clave publica o
     ausente corta antes de mandar nada;
   - si el servidor contesta OK pero no guardo (RLS), lo detecta.
 """
+import builtins
 import datetime
 import io
 import json
@@ -106,8 +108,12 @@ def csv_temp(texto):
     return ruta
 
 
-def correr(texto, *args, clave=SECRETA, hoy=HOY):
-    """(codigo, salida). Escribe el CSV temporal y corre main() con la clave dada."""
+CONFIRMACIONES = []
+
+
+def correr(texto, *args, clave=SECRETA, hoy=HOY, responde_si=True):
+    """(codigo, salida). Escribe el CSV temporal y corre main() con la clave dada. responde_si = lo que se
+    contesta cuando el script pide el SI (se anota cada vez que lo pide en CONFIRMACIONES)."""
     ruta = csv_temp(texto)
     viejo = os.environ.get(C.VARIABLE_CLAVE)
     viejo_env = C.ARCHIVO_ENV
@@ -119,7 +125,8 @@ def correr(texto, *args, clave=SECRETA, hoy=HOY):
     buf = io.StringIO()
     try:
         with redirect_stdout(buf):
-            codigo = C.main([ruta, "--url", URL] + list(args), hoy=hoy)
+            codigo = C.main([ruta, "--url", URL] + list(args), hoy=hoy,
+                            confirmar=lambda: CONFIRMACIONES.append(1) or responde_si)
     finally:
         os.remove(ruta)
         C.ARCHIVO_ENV = viejo_env
@@ -260,6 +267,44 @@ os.environ.pop(C.VARIABLE_CLAVE, None)
 os.remove(ruta)
 chequear("una direccion que no es Supabase: no manda la clave", cod == 1 and "no es de Supabase" in buf.getvalue() and not Falso.gets, buf.getvalue())
 chequear("el destino real esta permitido y es el de siempre", C._url_valida(C.SUPA_URL) and not C._url_valida("https://skkknfjpwcstefcroqjt.supabase.co.malo.com"))
+
+print("El SI (20/12/2026, para que Hermes cargue sanidad)")
+reiniciar()
+del CONFIRMACIONES[:]
+cod, sal = correr(BUENO)
+chequear("simular no pide el SI", cod == 0 and not CONFIRMACIONES and not Falso.posts, sal)
+cod, sal = correr(BUENO, "--aplicar", responde_si=False)
+chequear("--aplicar sin SI: no escribe nada y sale con 1",
+         cod == 1 and CONFIRMACIONES and not Falso.posts and "no se escribio SI" in sal, sal)
+del CONFIRMACIONES[:]
+cod, sal = correr(BUENO, "--aplicar", "--si")
+chequear("--aplicar --si escribe sin preguntar", cod == 0 and not CONFIRMACIONES and Falso.posts, sal)
+reiniciar()
+ruta = csv_temp(BUENO)
+os.environ[C.VARIABLE_CLAVE] = SECRETA
+viejo_input = builtins.input
+
+
+def _sin_teclado(*a):
+    raise EOFError
+
+
+builtins.input = _sin_teclado
+buf = io.StringIO()
+try:
+    with redirect_stdout(buf):
+        cod = C.main([ruta, "--url", URL, "--aplicar"], hoy=HOY)
+finally:
+    builtins.input = viejo_input
+    os.environ.pop(C.VARIABLE_CLAVE, None)
+    os.remove(ruta)
+chequear("sin teclado (Hermes sin --si) es NO: no escribe", cod == 1 and not Falso.posts, buf.getvalue())
+reiniciar()
+conduenyo = ("fecha;categoria;potrero;cantidad;gen;producto1;dosis1;producto2;dosis2;dueno\n"
+             "2026-10-15;Vacas;Tajamar;1;;Ricoverm;5;;;Mili\n")
+cod, sal = correr(conduenyo, "--establecimiento", "maria_laura", "--aplicar", "--si")
+chequear("maria_laura con --si: carga y dice que la app de Maria Laura lo ve",
+         cod == 0 and Falso.posts and Falso.posts[0][0] == "sanidad_carga_maria_laura" and "Maria Laura" in sal, sal)
 
 print("RLS: contesta OK pero no guarda")
 reiniciar()

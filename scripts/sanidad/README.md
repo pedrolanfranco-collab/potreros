@@ -81,9 +81,13 @@ del establecimiento, la misma que escribe la app. **Corre en la PC** (necesita l
 ```powershell
 cd C:\Users\Pedro\repos\potreros\scripts\sanidad
 python cargar_sanidad_csv.py C:\ruta\a\mis_sanidades.csv              # SIMULA: valida y lista, no escribe
-python cargar_sanidad_csv.py C:\ruta\a\mis_sanidades.csv --aplicar    # recién ahí inserta y verifica
+python cargar_sanidad_csv.py C:\ruta\a\mis_sanidades.csv --aplicar    # pide que escribas SI; recién ahí inserta y verifica
 python cargar_sanidad_csv.py C:\ruta\a\mis_sanidades.csv --establecimiento maria_laura
 ```
+
+- Desde el 20/12/2026 `--aplicar` **pide que se escriba `SI`** (sin SI, o sin teclado, no escribe nada y sale con 1).
+  `--si` no lo pide: eso lo usa **solo Hermes**, después de que Pedro dijo que sí a la simulación (ver
+  `scripts/hermes/README.md`, "Cargar tratamientos de sanidad desde un CSV").
 
 - Columnas (el orden no importa; sin tildes/mayúsculas/espacios da igual): **obligatorias** `fecha, categoria, potrero,
   cantidad, producto1, dosis1` (+ `dueno` en María Laura / Pone Chico); **opcionales** `gen` (último dígito del año de
