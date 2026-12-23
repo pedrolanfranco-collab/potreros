@@ -713,10 +713,10 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   const ORIGEN = 'https://ejemplo.github.io', ALC = ORIGEN + '/potreros/gestion/';
   const cacheVersion = (/const CACHE = '([^']+)'/.exec(swSrc) || [])[1];
   const pieVersion = (/var VERSION_PAGINA = '([^']+)'/.exec(htmlOriginal) || [])[1];
-  chequear('sw.js CACHE (' + cacheVersion + ') = gestion-' + pieVersion + ' del pie de la página',
+  chequear('sw.js CACHE (' + cacheVersion + ') = gestion-' + pieVersion + ' de la página',
     !!cacheVersion && !!pieVersion && cacheVersion === 'gestion-' + pieVersion, cacheVersion + ' vs ' + pieVersion);
-  chequear('el pie de la página muestra "Gestión " + la misma versión',
-    new RegExp('<footer class="pie">Gestión <span id="version">' + pieVersion + '</span></footer>').test(htmlOriginal));
+  chequear('la misma versión se ve al lado del título',
+    new RegExp('<h1>Gestión del ejercicio <span id="version">' + pieVersion + '</span></h1>').test(htmlOriginal));
 
   const almacen = {};
   let redFalla = false, pedidosRed = [];
@@ -798,7 +798,7 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   const sinSw = abrir({ sesion: sesionOk() });   // navegador sin service worker: no debe fallar
   abiertas.push(sinSw);
   await esperar(() => !sinSw.doc.getElementById('barra').hidden);
-  chequear('sin service worker la página carga y muestra la versión del pie',
+  chequear('sin service worker la página carga y muestra la versión',
     sinSw.doc.getElementById('version').textContent === pieVersion, String(sinSw.doc.getElementById('version').textContent));
 
   // Manifest y worker enlazados desde la página; y la shell que se precachea existe en la carpeta.

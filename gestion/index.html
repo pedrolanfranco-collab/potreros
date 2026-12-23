@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7cpTDZi8PUqhs41uO1tFunR5bZmGIrRPWnqWf19dD3g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X7rL5tw1y2Yw+vbmL9ik87WeqDltIHxqBVdUGo7No94='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -48,7 +48,7 @@ label{font-size:13px;color:var(--suave);display:inline-flex;flex-direction:colum
 #estado{font-size:13px;color:var(--suave);margin:6px 0 0}
 #estado.mal{color:var(--rojo);font-weight:600}
 main{padding:14px 16px 40px;max-width:1100px;margin:0 auto}
-footer.pie{max-width:1100px;margin:0 auto;padding:0 16px 20px;color:var(--suave);font-size:12px;text-align:right}
+#version{color:var(--suave);font-size:14px;font-weight:600;white-space:nowrap}
 .aviso{background:var(--ocre-claro);border:2px solid var(--ocre);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .aviso.mal{background:var(--rojo-claro);border-color:var(--rojo);color:var(--rojo)}
 .aviso[hidden]{display:none}
@@ -107,7 +107,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio</h1>
+  <h1>Gestión del ejercicio <span id="version">v1.5</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -154,7 +154,6 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
-<footer class="pie">Gestión <span id="version">v1.4</span></footer>
 
 <template id="proy-vista">
   <p class="nota">Proyección de la empresa entera (La Vuelta + María Laura, hacienda propia). No depende del campo ni del ejercicio elegidos.</p>
@@ -1226,8 +1225,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.4). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.4';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.5). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.5';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
