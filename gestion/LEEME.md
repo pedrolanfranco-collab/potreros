@@ -11,7 +11,7 @@ de potreros (`eventos_sync`) y el stock (`stock_potreros`). La página escribe e
 - Entrar con un usuario de Supabase Auth que esté en la tabla `gestion_usuarios`. El alta (crear el usuario en el panel
   y agregar la fila) está en `scripts/gestion/README.md`.
 
-- **Olvidé mi contraseña** (v1.5): en la pantalla de entrada. Manda un mail con un enlace que vuelve a esta página para
+- **Olvidé mi contraseña** (v1.7): en la pantalla de entrada. Manda un mail con un enlace que vuelve a esta página para
   poner una contraseña nueva. Precisa la dirección cargada en Supabase (`scripts/gestion/README.md`).
 
 ## Instalar como app
@@ -22,10 +22,10 @@ de potreros (`eventos_sync`) y el stock (`stock_potreros`). La página escribe e
 Se abre en ventana propia (sin barra del navegador). Sin señal, la app shell (la página, sus scripts e iconos)
 abre la última versión vista; los datos NO se guardan en el equipo: sin señal no hay cifras ni login.
 
-## Cada cambio de la página sube la versión de sw.js y del pie
+## Cada cambio de la página sube la versión de sw.js y del título
 
 Cualquier cambio publicado en `gestion/` sube la versión en **dos lugares a la vez**: `CACHE` en `sw.js`
-(`gestion-v1.5`) y `VERSION_PAGINA` en `index.html` (que se muestra como "Gestión v1.5" en el pie). Si no se sube,
+(`gestion-v1.7`) y `VERSION_PAGINA` en `index.html` (que se muestra al lado del título, siempre a la vista). Si no se sube,
 los celulares con la app instalada siguen con la versión vieja. La prueba `tests/probar_gestion_pagina.js` falla si no coinciden.
 
 ## Qué muestra cada pestaña

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xw7akO0PLGImlK9bvaz0VVlX9rOJl9gd8tLmjrPeeM0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qLORiFFBU0iYDm+1HaasMqEpFIaZgmUVbl9onMxmhJI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -48,7 +48,7 @@ label{font-size:13px;color:var(--suave);display:inline-flex;flex-direction:colum
 #estado{font-size:13px;color:var(--suave);margin:6px 0 0}
 #estado.mal{color:var(--rojo);font-weight:600}
 main{padding:14px 16px 40px;max-width:1100px;margin:0 auto}
-footer.pie{max-width:1100px;margin:0 auto;padding:0 16px 20px;color:var(--suave);font-size:12px;text-align:right}
+#version{color:var(--suave);font-size:14px;font-weight:600;white-space:nowrap}
 .aviso{background:var(--ocre-claro);border:2px solid var(--ocre);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .aviso.mal{background:var(--rojo-claro);border-color:var(--rojo);color:var(--rojo)}
 .aviso[hidden]{display:none}
@@ -109,7 +109,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio</h1>
+  <h1>Gestión del ejercicio <span id="version">v1.7</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -180,7 +180,6 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
-<footer class="pie">Gestión <span id="version">v1.5</span></footer>
 
 <template id="proy-vista">
   <p class="nota">Proyección de la empresa entera (La Vuelta + María Laura, hacienda propia). No depende del campo ni del ejercicio elegidos.</p>
@@ -307,7 +306,7 @@ async function renovar(s){
   if (!r.ok) throw new Error('renovar');
   return sesionDe(await r.json(), s.email);
 }
-// ---------- recuperar la contraseña (v1.5) ----------
+// ---------- recuperar la contraseña (v1.7) ----------
 // 1) recover manda el mail. 2) El enlace del mail vuelve a esta página con el token en el # de la dirección.
 // 3) Con ese token se guarda la contraseña nueva. La dirección de la página tiene que estar en Supabase,
 // Authentication > URL Configuration > Redirect URLs (scripts/gestion/README.md): si no, el enlace va a otro lado.
@@ -1344,8 +1343,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.5). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.5';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.7). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.7';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
