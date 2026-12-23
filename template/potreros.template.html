@@ -1100,6 +1100,7 @@
           <label><input type="checkbox" data-especie="equino" checked> Equinos</label>
         </div>
         <button class="btn btn-kmz" id="btn-exportar-pdf-historial">⬇ PDF: Historial por potrero</button>
+        <button class="btn btn-kmz" id="btn-planilla-sanitaria" style="display:none;">⬇ PDF: Planilla sanitaria</button>
         <button class="btn btn-kmz" id="btn-exportar-excel">⬇ Exportar Excel</button>
         <button class="btn btn-secundario" data-volver>← Volver</button>
       </div>
@@ -2300,6 +2301,20 @@
     <div class="form-botones">
       <button class="btn btn-agregar" id="sl-csv" style="display:none;">⬇ CSV</button>
       <button class="btn btn-secundario" id="sl-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+<div id="modal-planilla-sanitaria" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>⬇ PDF: Planilla sanitaria</h3>
+    <p class="modal-info">Copia de lo cargado en Sanidad, con las columnas de la Planilla de Control Sanitario del MGAP, para pasarla a la oficial. No la reemplaza.</p>
+    <div class="form-row"><label for="ps-desde">Desde</label><input type="date" id="ps-desde"></div>
+    <div class="form-row"><label for="ps-hasta">Hasta</label><input type="date" id="ps-hasta"></div>
+    <div class="form-row"><label for="ps-especie">Animales</label><select id="ps-especie"><option value="bovino">Bovinos</option><option value="ovino">Ovinos</option></select></div>
+    <div id="ps-mensaje" class="modal-info" role="status"></div>
+    <div class="form-botones">
+      <button class="btn btn-agregar" id="ps-bajar">⬇ Bajar PDF</button>
+      <button class="btn btn-secundario" id="ps-cerrar">Cerrar</button>
     </div>
   </div>
 </div>
@@ -9314,7 +9329,7 @@ const SECCIONES_PC = {
   calendario:  { titulo: '📅 Calendario', ids: ['btn-calendario'] },
   dicose:      { titulo: '📑 Movimientos DICOSE', ids: ['btn-guias'] },
   puntos:      { titulo: '📍 Puntos y reportes', ids: ['btn-puntos', 'btn-limpiezas', 'btn-resync-puntos', 'btn-infraestructura', 'btn-capin-annoni'] },
-  exportar:    { titulo: '⬇ Exportar y respaldo', ids: ['btn-exportar-kmz', 'btn-exportar-pdf', 'btn-exportar-pdf-animales', 'btn-exportar-pdf-historial', 'btn-exportar-excel', 'btn-exportar-json', 'btn-importar-json'] },
+  exportar:    { titulo: '⬇ Exportar y respaldo', ids: ['btn-exportar-kmz', 'btn-exportar-pdf', 'btn-exportar-pdf-animales', 'btn-exportar-pdf-historial', 'btn-planilla-sanitaria', 'btn-exportar-excel', 'btn-exportar-json', 'btn-importar-json'] },
   gestion:     { titulo: '📈 Gestión del ejercicio', ids: ['btn-gestion'] },
   dispositivo: { titulo: '⚙ Este dispositivo', ids: ['btn-sincronizar', 'btn-usuario', 'btn-clave-campo', 'btn-instructivo', 'btn-restablecer', 'btn-herramientas'] }
 };
@@ -11724,6 +11739,176 @@ document.getElementById('btn-exportar-pdf-animales').addEventListener('click', a
   doc.save(`${ESTABLECIMIENTO}_animales_por_potrero${sufijo}_${new Date().toISOString().slice(0,10)}.pdf`);
   toast('PDF exportado');
 });
+
+/* ======================= EXPORTAR PDF: PLANILLA DE CONTROL SANITARIO (23/12/2026, a pedido de Pedro) =======================
+   Copia de lo cargado en Sanidad con las columnas de la planilla oficial del MGAP, para pasarla a mano: la oficial es
+   numerada y se retira en el MGAP. Un renglón por fecha + producto, 10 por hoja como la de papel. CONTROLES (motivo,
+   nombre, firma) va vacío: el instructivo lo reserva para el veterinario o el MGAP. Lo que no se puede poner con
+   seguridad no se inventa: sale en amarillo y en "Para revisar". Solo lee Supabase. */
+const PS_POR_HOJA = 10;
+const PS_FORMAS = { 'inyectable':'Inyectable', 'pour on':'Pour-on', 'oral':'Oral', 'baño':'Baño' };
+function psNormal(t){ return String(t==null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+/* Nombre de la app -> categoría de DICOSE. `duda` = no es una categoría de DICOSE: se copia como está y se marca. */
+function psCategoria(cat){
+  const c = psNormal(cat);
+  const r = (especie, nombre, duda)=>({ especie, nombre, duda: !!duda });
+  if(/^(ovejas?|carneros?|capon(es)?|corder|borreg|bgas|bgos|consumo)/.test(c)) return r('ovino', cat);
+  if(/^(caballo|yegua|potr|equino|padrillo)/.test(c)) return r('equino', cat);
+  if(/^toros?$/.test(c)) return r('bovino', 'Toros');
+  if(/^toritos?$/.test(c)) return r('bovino', 'Toritos');
+  if(/^(terner|teros)/.test(c)) return r('bovino', 'Terneros/as');
+  if(/^nov/.test(c)){
+    if(/(\+ ?3|mas de 3)/.test(c)) return r('bovino', 'Nov. +3');
+    if(/2 ?(-|a) ?3/.test(c)) return r('bovino', 'Nov. 2-3');
+    if(/1 ?(-|a) ?2/.test(c)) return r('bovino', 'Nov. 1-2');
+  }
+  if(/^vaq/.test(c) && !/inv/.test(c)){
+    if(/(\+ ?2|mas de 2|2 ?(-|a) ?3)/.test(c)) return r('bovino', 'Vaq. +2');
+    if(/1 ?(-|a) ?2/.test(c)) return r('bovino', 'Vaq. 1-2');
+  }
+  if(/^(vacas? de inv|v\. ?inv)/.test(c)) return r('bovino', 'Vacas de invernada');
+  if(/^(vacas?$|vacas? de cria|v\. ?cria|v\. ?cut|vacas? cut)/.test(c)) return r('bovino', 'Vacas de cría');
+  return r('bovino', cat || 'Sin categoría', true);
+}
+/* filas de Sanidad + catálogo -> { renglones, revisar, otrasEspecies } (función pura, la usa la prueba) */
+function armarPlanillaSanitaria(filas, catalogo, especie){
+  const porNombre = {};
+  (catalogo||[]).forEach(p=>{ if(p.producto) porNombre[psNormal(p.producto)] = p; });
+  const grupos = new Map(), revisar = [];
+  let otrasEspecies = 0;
+  const avisar = (fecha, texto)=>{ const t = `${fechaISOaDisplay(fecha).slice(0,5)}: ${texto}`; if(!revisar.includes(t)) revisar.push(t); };
+  filas.forEach(f=>{
+    const cat = psCategoria(f.categoria);
+    if(cat.especie !== especie){ otrasEspecies++; return; }
+    const fecha = String(f.fecha||'').slice(0,10);
+    const productos = [f.producto1, f.producto2].map(p=> String(p||'').trim()).filter(Boolean);
+    (productos.length ? productos : ['']).forEach(prod=>{
+      const p = porNombre[psNormal(prod)];
+      const nombre = p ? p.producto : (prod || 'Sin producto');
+      const caravana = String(f.caravana||'').trim();
+      const clave = [fecha, psNormal(nombre), caravana ? 'ind' : 'lote'].join('|');
+      let g = grupos.get(clave);
+      if(!g){
+        const tipo = psNormal(p && p.tipo);
+        // una vacuna se inyecta; Ectima no (va por raspado), así que esa queda para revisar
+        let forma = PS_FORMAS[tipo] || PS_FORMAS[Object.keys(PS_FORMAS).find(k=> psNormal(k)===tipo)] || '';
+        if(!forma && tipo==='vacuna' && !/ectima/.test(psNormal(nombre))) forma = 'Inyectable';
+        const dias = p && p.dias_retiro!=null ? Number(p.dias_retiro) : null;
+        g = { fecha, producto: nombre, forma: forma || (p && p.tipo) || '?', formaDuda: !forma, dias, productoDuda: !prod,
+              hasta: dias ? sumarDiasISO(fecha, dias) : null, categorias: new Map(), caravanas: [] };
+        grupos.set(clave, g);
+        if(!prod) avisar(fecha, 'hay un tratamiento sin producto');
+        else if(!p) avisar(fecha, `${nombre} no está en el catálogo: poné la forma y los días de la etiqueta`);
+        else {
+          if(!forma) avisar(fecha, `${nombre}: la forma no es oral, inyectable, baño ni pour-on`);
+          if(dias==null) avisar(fecha, `${nombre}: el catálogo no tiene los días de espera, mirá la etiqueta`);
+        }
+      }
+      const n = Number(f.cantidad)||0;
+      const c = g.categorias.get(cat.nombre) || { cantidad: 0, duda: cat.duda };
+      c.cantidad += n; g.categorias.set(cat.nombre, c);
+      if(cat.duda) avisar(fecha, `"${cat.nombre}" no es una categoría de DICOSE`);
+      if(n<=0) avisar(fecha, `${nombre}: falta la cantidad de animales`);
+      if(caravana && !g.caravanas.includes(caravana)) g.caravanas.push(caravana);
+    });
+  });
+  const renglones = [...grupos.values()].map(g=> ({ ...g,
+    categorias: [...g.categorias].map(([nombre, c])=>({ nombre, ...c })).sort((a,b)=> b.cantidad - a.cantidad) }))
+    .sort((a,b)=> a.fecha.localeCompare(b.fecha) || a.producto.localeCompare(b.producto,'es') || a.caravanas.length - b.caravanas.length);
+  return { renglones, revisar, otrasEspecies };
+}
+function dibujarPlanillaSanitaria(datos, desde, hasta, especie){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const AMARILLO = [255,224,138], BORDE = [60,60,60];
+  const celda = (t, duda, extra)=> ({ content: t, styles: Object.assign(duda ? { fillColor: AMARILLO } : {}, extra||{}) });
+  const izq = { halign: 'left' };
+  const cab = [
+    [{content:'FECHA O PERÍODO DE ADMINISTRACIÓN', rowSpan:2}, {content:'PRODUCTO', colSpan:3}, {content:'IDENTIFICACIÓN ANIMAL', colSpan:2},
+     {content:'CONTROLES (los llena el veterinario o el MGAP)', colSpan:3}],
+    ['NOMBRE COMERCIAL','FORMA DE ADMINISTRACIÓN','TIEMPO DE ESPERA','CATEGORÍA O LOTE','ID INDIVIDUAL N° DOCUMENTO','MOTIVO','NOMBRE FUNC. / VLE','FIRMA']
+  ];
+  for(let i = 0; i < datos.renglones.length; i += PS_POR_HOJA){
+    if(i) doc.addPage();
+    doc.autoTable({
+      startY: 33, margin: { left: 8, right: 8, top: 33, bottom: 14 }, theme: 'grid', head: cab, rowPageBreak: 'avoid',
+      headStyles: { fillColor: [238,243,234], textColor: 20, fontSize: 6.5, halign: 'center', valign: 'middle', lineColor: BORDE, lineWidth: 0.2 },
+      styles: { fontSize: 9, halign: 'center', valign: 'middle', minCellHeight: 12, cellPadding: 1.2, lineColor: BORDE, lineWidth: 0.2, textColor: 20 },
+      columnStyles: { 0:{cellWidth:25}, 1:{cellWidth:46}, 2:{cellWidth:27}, 3:{cellWidth:26}, 4:{cellWidth:68}, 5:{cellWidth:27}, 6:{cellWidth:19}, 7:{cellWidth:22}, 8:{cellWidth:21} },
+      didParseCell: d=>{ if(d.section==='head') d.cell.styles.minCellHeight = 5; },
+      body: datos.renglones.slice(i, i + PS_POR_HOJA).map(g=> [
+        fechaISOaDisplay(g.fecha),
+        celda(g.producto, g.productoDuda, { halign: 'left', fontStyle: 'bold' }),
+        celda(g.forma, g.formaDuda),
+        celda(g.dias==null ? 'ver etiqueta' : `${g.dias} días` + (g.hasta ? `\n(hasta ${fechaISOaDisplay(g.hasta)})` : ''), g.dias==null, { fontSize: 8 }),
+        celda(g.categorias.map(c=> `${c.nombre}: ${c.cantidad || '?'}`).join(' · '), g.categorias.some(c=> c.duda || !c.cantidad), izq),
+        g.caravanas.join(', '), '', '', ''
+      ])
+    });
+  }
+  if(datos.revisar.length){
+    doc.setFontSize(8.5);
+    const lineas = doc.splitTextToSize('Para revisar antes de copiar (lo amarillo):\n' + datos.revisar.map(t=> '- ' + t).join('\n'), 275);
+    let y = doc.lastAutoTable.finalY + 7;
+    lineas.forEach(l=>{ if(y > 192){ doc.addPage(); y = 38; } doc.text(l, 9, y); y += 4; });
+  }
+  const total = doc.getNumberOfPages();
+  for(let h = 1; h <= total; h++){
+    doc.setPage(h);
+    doc.setTextColor(46,90,52); doc.setFont('helvetica','bold'); doc.setFontSize(14);
+    doc.text('PLANILLA DE CONTROL SANITARIO - copia para pasar a la oficial', 8, 12);
+    doc.setTextColor(20); doc.text(especie==='ovino' ? 'OVINOS' : 'BOVINOS', 289, 12, { align: 'right' });
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    doc.text(`${CONFIG.nombre} · del ${fechaISOaDisplay(desde)} al ${fechaISOaDisplay(hasta)} · generada el ${fechaISOaDisplay(fechaISOHoy())}`, 8, 18);
+    doc.text(`N° de DI.CO.SE. ______________________        Antecede hoja serie N° ______________________        Hoja ${h} de ${total}`, 8, 27);
+    doc.setFontSize(7.5);
+    doc.text('No reemplaza la planilla oficial numerada del MGAP. Días de espera: catálogo de la app; confirmalos con la etiqueta.', 8, 204);
+  }
+  return doc;
+}
+function psMensaje(t){ document.getElementById('ps-mensaje').textContent = t || ''; }
+function abrirPlanillaSanitaria(){
+  if(!document.getElementById('ps-hasta').value){
+    document.getElementById('ps-hasta').value = fechaISOHoy();
+    document.getElementById('ps-desde').value = sumarDiasISO(fechaISOHoy(), -90);
+  }
+  psMensaje('');
+  document.getElementById('modal-planilla-sanitaria').style.display = 'flex';
+}
+async function bajarPlanillaSanitaria(){
+  const desde = document.getElementById('ps-desde').value, hasta = document.getElementById('ps-hasta').value;
+  const especie = document.getElementById('ps-especie').value;
+  const boton = document.getElementById('ps-bajar');
+  if(!desde || !hasta || desde > hasta){ psMensaje('Revisá las fechas: "Desde" tiene que ser antes que "Hasta".'); return; }
+  const pendientes = (estado.colaSanidad||[]).length;
+  if(pendientes){ psMensaje(`Hay ${pendientes} tratamiento(s) sin enviar en este equipo. Tocá Sincronizar primero, así la planilla sale completa.`); return; }
+  const client = clienteSupabase();
+  if(!client || !navigator.onLine){ psMensaje('Hace falta internet para armar la planilla.'); return; }
+  boton.disabled = true; psMensaje('Armando la planilla…');
+  try{
+    const [san, cat] = await Promise.all([
+      traerTodo(()=> client.from(TABLA_SANIDAD).select('id,fecha,categoria,cantidad,producto1,producto2,caravana').gte('fecha', desde).lte('fecha', hasta).order('fecha', {ascending:true})),
+      client.from('productos_catalogo').select('producto,tipo,dias_retiro').order('producto')
+    ]);
+    if(san.error || cat.error || !(cat.data||[]).length){ psMensaje('No se pudieron leer los datos. Probá de nuevo en un rato.'); return; }
+    // sin la clave del campo Supabase contesta una lista vacía, no un error
+    if(!(san.data||[]).length){ psMensaje('No hay tratamientos en esas fechas. Si sabés que hay, revisá la 🔑 Clave del campo.'); return; }
+    const datos = armarPlanillaSanitaria(limpiarTextoRemoto(san.data), limpiarTextoRemoto(cat.data), especie);
+    if(!datos.renglones.length){ psMensaje(`No hay tratamientos de ${especie==='ovino' ? 'ovinos' : 'bovinos'} en esas fechas.`); return; }
+    const doc = dibujarPlanillaSanitaria(datos, desde, hasta, especie);
+    doc.save(`${ESTABLECIMIENTO}_planilla_sanitaria_${especie}s_${desde}_a_${hasta}.pdf`);
+    psMensaje(`Listo: ${datos.renglones.length} renglones en ${doc.getNumberOfPages()} hoja(s).` + (datos.revisar.length ? ` Hay ${datos.revisar.length} cosa(s) para revisar, en amarillo.` : ''));
+  }catch(e){
+    console.warn('Planilla sanitaria', e);
+    psMensaje('No se pudo armar el PDF. Probá de nuevo con internet.');
+  }finally{ boton.disabled = false; }
+}
+if(CONFIG.caravanasHabilitado){
+  document.getElementById('btn-planilla-sanitaria').style.display = '';
+  document.getElementById('btn-planilla-sanitaria').addEventListener('click', abrirPlanillaSanitaria);
+  document.getElementById('ps-bajar').addEventListener('click', bajarPlanillaSanitaria);
+  document.getElementById('ps-cerrar').addEventListener('click', ()=> document.getElementById('modal-planilla-sanitaria').style.display = 'none');
+}
 
 /* ======================= EXPORTAR PDF: HISTORIAL POR POTRERO ======================= */
 document.getElementById('btn-exportar-pdf-historial').addEventListener('click', ()=>{

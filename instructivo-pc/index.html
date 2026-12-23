@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.11</span></li>
-    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.10</span></li>
-    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.7</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.12</span></li>
+    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.11</span></li>
+    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.8</span></li>
   </ul>
   <p class="nota">La versión de tu PC está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.81 (completa)</b>). Si tu número es más viejo, abrí la app con conexión y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>⬇ PDF: Planilla sanitaria</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo en <span class="b">⬇ Exportar ›</span>. Arma los tratamientos con las columnas de la planilla del MGAP, para copiarlos a la oficial. Ver <a href="#exportar">⬇ Exportar</a>.</li>
     <li><b>✅ Tareas con responsable</b> <span class="campo">(La Vuelta y María Laura)</span>: elegís quién hace cada tarea y filtrás por persona. El empleado la ve en su app Campo y la marca hecha, con foto si quiere. Además, los días que faltan ahora se cuentan bien: antes una tarea aparecía vencida casi un mes antes. Ver <a href="#tareas">✅ Tareas</a>.</li>
     <li><b>🛰 Verde (satélite)</b> <span class="campo">(La Vuelta y María Laura)</span>: opción nueva en <b>Pintar por</b>. Pone en el mapa una foto de satélite que muestra qué partes de cada potrero están más verdes y cuáles menos. Se puede elegir la fecha de la foto. Ver <a href="#mapa-verde">🛰 Verde (satélite)</a>.</li>
     <li><b>🏷️ Caravanas disponibles</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🏷️ Caravanas disponibles</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda), con las caravanas que el SNIG entregó y todavía no se colocaron, y las que el bastón ya leyó pero falta registrar en el SNIG. <span class="b">🔎 Buscar caravana</span> y <span class="b">🔁 Recaravanear</span> también avisan si una caravana es disponible. Ver <a href="#caravanas-disponibles">🏷️ Caravanas disponibles</a>.</li>
@@ -131,7 +132,6 @@
     <li><b>🥩 Faenas INAC: comparar con las tropas de antes</b> <span class="campo">(La Vuelta y María Laura)</span>: arriba de las tropas sale la tabla <b>Promedio por categoría</b> (kilos en pie, kilos de carcasa y rendimiento por cabeza). Al abrir una tropa, cada lote tiene la columna <b>vs. antes</b>: cuántos kilos de carcasa y cuántos puntos de rendimiento dio de más o de menos que los lotes anteriores de su categoría (verde, mejor; rojo, peor). Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
     <li><b>🥩 Faenas INAC y faena en la ficha</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🥩 Faenas INAC</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda). Muestra una fila por tropa faenada, con sus cabezas, su carcasa y sus rendimientos; tocando el número de tropa se ven sus lotes y sus animales. En 🔎 Buscar caravana, un animal faenado muestra el recuadro <b>🥩 Faena (INAC)</b>. Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
     <li><b>🌦️ Clima: el pronóstico primero</b> <span class="campo">(La Vuelta y María Laura)</span>: el panel 🌦️ Clima ahora empieza por <b>🌦️ Pronóstico (Yr)</b> (lluvia de las próximas 24, 48 y 72 horas y los próximos días). Después vienen los avisos de INUMET y lo medido en INIA. Si un aviso toca todos los potreros, dice <b>todos los potreros del mapa</b> en vez de la lista entera. Ver <a href="#clima">🌦️ Clima</a>.</li>
-    <li><b>🐂 Entore: cuentas corregidas</b> <span class="campo">(La Vuelta y María Laura)</span>: el <b>fin del entore</b> y su cierre ahora son del entore (la tarea «Fin de entore» es solo un recordatorio); la monta natural puede marcarse como <b>repaso</b> de vacas ya cargadas; la <b>cantidad</b> manda aunque cargues caravanas de solo una parte; cada <b>dosis</b> de semen se cuenta y se cobra; la preñez va al toro de la <b>última IA</b>; y el tacto a mano no deja pasarse de las vacas sin tactar. Ver <a href="#entore">🐂 Entore</a>.</li>
     <li><b>🌦️ Clima</b> <span class="campo">(La Vuelta y María Laura)</span>: avisos de INUMET en el mapa, pronóstico, lluvia medida en INIA y comparación con la lluvia anotada en el campo. Ver <a href="#clima">🌦️ Clima</a>.</li>
   </ul>
 </div>
@@ -1007,6 +1007,7 @@
     <li><span class="b">⬇ Exportar PDF</span>: el estado de los potreros: resumen, potreros, por dueño, animales, aguadas, instalaciones, los últimos movimientos y las compras y ventas con sus totales.</li>
     <li><span class="b">⬇ PDF: Animales por potrero</span>: el resumen con los terneros nacidos de la temporada y el porcentaje sobre las vacas, la tabla de agosto a diciembre y una tabla con una fila por potrero con animales y una columna por categoría (hectáreas, total, UG y UG/ha), con el total abajo. Debajo del botón elegís las especies. Todo entra en una hoja A4 acostada: si hay muchos potreros, la letra se achica sola. En María Laura, además, una tabla por dueño.</li>
     <li><span class="b">⬇ PDF: Historial por potrero</span>: todos los registros de cada potrero.</li>
+    <li><span class="b">⬇ PDF: Planilla sanitaria</span> <span class="campo">(La Vuelta y María Laura)</span>: lo cargado en Sanidad con las columnas de la <b>Planilla de Control Sanitario</b> del MGAP, 10 renglones por hoja. Elegís <b>Desde</b>, <b>Hasta</b> y <b>Animales</b>, y tocás <span class="b">⬇ Bajar PDF</span>. Precisa internet. Lo amarillo es para revisar. Es una copia para pasar a mano: <b>no reemplaza la oficial numerada</b>. Si anotás por categoría, la espera corre para todos los animales de esa categoría que haya en el campo.</li>
     <li><span class="b">⬇ Exportar Excel</span>: un libro con las hojas Resumen, por dueño, Potreros, Animales, Aguadas, Instalaciones, Historial y Compras y ventas.</li>
   </ul>
 </div>
