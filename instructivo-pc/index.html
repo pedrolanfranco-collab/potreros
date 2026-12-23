@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.8</span></li>
-    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.7</span></li>
-    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.4</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.9</span></li>
+    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.8</span></li>
+    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.5</span></li>
   </ul>
   <p class="nota">La versión de tu PC está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.81 (completa)</b>). Si tu número es más viejo, abrí la app con conexión y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>🏷️ Caravanas disponibles</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🏷️ Caravanas disponibles</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda), con las caravanas que el SNIG entregó y todavía no se colocaron, y las que el bastón ya leyó pero falta registrar en el SNIG. <span class="b">🔎 Buscar caravana</span> y <span class="b">🔁 Recaravanear</span> también avisan si una caravana es disponible. Ver <a href="#caravanas-disponibles">🏷️ Caravanas disponibles</a>.</li>
     <li><b>📈 Pasto estimado</b> <span class="campo">(La Vuelta)</span>: el cartelito del potrero muestra un renglón <b>“Estimado &lt;mes&gt;”</b> con cuánto va a crecer el pasto el mes actual; en <b>Pintar por</b> aparece la opción <b>Pasto estimado</b>; y en <b>📊 Ranking de pasto</b> hay una vista nueva, <b>Próximos meses</b>, con el mes actual y los 5 siguientes. Ver <a href="#ranking-pasto">📊 Ranking de pasto</a>.</li>
     <li><b>🥩 Faenas INAC: comparar con las tropas de antes</b> <span class="campo">(La Vuelta y María Laura)</span>: arriba de las tropas sale la tabla <b>Promedio por categoría</b> (kilos en pie, kilos de carcasa y rendimiento por cabeza). Al abrir una tropa, cada lote tiene la columna <b>vs. antes</b>: cuántos kilos de carcasa y cuántos puntos de rendimiento dio de más o de menos que los lotes anteriores de su categoría (verde, mejor; rojo, peor). Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
     <li><b>🥩 Faenas INAC y faena en la ficha</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🥩 Faenas INAC</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda). Muestra una fila por tropa faenada, con sus cabezas, su carcasa y sus rendimientos; tocando el número de tropa se ven sus lotes y sus animales. En 🔎 Buscar caravana, un animal faenado muestra el recuadro <b>🥩 Faena (INAC)</b>. Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
@@ -187,6 +188,7 @@
         <li><a href="#lecturas-stock">📋 Lecturas vs stock</a></li>
         <li><a href="#snig-sin-lectura">🧾 SNIG sin lectura</a></li>
         <li><a href="#faenas-inac">🥩 Faenas INAC</a></li>
+        <li><a href="#caravanas-disponibles">🏷️ Caravanas disponibles</a></li>
         <li><a href="#faltantes">⚠ Datos faltantes</a></li>
       </ul>
     </li>
@@ -226,6 +228,7 @@
   <tr><td>🔎 Buscar caravana</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
   <tr><td>🧾 Propietario según el SNIG y 🧾 SNIG sin lectura</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está todavía</b></td></tr>
   <tr><td>🥩 Faenas INAC</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
+  <tr><td>🏷️ Caravanas disponibles</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">Sí</td><td data-campo="Pone Chico"><b>No está</b></td></tr>
   <tr><td>Compras y ventas</td><td data-campo="La Vuelta"><b>📑 Movimientos DICOSE</b> (formulario completo)</td><td data-campo="María Laura"><b>📑 Movimientos DICOSE</b> (formulario completo)</td><td data-campo="Pone Chico"><b>💰 Compra / Venta</b>, en la ficha del potrero (formulario simple, sin guía)</td></tr>
   <tr><td>🌾 Campo ajeno y 🚚 Traslado a María Laura (dentro de 📑 Movimientos DICOSE)</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">No</td><td data-campo="Pone Chico">No</td></tr>
   <tr><td>⚖️ Pesadas</td><td data-campo="La Vuelta">Sí</td><td data-campo="María Laura">No está</td><td data-campo="Pone Chico">No está</td></tr>
@@ -272,7 +275,7 @@
   <li><span class="b">🗺 Mapa</span>: vuelve a la pantalla del mapa y cierra la ventana de sección.</li>
   <li><span class="b">📊 Stock total</span>: abre <a href="#stock">📊 Stock total</a>.</li>
   <li><span class="b">🌾 Potreros</span>: Importar KML/KMZ, Dibujar potrero y Coeficientes UG.</li>
-  <li><span class="b">🐄 Hacienda</span>: Desaparecidos, Vecinos, Buscar caravana, Pesadas, Alertas, Verificar stock, Lecturas vs stock, Datos faltantes, 🧾 SNIG sin lectura y 🥩 Faenas INAC (La Vuelta y María Laura).</li>
+  <li><span class="b">🐄 Hacienda</span>: Desaparecidos, Vecinos, Buscar caravana, Pesadas, Alertas, Verificar stock, Lecturas vs stock, Datos faltantes, 🧾 SNIG sin lectura, 🥩 Faenas INAC y 🏷️ Caravanas disponibles (La Vuelta y María Laura).</li>
   <li><span class="b">🏥 Sanidad e insumos</span>: Sanidad e Insumos.</li>
   <li><span class="b">🌧 Lluvias y eventos</span>: abre <a href="#lluvias">🌧 Lluvias y otros eventos</a>.</li>
   <li><span class="b">🌦️ Clima</span>: abre <a href="#clima">🌦️ Clima</a> (avisos de INUMET, pronóstico y lluvia de INIA).</li>
@@ -737,6 +740,7 @@
     <li>Tocá <span class="b">Guardar recaravaneo</span>. Sin señal queda en el equipo y se manda cuando vuelva.</li>
   </ol>
   <p>La app no guarda si la caravana nueva es de un animal activo del padrón, si es la misma que la vieja, o si ya figura en otro recaravaneo. Desde la ficha, <span class="b">✖ Anular recaravaneo</span> (solo en la PC) pide confirmación y deja el cambio como anulado: no se borra nada.</p>
+  <p><span class="campo">En La Vuelta y María Laura</span>, al escribir la caravana nueva la app dice si es una <b>caravana disponible del SNIG</b> (con quién la recibió y cuándo). Si no figura entre las disponibles, avisa que revises el número; se puede guardar igual.</p>
 </div>
 
 <div class="fn" id="caravana">
@@ -756,6 +760,7 @@
   <p>Debajo, los datos del animal: categoría, sexo, generación, dueño (o firma), potrero, <b>Rodeo</b> y <b>Nota</b> que anotó el bastón (con la fecha de esa lectura), último peso, última lectura y próximo tratamiento. <span class="campo">En La Vuelta</span> también el bloque <b>⚖️ Pesadas</b> con la ganancia diaria y el historial. Si dice que la caravana no está en el padrón, puede ser un animal que nunca pasó por la manga o un número mal escrito.</p>
   <p>En La Vuelta y María Laura, la ficha trae además <b>Propietario (SNIG)</b>: de quién es el animal según el SNIG. Si el SNIG no lo tiene, dice “Sin SNIG — firma: …” con el dueño o firma que anotaste. Si el SNIG lo ubica en otro campo, sale “⚠ Según el SNIG está en …” (solo avisa, no bloquea nada). Un animal que el SNIG tiene pero el bastón nunca leyó aparece como <b>🆕 PENDIENTE DE PRIMERA LECTURA</b> o <b>❓ VIVO SIN REGISTRO EN EL PREDIO</b>. Ver <a href="#snig">Propietario según el SNIG</a>.</p>
   <p>Si el animal se faenó y el frigorífico lo informó a INAC, el cartel de arriba dice <b>📤 YA NO ESTÁ EN EL CAMPO</b> con la fecha de faena, el frigorífico, la tropa y la guía. Debajo aparece el recuadro <b>🥩 Faena (INAC)</b>: <b>Carcasa</b> (kilos de las dos medias reses), <b>Dientes y subcategoría</b>, <b>Tipificación</b> (conformación y terminación, por ejemplo A- / 1-) y <b>Rend. al campo</b> (kilos de carcasa dividido la última pesada del bastón). El rendimiento al campo solo sale si esa pesada es de 60 días o menos antes de la faena; si no, dice “sin dato”. La PC del Lector carga estos datos sola: no hay que hacer nada. <span class="campo">Solo en La Vuelta y María Laura.</span> Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</p>
+  <p><b>🏷️ Caravanas disponibles</b> <span class="campo">(La Vuelta y María Laura)</span>: si la caravana no está en el padrón pero es una de las que el SNIG entregó y todavía no se colocó, dice <b>“🏷️ … es una caravana disponible, sin colocar”</b>, de quién es, cuándo se entregó y la caja. Si dice que es de hace más de un año y la caravana se perdió o se rompió, hay que darla de baja en el SNIG. Si el bastón ya leyó la caravana y en el SNIG sigue como disponible, la ficha avisa <b>“⚠ Falta registrarla en el SNIG”</b>. La PC del Lector trae estos datos del SNIG: no hay que hacer nada.</p>
 </div>
 
 <div class="fn" id="snig">
@@ -865,6 +870,20 @@
     <li>Si antes hubo menos de 5 cabezas de esa categoría, dice <b>poco histórico</b>: la comparación vale poco. Si es la primera vez que se faena esa categoría, dice <b>primera tropa de</b> y la categoría.</li>
     <li><b>Rend. campo</b> es el promedio de los animales que tienen una pesada del bastón de 60 días o menos antes de la faena. Entre paréntesis sale cuántos animales entraron en el promedio.</li>
     <li>Rend. campo suele dar más bajo que Rend. INAC, porque usa el peso en el campo, antes del viaje al frigorífico.</li>
+  </ul>
+</div>
+
+<div class="fn" id="caravanas-disponibles">
+  <h3>🏷️ Caravanas disponibles</h3>
+  <p class="para">Para qué sirve: ver las caravanas que el SNIG entregó y todavía no se colocaron, y encontrar las que ya se pusieron pero falta registrar en el SNIG. <span class="campo">Solo en La Vuelta y María Laura, y solo en la PC.</span> Necesita conexión. <b>Solo mira: no cambia nada.</b></p>
+  <ol class="pasos">
+    <li>Tocá <span class="b">🏷️ Caravanas disponibles</span>. Está en 🛠 Herramientas › Consultar, al lado de 🥩 Faenas INAC, y en el menú de la izquierda, en 🐄 Hacienda.</li>
+    <li>Se abre una ventana con una fila por caravana: <b>Caravana</b>, <b>Propietario</b>, <b>Entregada</b> (fecha en que el SNIG la entregó), <b>Caja</b> y <b>Estado</b>.</li>
+  </ol>
+  <ul>
+    <li><b>⚠ Leída por el bastón: falta registrarla en el SNIG</b>: la caravana ya está puesta en un animal (el bastón la leyó) pero en el SNIG sigue sin colocar. Van primero.</li>
+    <li><b>Sin colocar · de hace más de un año</b>: si esa caravana se perdió o se rompió, hay que darla de baja en el SNIG.</li>
+    <li>Arriba dice cuántas hay y de qué fecha es la consulta al SNIG. La PC del Lector las trae sola con <code>snig_hermes.py caravanas-disponibles</code>.</li>
   </ul>
 </div>
 
@@ -1046,7 +1065,7 @@
 <ul>
   <li><b>Cargá normalmente.</b> Todo se guarda en la PC y sale solo cuando vuelva la conexión. <b>No lo cargues dos veces</b> por miedo a que no se mandó.</li>
   <li>Con conexión, arriba dice <b>“🟢 En línea”</b>. Sin conexión dice <b>“⚪ Sin conexión — los datos se siguen guardando en este dispositivo”</b>.</li>
-  <li>Sin conexión no se ven las imágenes del mapa satelital, y no andan la <a href="#voz">🎤 carga por voz</a>, <a href="#caravana">🔎 Buscar caravana</a>, <a href="#pesadas">⚖️ Pesadas</a>, <a href="#verificar">🔍 Verificar stock</a>, <a href="#lecturas-stock">📋 Lecturas vs stock</a>, <a href="#faltantes">⚠ Datos faltantes</a>, <a href="#faenas-inac">🥩 Faenas INAC</a>, corregir un tratamiento ya subido ni el registro de muertes. Las listas de Sanidad, <a href="#stock">📊 Stock total</a> y los consumos muestran lo último que se bajó. Lo demás anda.</li>
+  <li>Sin conexión no se ven las imágenes del mapa satelital, y no andan la <a href="#voz">🎤 carga por voz</a>, <a href="#caravana">🔎 Buscar caravana</a>, <a href="#pesadas">⚖️ Pesadas</a>, <a href="#verificar">🔍 Verificar stock</a>, <a href="#lecturas-stock">📋 Lecturas vs stock</a>, <a href="#faltantes">⚠ Datos faltantes</a>, <a href="#faenas-inac">🥩 Faenas INAC</a>, <a href="#caravanas-disponibles">🏷️ Caravanas disponibles</a>, corregir un tratamiento ya subido ni el registro de muertes. Las listas de Sanidad, <a href="#stock">📊 Stock total</a> y los consumos muestran lo último que se bajó. Lo demás anda.</li>
 </ul>
 <p>Al pie de la columna de la derecha, la app muestra cómo viene el envío:</p>
 <table>

@@ -229,7 +229,7 @@ async function recaravanear(win, vieja, nueva, extra){
     const fecha = esPc ? cfg.fechaVersionPc : (esCampo ? cfg.fechaVersionMovilSimple : cfg.fechaVersionMovil);
     chequear('encabezado con versión y fecha (' + version + ' · ' + fecha + ')',
       doc.body.textContent.includes('v' + version) && doc.body.textContent.includes('· ' + fecha), 'v' + version + ' · ' + fecha);
-    chequear('versión x.y (5.2 en la PC y el móvil, 3.2 en Campo) y fecha de la config', /^\d+\.\d$/.test(version) && fecha === '13/12/2026', version + ' ' + fecha);
+    chequear('versión x.y y fecha dd/mm/aaaa de la config', /^\d+\.\d$/.test(version) && /^\d{2}\/\d{2}\/\d{4}$/.test(fecha), version + ' ' + fecha);
 
     // La base trae el recaravaneo cargado: la lista del campo lo tiene
 

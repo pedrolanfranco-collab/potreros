@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-/UftKIcnYr8Le/sACCe6UbxP4/sScFO4NSycHfmuZhY=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-MFAUMuBpNw7Vkd7tCHL4QXQY+DMFYOMVAKO3avDlhO4=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pone Chico — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -734,14 +734,14 @@
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v4.4 (completa) · 13/12/2026</div>
+  <div class="pr-pie">v4.5 (completa) · 23/12/2026</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>Pone Chico <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v4.4 (completa) · 13/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v4.5 (completa) · 23/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -842,6 +842,7 @@
             <button class="btn btn-json" id="btn-faltantes" style="display:none;">⚠ Datos faltantes</button>
             <button class="btn btn-json" id="btn-snig-sin-lectura" style="display:none;">🧾 SNIG sin lectura</button>
             <button class="btn btn-json" id="btn-faenas-inac" style="display:none;">🥩 Faenas INAC</button>
+            <button class="btn btn-json" id="btn-caravanas-disponibles" style="display:none;">🏷️ Caravanas disponibles</button>
             <button class="btn btn-json" id="btn-gestion" style="display:none;">📈 Gestión del ejercicio</button>
           </div>
         </div>
@@ -1988,6 +1989,23 @@
     </div>
   </div>
 </div>
+<div id="modal-caravanas-disponibles" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>🏷️ Caravanas disponibles</h3>
+    <button class="btn-cerrar-x" id="cd-cerrar-x" aria-label="Cerrar" title="Cerrar">✕</button>
+    <p class="modal-info">Caravanas que el SNIG entregó y todavía figuran <b>sin colocar</b>. Las trae la PC del Lector desde el SNIG. Si el bastón ya leyó una, la caravana ya está puesta en un animal y <b>falta registrarla en el SNIG</b>. Solo mira: no cambia nada.</p>
+    <div id="cd-mensaje" class="modal-info" role="status"></div>
+    <div class="vs-tabla-caja" id="cd-tabla-caja" style="display:none;max-height:60vh;">
+      <table id="cd-tabla">
+        <thead><tr><th>Caravana</th><th>Propietario</th><th>Entregada</th><th class="num">Caja</th><th>Estado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="form-botones">
+      <button class="btn btn-secundario" id="cd-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
 <div id="modal-puntos" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
   <div class="modal-box">
     <h3>Aguadas, instalaciones y caminos</h3>
@@ -2053,7 +2071,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.4","fechaVersionPc":"13/12/2026","manejo":false,"entore":false,"versionMovil":"4.3","fechaVersionMovil":"13/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.3","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.5","fechaVersionPc":"23/12/2026","manejo":false,"entore":false,"versionMovil":"4.4","fechaVersionMovil":"23/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.4","fechaVersionMovilSimple":"23/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2862,7 +2880,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-4.4';
+const VERSION_APP = 'pc-4.5';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -8406,7 +8424,7 @@ document.getElementById('herramientas-cerrar').addEventListener('click', ()=>{
 const SECCIONES_PC = {
   stock:       { titulo: '📊 Stock total', ids: ['btn-stock'] },
   potreros:    { titulo: '🌾 Potreros', ids: ['btn-importar-kml', 'btn-dibujar-potrero', 'btn-coeficientes', 'btn-ranking-pasto'] },
-  hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-recaravanear', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura', 'btn-faenas-inac'] },
+  hacienda:    { titulo: '🐄 Hacienda', ids: ['btn-desaparecidos', 'btn-vecinos', 'btn-caravana', 'btn-recaravanear', 'btn-pesadas', 'btn-alertas', 'btn-verificar-stock', 'btn-lecturas-stock', 'btn-faltantes', 'btn-snig-sin-lectura', 'btn-faenas-inac', 'btn-caravanas-disponibles'] },
   sanidad:     { titulo: '🏥 Sanidad e insumos', ids: ['btn-sanidad', 'btn-insumos', 'btn-bano'] },
   lluvias:     { titulo: '🌧 Lluvias y eventos', ids: ['btn-lluvias', 'btn-esquila'] },
   tareas:      { titulo: '✅ Tareas', ids: ['btn-tareas'] },
@@ -13268,6 +13286,110 @@ async function mostrarEstadoCopiaPadron(){
     : 'Todavía no hay copia del padrón en este celular: abrí la app con señal (y con la clave del campo) para que se baje sola.';
 }
 
+/* ---------- CARAVANAS DISPONIBLES (22/12/2026, a pedido de Pedro, CONFIG.caravanasHabilitado: La Vuelta y María Laura) ----------
+   Caravanas que el SNIG entregó al productor y todavía no se colocaron en ningún animal. Las lee el Lector del bastón
+   entrando como productor (snig_hermes.py caravanas-disponibles, solo lectura) y las publica en `caravanas_disponibles`
+   (scripts/caravanas/caravanas_disponibles.sql). La app SOLO LEE. Es una foto: sin tabla, sin señal o sin clave queda
+   vacía y nada cambia (no bloquea nada). Si el bastón ya leyó una caravana que sigue como disponible, la caravana ya está
+   puesta en un animal y falta registrarla en el SNIG. */
+const TABLA_DISPONIBLES = 'caravanas_disponibles';
+const DISPONIBLES_VIGENCIA_MS = 10 * 60 * 1000;
+const DISPONIBLE_VIEJA_DIAS = 365;
+let _disponibles = null;      // Map id8 -> fila de caravanas_disponibles; null = todavía no se pudo leer
+let _disponiblesEn = 0;
+async function cargarDisponibles(forzar){
+  if(!CONFIG.caravanasHabilitado) return null;
+  if(!forzar && _disponibles && Date.now() - _disponiblesEn < DISPONIBLES_VIGENCIA_MS) return _disponibles;
+  const client = clienteSupabase();
+  if(!client || !navigator.onLine) return _disponibles;
+  try{
+    const res = await traerTodo(()=> client.from(TABLA_DISPONIBLES)
+      .select('caravana,propietario,operacion,caja,fecha_entrega,consultado_en')
+      .eq('establecimiento', ESTABLECIMIENTO), null, 'caravana');
+    if(res.error || !Array.isArray(res.data)) return _disponibles;
+    const m = new Map();
+    limpiarTextoRemoto(res.data).forEach(f => { if(f && /^\d{8}$/.test(String(f.caravana || ''))) m.set(String(f.caravana), f); });
+    _disponibles = m;
+    _disponiblesEn = Date.now();
+  }catch(e){ /* sin señal o sin tabla: queda lo que había */ }
+  return _disponibles;
+}
+function disponibleDe(id8){ return (_disponibles && id8 && _disponibles.get(String(id8))) || null; }
+function diasDesdeISO(f){
+  const t = Date.parse(String(f || '').slice(0, 10) + 'T12:00:00');
+  return Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : null;
+}
+function disponibleVieja(d){ const n = diasDesdeISO(d && d.fecha_entrega); return n !== null && n > DISPONIBLE_VIEJA_DIAS; }
+function textoEntregaDisponible(d){
+  const partes = [];
+  if(d.propietario) partes.push('de ' + d.propietario);
+  if(d.fecha_entrega) partes.push('entregada el ' + fechaISOaDisplay(String(d.fecha_entrega).slice(0, 10)));
+  if(d.caja) partes.push('caja ' + d.caja);
+  return partes.join(', ');
+}
+function textoConsultaDisponible(d){
+  return d && d.consultado_en ? 'Según el SNIG al ' + fechaISOaDisplay(String(d.consultado_en).slice(0, 10)) + '.' : '';
+}
+/* Cartel de una caravana disponible. leida = el bastón ya la leyó (está en el padrón): falta registrarla en el SNIG. */
+function cartelDisponibleHTML(id8, leida){
+  const d = disponibleDe(id8);
+  if(!d) return '';
+  const vieja = disponibleVieja(d) ? ' Es de hace más de un año: si se perdió o se rompió, hay que darla de baja en el SNIG.' : '';
+  if(leida){
+    return `<p class="modal-info" style="color:#8f5f12;">⚠ <b>Falta registrarla en el SNIG</b>: el bastón ya leyó la caravana <b>${esc(id8)}</b>, pero en el SNIG sigue como disponible, sin colocar (${esc(textoEntregaDisponible(d))}). ${esc(textoConsultaDisponible(d))}</p>`;
+  }
+  return `<p class="modal-info" style="color:#1e5f8f;">🏷️ La caravana <b>${esc(id8)}</b> es una <b>caravana disponible, sin colocar</b> (${esc(textoEntregaDisponible(d))}).${esc(vieja)} ${esc(textoConsultaDisponible(d))}</p>`;
+}
+/* Ventana "🏷️ Caravanas disponibles" (Herramientas › Consultar). Lista las disponibles del campo y marca las que el
+   bastón ya leyó (están en el padrón): esas ya se pusieron y falta registrarlas en el SNIG. Solo lee. */
+let _cdFilas = [];
+async function abrirCaravanasDisponibles(){
+  const modal = document.getElementById('modal-caravanas-disponibles');
+  const msg = document.getElementById('cd-mensaje');
+  const caja = document.getElementById('cd-tabla-caja');
+  modal.style.display = 'flex';
+  caja.style.display = 'none';
+  msg.textContent = 'Cargando…';
+  if(!clienteSupabase() || !navigator.onLine){ msg.textContent = 'Necesitás señal para ver las caravanas disponibles.'; return; }
+  const m = await cargarDisponibles(true);
+  if(!m){ msg.textContent = 'No se pudo consultar. Necesitás señal (y que la PC del Lector ya las haya publicado).'; return; }
+  if(!m.size){ msg.textContent = 'No hay caravanas disponibles para este campo.'; return; }
+  const ids = Array.from(m.keys()).sort();
+  const r = await buscarCaravanasLote(ids);
+  const padron = (r && r.mapa) || {};
+  _cdFilas = ids.map(id => {
+    const d = m.get(id);
+    const a = padron[id];
+    const leida = !!(a && a.ultima_lectura);
+    return { id, d, leida, vieja: disponibleVieja(d), lectura: leida ? String(a.ultima_lectura).slice(0, 10) : '' };
+  });
+  const leidas = _cdFilas.filter(f => f.leida).length;
+  const viejas = _cdFilas.filter(f => f.vieja && !f.leida).length;
+  const consulta = textoConsultaDisponible(m.get(ids[0]));
+  msg.textContent = `${plural(ids.length, 'caravana disponible', 'caravanas disponibles')}.`
+    + (leidas ? ` ${plural(leidas, 'ya la leyó', 'ya las leyó')} el bastón: falta ${leidas === 1 ? 'registrarla' : 'registrarlas'} en el SNIG.` : '')
+    + (viejas ? ` ${plural(viejas, 'es', 'son')} de hace más de un año.` : '')
+    + (r && r.error ? ' No se pudo cruzar con el padrón.' : '') + (consulta ? ' ' + consulta : '');
+  pintarCaravanasDisponibles();
+  caja.style.display = '';
+}
+function pintarCaravanasDisponibles(){
+  const orden = _cdFilas.slice().sort((a, b) => (b.leida - a.leida) || String(a.d.fecha_entrega || '').localeCompare(String(b.d.fecha_entrega || '')) || a.id.localeCompare(b.id));
+  document.querySelector('#cd-tabla tbody').innerHTML = orden.map(f => {
+    const estadoTxt = f.leida
+      ? `<b style="color:#8f5f12;">⚠ Leída por el bastón el ${esc(fechaISOaDisplay(f.lectura))}: falta registrarla en el SNIG</b>`
+      : (f.vieja ? 'Sin colocar · <b>de hace más de un año</b>' : 'Sin colocar');
+    return `<tr><td>${esc(f.id)}</td><td>${esc(f.d.propietario || '')}</td><td>${esc(f.d.fecha_entrega ? fechaISOaDisplay(String(f.d.fecha_entrega).slice(0, 10)) : '')}</td><td class="num">${esc(f.d.caja == null ? '' : String(f.d.caja))}</td><td>${estadoTxt}</td></tr>`;
+  }).join('');
+}
+if(CONFIG.caravanasHabilitado && document.getElementById('modal-caravanas-disponibles')){
+  const bcd = document.getElementById('btn-caravanas-disponibles');
+  bcd.style.display = '';
+  bcd.addEventListener('click', abrirCaravanasDisponibles);
+  document.getElementById('cd-cerrar').addEventListener('click', ()=> { document.getElementById('modal-caravanas-disponibles').style.display = 'none'; });
+  document.getElementById('cd-cerrar-x').addEventListener('click', ()=> document.getElementById('cd-cerrar').click());
+}
+
 /* ---------- RECARAVANEO (8/12/2026, CONFIG.recaravaneo: La Vuelta y María Laura) ----------
    Un animal pierde la caravana y le ponen una nueva con OTRO número. La app carga el cambio en `recaravaneos`
    (solo agregar: scripts/caravanas/recaravaneos.sql) y lo muestra enseguida. La PC junta la historia bajo la
@@ -13489,9 +13611,17 @@ async function mostrarQuienNueva(){
   document.getElementById('recar-mismo').checked = false;
   quien.innerHTML = '';
   if(!id8 || txt.replace(/\D/g, '').length < 8) return;
-  const r = await buscarCaravana(id8);
+  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.caravanasHabilitado ? cargarDisponibles().catch(()=>{}) : null]);
   if(normalizarCaravana(document.getElementById('recar-nueva').value) !== id8) return; // el número cambió mientras se buscaba
-  if(r.error || !r.animal || !animalActivo(r.animal)) return;
+  if(r.error || !r.animal || !animalActivo(r.animal)){
+    // 22/12/2026: la nueva casi siempre es una caravana disponible del SNIG. Solo informa: no bloquea nada.
+    if(disponibleDe(id8)){
+      quien.innerHTML = `<p class="modal-info" style="color:#1e7b34;">✓ <b>${esc(id8)}</b> es una caravana disponible del SNIG (${esc(textoEntregaDisponible(disponibleDe(id8)))}).</p>`;
+    }else if(!r.error && _disponibles && _disponibles.size){
+      quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${esc(id8)}</b> no figura entre las caravanas disponibles del SNIG de este campo. Revisá el número: puede estar mal escrito o ser de otro productor. Se puede guardar igual.</p>`;
+    }
+    return;
+  }
   const a = r.animal;
   const prop = a.propietario || a.propietario_snig;
   const lect = a.ultima_lectura ? 'última lectura ' + String(a.ultima_lectura).slice(0, 10).split('-').reverse().join('/') : '';
@@ -14397,7 +14527,8 @@ async function ejecutarBusquedaCaravana(){
   const id8 = normalizarCaravana(document.getElementById('cv-numero').value);
   if(!id8){ toast('Escribí el número de la caravana'); return; }
   caja.innerHTML = '<p class="modal-info">Buscando…</p>';
-  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.recaravaneo ? refrescarRecaravaneos().catch(()=>{}) : null]);
+  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.recaravaneo ? refrescarRecaravaneos().catch(()=>{}) : null,
+    CONFIG.caravanasHabilitado ? cargarDisponibles().catch(()=>{}) : null]);
   if(r.error){
     caja.innerHTML = `<p class="modal-info" style="color:var(--rojo-hacienda);">No se pudo consultar (${esc(r.error)}). Necesitás señal para buscar una caravana.</p>`;
     return;
@@ -14418,13 +14549,17 @@ async function ejecutarBusquedaCaravana(){
     if(!animal){ const rv = await buscarCaravana(org.id8_anterior); if(rv.animal) animal = rv.animal; }
   }
   if(!animal){
+    // 22/12/2026: una caravana que no está en el padrón pero sí entre las disponibles del SNIG (todavía sin colocar)
+    if(disponibleDe(id8)){ caja.innerHTML = avisoCopia + cartel + cartelDisponibleHTML(id8, false); return; }
     const snigAusente = !r.deCache && propietarioSnigAusente() ? `<p class="modal-info" style="color:#8f5f12;">${esc(propietarioSnigAusente())}</p>` : '';
     caja.innerHTML = avisoCopia + cartel + (r.deCache
       ? `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en la copia del padrón de este celular. Puede ser un animal que todavía no bajó a la copia, uno que nunca pasó por la manga, o un número mal tipeado. Con señal se puede volver a buscar.</p>`
       : `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en el padrón. Puede ser un animal que nunca pasó por la manga, o un número mal tipeado.</p>`) + snigAusente;
     return;
   }
-  caja.innerHTML = avisoCopia + fichaCaravanaHTML(animal, cartel);
+  // 22/12/2026: si el bastón ya la leyó y el SNIG la sigue dando como disponible, falta registrarla en el SNIG
+  const sinRegistrar = animal.ultima_lectura ? cartelDisponibleHTML(animal.id8 || id8, true) : '';
+  caja.innerHTML = avisoCopia + fichaCaravanaHTML(animal, cartel + sinRegistrar);
 }
 
 if(CONFIG.recaravaneo){

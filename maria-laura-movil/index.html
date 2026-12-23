@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-w+68xBundsQp76juELifQjykAEcSwuuDsrmQRNj3qh0=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vl17axtmVzS/y7niKayX3+p7jey/pjdo+JGMX99f/ro=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -625,7 +625,7 @@
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v5.6 · 13/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v5.7 · 23/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -1568,7 +1568,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.7","fechaVersionPc":"13/12/2026","versionMovil":"5.6","fechaVersionMovil":"13/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.6","fechaVersionMovilSimple":"13/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.8","fechaVersionPc":"23/12/2026","versionMovil":"5.7","fechaVersionMovil":"23/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.7","fechaVersionMovilSimple":"23/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2367,7 +2367,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'movil-5.6';
+const VERSION_APP = 'movil-5.7';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = !!CONFIG.padronOffline && !!CONFIG.caravanasHabilitado;
@@ -9862,6 +9862,61 @@ async function mostrarEstadoCopiaPadron(){
     : 'Todavía no hay copia del padrón en este celular: abrí la app con señal (y con la clave del campo) para que se baje sola.';
 }
 
+/* ---------- CARAVANAS DISPONIBLES (22/12/2026, a pedido de Pedro, CONFIG.caravanasHabilitado: La Vuelta y María Laura) ----------
+   Caravanas que el SNIG entregó al productor y todavía no se colocaron en ningún animal. Las lee el Lector del bastón
+   entrando como productor (snig_hermes.py caravanas-disponibles, solo lectura) y las publica en `caravanas_disponibles`
+   (scripts/caravanas/caravanas_disponibles.sql). La app SOLO LEE. Es una foto: sin tabla, sin señal o sin clave queda
+   vacía y nada cambia (no bloquea nada). Si el bastón ya leyó una caravana que sigue como disponible, la caravana ya está
+   puesta en un animal y falta registrarla en el SNIG. */
+const TABLA_DISPONIBLES = 'caravanas_disponibles';
+const DISPONIBLES_VIGENCIA_MS = 10 * 60 * 1000;
+const DISPONIBLE_VIEJA_DIAS = 365;
+let _disponibles = null;      // Map id8 -> fila de caravanas_disponibles; null = todavía no se pudo leer
+let _disponiblesEn = 0;
+async function cargarDisponibles(forzar){
+  if(!CONFIG.caravanasHabilitado) return null;
+  if(!forzar && _disponibles && Date.now() - _disponiblesEn < DISPONIBLES_VIGENCIA_MS) return _disponibles;
+  const client = clienteSupabase();
+  if(!client || !navigator.onLine) return _disponibles;
+  try{
+    const res = await traerTodo(()=> client.from(TABLA_DISPONIBLES)
+      .select('caravana,propietario,operacion,caja,fecha_entrega,consultado_en')
+      .eq('establecimiento', ESTABLECIMIENTO), null, 'caravana');
+    if(res.error || !Array.isArray(res.data)) return _disponibles;
+    const m = new Map();
+    limpiarTextoRemoto(res.data).forEach(f => { if(f && /^\d{8}$/.test(String(f.caravana || ''))) m.set(String(f.caravana), f); });
+    _disponibles = m;
+    _disponiblesEn = Date.now();
+  }catch(e){ /* sin señal o sin tabla: queda lo que había */ }
+  return _disponibles;
+}
+function disponibleDe(id8){ return (_disponibles && id8 && _disponibles.get(String(id8))) || null; }
+function diasDesdeISO(f){
+  const t = Date.parse(String(f || '').slice(0, 10) + 'T12:00:00');
+  return Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : null;
+}
+function disponibleVieja(d){ const n = diasDesdeISO(d && d.fecha_entrega); return n !== null && n > DISPONIBLE_VIEJA_DIAS; }
+function textoEntregaDisponible(d){
+  const partes = [];
+  if(d.propietario) partes.push('de ' + d.propietario);
+  if(d.fecha_entrega) partes.push('entregada el ' + fechaISOaDisplay(String(d.fecha_entrega).slice(0, 10)));
+  if(d.caja) partes.push('caja ' + d.caja);
+  return partes.join(', ');
+}
+function textoConsultaDisponible(d){
+  return d && d.consultado_en ? 'Según el SNIG al ' + fechaISOaDisplay(String(d.consultado_en).slice(0, 10)) + '.' : '';
+}
+/* Cartel de una caravana disponible. leida = el bastón ya la leyó (está en el padrón): falta registrarla en el SNIG. */
+function cartelDisponibleHTML(id8, leida){
+  const d = disponibleDe(id8);
+  if(!d) return '';
+  const vieja = disponibleVieja(d) ? ' Es de hace más de un año: si se perdió o se rompió, hay que darla de baja en el SNIG.' : '';
+  if(leida){
+    return `<p class="modal-info" style="color:#8f5f12;">⚠ <b>Falta registrarla en el SNIG</b>: el bastón ya leyó la caravana <b>${esc(id8)}</b>, pero en el SNIG sigue como disponible, sin colocar (${esc(textoEntregaDisponible(d))}). ${esc(textoConsultaDisponible(d))}</p>`;
+  }
+  return `<p class="modal-info" style="color:#1e5f8f;">🏷️ La caravana <b>${esc(id8)}</b> es una <b>caravana disponible, sin colocar</b> (${esc(textoEntregaDisponible(d))}).${esc(vieja)} ${esc(textoConsultaDisponible(d))}</p>`;
+}
+
 /* ---------- RECARAVANEO (8/12/2026, CONFIG.recaravaneo: La Vuelta y María Laura) ----------
    Un animal pierde la caravana y le ponen una nueva con OTRO número. La app carga el cambio en `recaravaneos`
    (solo agregar: scripts/caravanas/recaravaneos.sql) y lo muestra enseguida. La PC junta la historia bajo la
@@ -10083,9 +10138,17 @@ async function mostrarQuienNueva(){
   document.getElementById('recar-mismo').checked = false;
   quien.innerHTML = '';
   if(!id8 || txt.replace(/\D/g, '').length < 8) return;
-  const r = await buscarCaravana(id8);
+  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.caravanasHabilitado ? cargarDisponibles().catch(()=>{}) : null]);
   if(normalizarCaravana(document.getElementById('recar-nueva').value) !== id8) return; // el número cambió mientras se buscaba
-  if(r.error || !r.animal || !animalActivo(r.animal)) return;
+  if(r.error || !r.animal || !animalActivo(r.animal)){
+    // 22/12/2026: la nueva casi siempre es una caravana disponible del SNIG. Solo informa: no bloquea nada.
+    if(disponibleDe(id8)){
+      quien.innerHTML = `<p class="modal-info" style="color:#1e7b34;">✓ <b>${esc(id8)}</b> es una caravana disponible del SNIG (${esc(textoEntregaDisponible(disponibleDe(id8)))}).</p>`;
+    }else if(!r.error && _disponibles && _disponibles.size){
+      quien.innerHTML = `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${esc(id8)}</b> no figura entre las caravanas disponibles del SNIG de este campo. Revisá el número: puede estar mal escrito o ser de otro productor. Se puede guardar igual.</p>`;
+    }
+    return;
+  }
   const a = r.animal;
   const prop = a.propietario || a.propietario_snig;
   const lect = a.ultima_lectura ? 'última lectura ' + String(a.ultima_lectura).slice(0, 10).split('-').reverse().join('/') : '';
@@ -10991,7 +11054,8 @@ async function ejecutarBusquedaCaravana(){
   const id8 = normalizarCaravana(document.getElementById('cv-numero').value);
   if(!id8){ toast('Escribí el número de la caravana'); return; }
   caja.innerHTML = '<p class="modal-info">Buscando…</p>';
-  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.recaravaneo ? refrescarRecaravaneos().catch(()=>{}) : null]);
+  const [r] = await Promise.all([buscarCaravana(id8), CONFIG.recaravaneo ? refrescarRecaravaneos().catch(()=>{}) : null,
+    CONFIG.caravanasHabilitado ? cargarDisponibles().catch(()=>{}) : null]);
   if(r.error){
     caja.innerHTML = `<p class="modal-info" style="color:var(--rojo-hacienda);">No se pudo consultar (${esc(r.error)}). Necesitás señal para buscar una caravana.</p>`;
     return;
@@ -11012,13 +11076,17 @@ async function ejecutarBusquedaCaravana(){
     if(!animal){ const rv = await buscarCaravana(org.id8_anterior); if(rv.animal) animal = rv.animal; }
   }
   if(!animal){
+    // 22/12/2026: una caravana que no está en el padrón pero sí entre las disponibles del SNIG (todavía sin colocar)
+    if(disponibleDe(id8)){ caja.innerHTML = avisoCopia + cartel + cartelDisponibleHTML(id8, false); return; }
     const snigAusente = !r.deCache && propietarioSnigAusente() ? `<p class="modal-info" style="color:#8f5f12;">${esc(propietarioSnigAusente())}</p>` : '';
     caja.innerHTML = avisoCopia + cartel + (r.deCache
       ? `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en la copia del padrón de este celular. Puede ser un animal que todavía no bajó a la copia, uno que nunca pasó por la manga, o un número mal tipeado. Con señal se puede volver a buscar.</p>`
       : `<p class="modal-info" style="color:#8f5f12;">La caravana <b>${id8}</b> no está en el padrón. Puede ser un animal que nunca pasó por la manga, o un número mal tipeado.</p>`) + snigAusente;
     return;
   }
-  caja.innerHTML = avisoCopia + fichaCaravanaHTML(animal, cartel);
+  // 22/12/2026: si el bastón ya la leyó y el SNIG la sigue dando como disponible, falta registrarla en el SNIG
+  const sinRegistrar = animal.ultima_lectura ? cartelDisponibleHTML(animal.id8 || id8, true) : '';
+  caja.innerHTML = avisoCopia + fichaCaravanaHTML(animal, cartel + sinRegistrar);
 }
 
 if(CONFIG.recaravaneo){
