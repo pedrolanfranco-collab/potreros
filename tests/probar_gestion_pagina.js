@@ -226,7 +226,7 @@ function abrir(o = {}){
     gestion_proy_saldo: (o.proySaldos || []).slice(),
   };
   let pendiente401 = o.expira401Una ? 1 : 0;
-  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/' + (o.query || ''), virtualConsole: vc,
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/' + (o.query || '') + (o.hash || ''), virtualConsole: vc,
     beforeParse(win){
       win.addEventListener('error', e => errores.push('window.error: ' + e.message));
       if (o.sesion) win.sessionStorage.setItem('gestion_sesion', JSON.stringify(o.sesion));
@@ -245,6 +245,8 @@ function abrir(o = {}){
           return res(200, { access_token: 'tok-2', refresh_token: 'ref-2', expires_in: 3600, user: { email: USUARIO } });
         }
         if (url.startsWith(SB + '/auth/v1/logout')) return res(204, {});
+        if (url.startsWith(SB + '/auth/v1/recover')) return res(o.recuperar || 200, {});
+        if (url === SB + '/auth/v1/user' && metodo === 'PUT') return o.claveError ? res(o.claveError[0], { error_code: o.claveError[1] }) : res(200, { email: USUARIO });
         if (!url.startsWith(SB + '/rest/v1/')) throw new Error('red no esperada: ' + url);
         if (o.caido401) return res(401, { message: 'JWT expired' });
         if (pendiente401 > 0) { pendiente401--; return res(401, { message: 'JWT expired' }); }
@@ -1065,11 +1067,80 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('sesión vencida en proyección vuelve al login y borra la vista',
     visible(sinTablas, 'login') && !$(sinTablas, 'proy-contenido'));
 
+  // 22. Olvidé mi contraseña (v1.5): pedir el mail, volver con el enlace y guardar la contraseña nueva.
+  const jwt = 'x.' + Buffer.from(JSON.stringify({ email: USUARIO })).toString('base64url') + '.y';
+  const HASH = '#access_token=' + jwt + '&expires_in=3600&refresh_token=ref-r&token_type=bearer&type=recovery';
+  const abrirR = o => { const x = abrir(o); abiertas.push(x); return x; };
+  const guardarClave = (x, c1, c2) => { $(x, 'clave-1').value = c1; $(x, 'clave-2').value = c2; enviar(x, $(x, 'form-clave')); };
+
+  const rc = abrirR({ query: 'index.html?campo=maria_laura' });
+  await esperar(() => visible(rc, 'login'));
+  $(rc, 'login-email').value = USUARIO;
+  clic(rc, $(rc, 'login-olvide'));
+  chequear('Olvidé mi contraseña muestra solo su pantalla, con el email ya escrito',
+    visible(rc, 'recuperar') && !visible(rc, 'login') && !visible(rc, 'clave-nueva') && $(rc, 'recuperar-email').value === USUARIO);
+  clic(rc, $(rc, 'recuperar-volver'));
+  chequear('Volver vuelve al login', visible(rc, 'login') && !visible(rc, 'recuperar'));
+  clic(rc, $(rc, 'login-olvide'));
+  enviar(rc, $(rc, 'form-recuperar'));
+  await esperar(() => visible(rc, 'login'));
+  const pedido = rc.llamadas.find(l => l.url.includes('/auth/v1/recover'));
+  chequear('pide el mail con el email y la dirección exacta de la página (sin ?campo= ni index.html)',
+    pedido && pedido.metodo === 'POST' && pedido.body.email === USUARIO &&
+    new URL(pedido.url).searchParams.get('redirect_to') === 'https://x.github.io/potreros/gestion/', JSON.stringify(pedido));
+  chequear('avisa que mire el mail', /le llega un mail/.test(texto(rc, 'login-aviso')), texto(rc, 'login-aviso'));
+
+  const rm = abrirR({ recuperar: 429 });
+  await esperar(() => visible(rm, 'login'));
+  clic(rm, $(rm, 'login-olvide'));
+  $(rm, 'recuperar-email').value = USUARIO;
+  enviar(rm, $(rm, 'form-recuperar'));
+  await esperar(() => texto(rm, 'recuperar-error'));
+  chequear('muchos pedidos seguidos (429): avisa y sigue en la pantalla', /muchos mails/.test(texto(rm, 'recuperar-error')) && visible(rm, 'recuperar'));
+
+  const rn = abrirR({ hash: HASH, sesion: sesionOk() });
+  await esperar(() => visible(rn, 'clave-nueva'));
+  chequear('el enlace del mail abre Contraseña nueva, aunque haya una sesión guardada', visible(rn, 'clave-nueva') && !visible(rn, 'login') && !visible(rn, 'app'));
+  chequear('el token se borra de la dirección y no se guarda todavía',
+    !rn.win.location.href.includes('access_token') && rn.win.sessionStorage.getItem('gestion_sesion') === null, rn.win.location.href);
+  guardarClave(rn, 'nueva-clave-1', 'nueva-clave-2');
+  chequear('dos contraseñas distintas: avisa y no manda nada', /no son iguales/.test(texto(rn, 'clave-error')) && !rn.llamadas.some(l => l.metodo === 'PUT'));
+  guardarClave(rn, 'corta', 'corta');
+  chequear('contraseña corta: avisa y no manda nada', /8 caracteres/.test(texto(rn, 'clave-error')) && !rn.llamadas.some(l => l.metodo === 'PUT'));
+  guardarClave(rn, 'nueva-clave-1', 'nueva-clave-1');
+  await esperar(() => visible(rn, 'app'));
+  const put = rn.llamadas.find(l => l.metodo === 'PUT');
+  chequear('guarda la contraseña con el token del enlace', put && put.body.password === 'nueva-clave-1' && put.headers.Authorization === 'Bearer ' + jwt);
+  chequear('después de guardar entra a la app, con el email y la sesión', visible(rn, 'app') && !visible(rn, 'clave-nueva') &&
+    texto(rn, 'usuario') === USUARIO && sesionTokenDe(rn).refresh_token === 'ref-r');
+  chequear('la contraseña no queda en el formulario ni guardada', $(rn, 'clave-1').value === '' && $(rn, 'clave-2').value === '' &&
+    !JSON.stringify(Object.assign({}, rn.win.sessionStorage, rn.win.localStorage)).includes('nueva-clave-1'));
+
+  for (const [error, patron, pantalla] of [[[422, 'same_password'], /Esa ya es tu contraseña/, 'clave-nueva'], [[422, 'weak_password'], /muy fácil/, 'clave-nueva'],
+    [[403, 'bad_jwt'], /venció o ya se usó/, 'login']]) {
+    const x = abrirR({ hash: HASH, claveError: error });
+    await esperar(() => visible(x, 'clave-nueva'));
+    guardarClave(x, 'nueva-clave-1', 'nueva-clave-1');
+    await esperar(() => patron.test(texto(x, 'clave-error') + texto(x, 'login-aviso')));
+    chequear('error al guardar ' + error[1] + ': avisa y no entra', patron.test(texto(x, 'clave-error') + texto(x, 'login-aviso')) &&
+      visible(x, pantalla) && !visible(x, 'app') && x.win.sessionStorage.getItem('gestion_sesion') === null);
+  }
+  const rv = abrirR({ hash: '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid' });
+  await esperar(() => texto(rv, 'login-aviso'));
+  chequear('enlace vencido: login con aviso', visible(rv, 'login') && /venció o ya se usó/.test(texto(rv, 'login-aviso')) && !rv.win.location.hash);
+  const rh = abrirR({});
+  await esperar(() => visible(rh, 'login'));
+  rh.win.location.hash = HASH;
+  await esperar(() => visible(rh, 'clave-nueva'));
+  chequear('enlace abierto en una pestaña que ya tenía la página: también anda', visible(rh, 'clave-nueva') && !rh.win.location.hash);
+  chequear('recuperar contraseña: sin errores de JavaScript', [rc, rm, rn, rv, rh].every(x => x.errores.length === 0), JSON.stringify([rc, rm, rn, rv, rh].map(x => x.errores)));
+
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);
   chequear('no hubo errores de JavaScript en la página', errores.length === 0, errores.slice(0, 3).join(' | '));
 
   for (const x of abiertas) { try { x.win.close(); } catch (e) { /* ya cerrada */ } }
+
   console.log('');
   console.log((total - fallas) + ' OK, ' + fallas + ' MAL (de ' + total + ')');
   if (fallas) { console.log('Gestión (página): hay fallas.'); process.exit(1); }
