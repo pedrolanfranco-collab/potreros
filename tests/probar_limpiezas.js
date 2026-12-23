@@ -113,7 +113,7 @@ async function probarArchivo(archivo){
   win.localStorage.setItem('potreros_nombre_usuario', 'Pedro');
   const est = () => win.__est();
   const esPC = !!doc.getElementById('lp-cancelar-edicion');
-  const esCampo = !doc.getElementById('btn-tareas');
+  const esCampo = !doc.getElementById('modal-tareas'); // Campo tiene su propia ventana de Tareas (modal-tareas-campo)
   const conTareas = !esCampo && win.__cfg.manejo === true;
 
   chequear('estado.limpiezas arranca vacío', Array.isArray(est().limpiezas) && est().limpiezas.length === 0);

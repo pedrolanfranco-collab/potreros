@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-6UEwIDPOoUJxCRheUn+Np/IkfYy2YHplHpzzpBwG0d8=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-rsZM7AEUTYHdVNCUR/Y5oWQbIj5v06tiZwxIkS2rAqE=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -365,6 +365,25 @@
     padding:13px 18px;cursor:pointer;white-space:nowrap;flex-shrink:0;
   }
   .btn-herramientas:hover{filter:brightness(1.08);}
+  /* 23/12/2026: Tareas (responsable en todas; las demás clases son de la ventana de Campo). */
+  .tarea-resp{display:inline-block;margin-top:4px;background:#e6eedd;color:var(--verde-monte);border-radius:12px;padding:2px 9px;font-weight:600;font-size:13px;}
+  .tarea-resp.vacio{background:#efe7cf;color:var(--texto-suave);}
+  #modal-tareas-campo{padding:8px;}
+  #modal-tareas-campo .modal-box{max-width:680px;padding:22px 14px;max-height:94vh;}
+  #modal-tareas-campo h3{font-size:22px;}
+  .tc-tabs{display:flex;gap:8px;margin:10px 0 12px;}
+  .tc-tabs .btn{flex:1;font-size:16px;padding:12px 6px;}
+  .tc-tarea{border:1px solid var(--linea);border-left:5px solid var(--linea);border-radius:12px;background:#fff;padding:13px 14px;margin-bottom:11px;font-size:14px;line-height:1.5;color:var(--texto-suave);overflow-wrap:anywhere;}
+  .tc-tarea.vencida{border-left-color:var(--rojo-hacienda);}
+  .tc-tarea.pronto{border-left-color:var(--ocre);}
+  .tc-tarea b{display:block;font-family:'Fraunces',serif;font-weight:600;font-size:17px;line-height:1.25;color:var(--verde-monte);margin-bottom:5px;}
+  .tc-plazo{font-weight:700;color:var(--ocre-texto);}
+  .tc-tarea.vencida .tc-plazo{color:var(--rojo-hacienda);}
+  .tc-tarea .btn{width:100%;margin-top:10px;font-size:18px;padding:14px;}
+  .tc-globo{float:right;background:var(--rojo-hacienda);color:#fff;border-radius:14px;padding:1px 10px;font-size:16px;}
+  #modal-tareas-campo .modal-info{font-size:14px;}
+  #tc-panel-hecha .form-row input,#tc-panel-hecha textarea{width:100%;font-size:17px;padding:11px;border:1px solid var(--linea);border-radius:5px;font-family:'Inter',sans-serif;}
+  #tc-panel-hecha .btn{font-size:17px;padding:14px;}
   /* max-width solo se nota en pantallas más anchas que el tope (PC/tablet) --
      en el celular la caja ya usa todo el ancho disponible (limitado por
      #modal-herramientas{padding} de acá abajo, no por este max-width), así
@@ -625,7 +644,7 @@
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v5.7 · 23/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v5.8 · 23/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -1031,6 +1050,8 @@
     <p class="modal-info">Organizá el cronograma de trabajos del campo. Las tareas y sus cambios se sincronizan entre equipos.</p>
     <button class="btn btn-secundario" id="tareas-abrir-calendario">📅 Calendario</button>
     <div class="form-row"><label for="tarea-fecha">Fecha prevista</label><input id="tarea-fecha" type="date"></div>
+    <div class="form-row"><label for="tarea-responsable">Responsable (opcional)</label><select id="tarea-responsable"><option value="">— Sin responsable —</option></select></div>
+    <div class="form-row" id="tarea-responsable-otro-wrap" style="display:none;"><label for="tarea-responsable-otro">Nombre (igual que en su “Quién soy”)</label><input id="tarea-responsable-otro" maxlength="80"></div>
     <div class="form-row"><label for="tarea-potrero">Potrero (opcional)</label><select id="tarea-potrero"><option value="">— Sin potrero —</option></select></div>
     <div class="form-row"><label for="tarea-punto">Punto (opcional)</label><select id="tarea-punto"><option value="">— Sin punto —</option></select></div>
     <div class="form-row"><label for="tarea-tema-grupo">Tema</label><select id="tarea-tema-grupo"><option>Ganado</option><option>Infraestructura</option><option>Mantenimiento</option><option>Otras</option></select></div>
@@ -1049,6 +1070,7 @@
       <div class="form-row"><label for="tarea-filtro-tema">Tema</label><select id="tarea-filtro-tema"><option value="">Todos</option><option>Ganado</option><option>Infraestructura</option><option>Mantenimiento</option><option>Otras</option></select></div>
       <div class="form-row"><label for="tarea-filtro-potrero">Potrero</label><select id="tarea-filtro-potrero"><option value="">Todos</option></select></div>
       <div class="form-row"><label for="tarea-filtro-tipo">Tipo</label><select id="tarea-filtro-tipo"><option value="">Todos</option></select></div>
+      <div class="form-row"><label for="tarea-filtro-responsable">Responsable</label><select id="tarea-filtro-responsable"><option value="">Todos</option></select></div>
       <div id="tareas-lista"></div>
     </details>
     <div class="form-botones"><button id="tareas-cerrar" class="btn btn-secundario">Cerrar</button></div>
@@ -1568,7 +1590,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.9","fechaVersionPc":"23/12/2026","versionMovil":"5.7","fechaVersionMovil":"23/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.7","fechaVersionMovilSimple":"23/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"verdeSatelite":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.10","fechaVersionPc":"23/12/2026","versionMovil":"5.8","fechaVersionMovil":"23/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.8","fechaVersionMovilSimple":"23/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"verdeSatelite":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2367,7 +2389,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'movil-5.7';
+const VERSION_APP = 'movil-5.8';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = !!CONFIG.padronOffline && !!CONFIG.caravanasHabilitado;
@@ -2783,7 +2805,7 @@ const TIPOS_EVENTO_CONOCIDOS = new Set([
   'limpieza_punto', 'limpieza_punto_editada', 'limpieza_punto_eliminada',
   'tarea_creada', 'tarea_editada', 'tarea_hecha', 'tarea_eliminada', 'reporte_programado',
   'aborto', 'aborto_editado', 'aborto_eliminado', 'senalada', 'senalada_editada', 'senalada_eliminada', 'esquila', 'esquila_editada', 'esquila_eliminada',
-  'punto_creado', 'punto_eliminado', 'punto_renombrado', 'reporte_creado', 'reporte_resuelto', 'reporte_eliminado', 'reporte_nivel', 'reporte_foto', 'punto_foto', 'muerte_foto', 'proximo_confirmado',
+  'punto_creado', 'punto_eliminado', 'punto_renombrado', 'reporte_creado', 'reporte_resuelto', 'reporte_eliminado', 'reporte_nivel', 'reporte_foto', 'punto_foto', 'muerte_foto', 'tarea_foto', 'proximo_confirmado',
   'potrero_creado', 'potrero_limite_actualizado', 'potrero_limite_revertido', 'potrero_eliminado',
   'vecino_paso', 'vecino_aparecido', 'vecino_retorno', 'vecino_perdida', 'vecino_muerte',
   'correccion'
@@ -2992,12 +3014,12 @@ function aplicarTareaRemota(row,d){
     estado.reportesProgramados[id]={id,fechaPrevista:fechaTareaVisible(d.fechaPrevista),_ts:marca,_ordenId:ordenId};return;
   }
   let t=estado.tareas.find(x=>x.id===id);
-  if(!t){t={id,temaGrupo:'Otras',tipo:'Otra…',tema:'',obs:null,potrero:null,puntoId:null,puntoNombre:null,cadaDias:null,serieId:id,serieN:0,usuario:null,fechaPrevista:null,fechaHecha:null,hecha:false,eliminada:false,_ts:'',_ordenId:'',_hechaTs:null,_hechaOrdenId:null};estado.tareas.push(t);}
+  if(!t){t={id,temaGrupo:'Otras',tipo:'Otra…',tema:'',obs:null,potrero:null,puntoId:null,puntoNombre:null,cadaDias:null,responsable:null,serieId:id,serieN:0,usuario:null,fechaPrevista:null,hechaPor:null,notaHecha:null,fechaHecha:null,hecha:false,eliminada:false,_ts:'',_ordenId:'',_hechaTs:null,_hechaOrdenId:null};estado.tareas.push(t);}
   if(row.tipo==='tarea_hecha'){
     if(!t.hecha||compararOrdenTarea(marca,ordenId,t._hechaTs,t._hechaOrdenId)<0){
-      t.hecha=true;t.fechaHecha=fechaTareaVisible(d.fechaHecha)||fechaTareaVisible(row.fecha_cliente)||fechaISOaDisplay(fechaISOHoy());t._hechaTs=marca;t._hechaOrdenId=ordenId;if(d.siguiente)t._siguienteHecha=d.siguiente;
+      t.hecha=true;t.fechaHecha=fechaTareaVisible(d.fechaHecha)||fechaTareaVisible(row.fecha_cliente)||fechaISOaDisplay(fechaISOHoy());t._hechaTs=marca;t._hechaOrdenId=ordenId;t.hechaPor=textoTareaSeguro(d.quien,80)||textoTareaSeguro(d.usuario,80);t.notaHecha=textoTareaSeguro(d.nota,500);if(d.siguiente)t._siguienteHecha=d.siguiente;
       if(d.siguiente&&typeof d.siguiente==='object'){
-        const sig={...d.siguiente,temaGrupo:t.temaGrupo,tema:t.tema,tipo:t.tipo,potrero:t.potrero,puntoId:t.puntoId,puntoNombre:t.puntoNombre,cadaDias:t.cadaDias,serieId:t.serieId||t.id,serieFuenteTs:marca,serieFuenteEventId:ordenId,obs:t.obs,usuario:textoTareaSeguro(d.usuario,80)||t.usuario};
+        const sig={...d.siguiente,temaGrupo:t.temaGrupo,tema:t.tema,tipo:t.tipo,potrero:t.potrero,puntoId:t.puntoId,puntoNombre:t.puntoNombre,cadaDias:t.cadaDias,responsable:t.responsable||null,serieId:t.serieId||t.id,serieFuenteTs:marca,serieFuenteEventId:ordenId,obs:t.obs,usuario:textoTareaSeguro(d.usuario,80)||t.usuario};
         aplicarTareaRemota({tipo:'tarea_creada',detalle:{...sig,ts:marca},event_id:ordenId+':siguiente',creado_en:row.creado_en,fecha_cliente:sig.fechaPrevista},sig);
       }
     }
@@ -3006,15 +3028,17 @@ function aplicarTareaRemota(row,d){
   if(d.serieFuenteTs&&t.serieFuenteTs){if(compararOrdenTarea(d.serieFuenteTs,d.serieFuenteEventId,t.serieFuenteTs,t.serieFuenteEventId)>=0)return;}
   else if(compararOrdenTarea(marca,ordenId,t._ts,t._ordenId)<0)return;
   if(row.tipo==='tarea_eliminada'){t.eliminada=true;t._ts=marca;t._ordenId=ordenId;return;}
-  if(row.tipo==='tarea_editada'&&d.fechaHecha===null){t.hecha=false;t.fechaHecha=null;t._hechaTs=null;t._hechaOrdenId=null;}
+  if(row.tipo==='tarea_editada'&&d.fechaHecha===null){t.hecha=false;t.fechaHecha=null;t._hechaTs=null;t._hechaOrdenId=null;t.hechaPor=null;t.notaHecha=null;}
   t.temaGrupo=['Ganado','Infraestructura','Mantenimiento','Otras'].includes(d.temaGrupo)?d.temaGrupo:'Otras';
   t.tipo=textoTareaSeguro(d.tipo,80)||'Otra…';t.tema=textoTareaSeguro(d.tema,160)||t.tipo;t.obs=textoTareaSeguro(d.obs,500);
   t.potrero=textoTareaSeguro(d.potrero,80);t.puntoId=textoTareaSeguro(d.puntoId,80);t.puntoNombre=textoTareaSeguro(d.puntoNombre,80);
   t.fechaPrevista=fechaTareaVisible(d.fechaPrevista)||null;t.cadaDias=Number.isInteger(Number(d.cadaDias))&&Number(d.cadaDias)>=1&&Number(d.cadaDias)<=730?Number(d.cadaDias):null;
   t.serieId=textoTareaSeguro(d.serieId,80)||t.serieId||t.id;t.serieN=Number.isInteger(Number(d.serieN))&&Number(d.serieN)>=0?Number(d.serieN):0;t.usuario=textoTareaSeguro(d.usuario,80);
+  // 23/12/2026: una versión vieja (o Hermes) edita sin mandar el responsable: se conserva el que había. Para sacarlo va null.
+  if(Object.prototype.hasOwnProperty.call(d,'responsable'))t.responsable=textoTareaSeguro(d.responsable,80);
   if(d.serieFuenteTs){t.serieFuenteTs=textoTareaSeguro(d.serieFuenteTs,40);t.serieFuenteEventId=textoTareaSeguro(d.serieFuenteEventId,80);}
   t.eliminada=false;t._ts=marca;t._ordenId=ordenId;
-  if(t.hecha&&t._siguienteHecha){const siguiente={...t._siguienteHecha,temaGrupo:t.temaGrupo,tema:t.tema,tipo:t.tipo,potrero:t.potrero,puntoId:t.puntoId,puntoNombre:t.puntoNombre,cadaDias:t.cadaDias,serieId:t.serieId||t.id,serieFuenteTs:t._hechaTs,serieFuenteEventId:t._hechaOrdenId,obs:t.obs,usuario:t.usuario};aplicarTareaRemota({tipo:'tarea_creada',detalle:{...siguiente,ts:t._hechaTs},event_id:t._hechaOrdenId+':siguiente',creado_en:t._hechaTs,fecha_cliente:siguiente.fechaPrevista},siguiente);}
+  if(t.hecha&&t._siguienteHecha){const siguiente={...t._siguienteHecha,temaGrupo:t.temaGrupo,tema:t.tema,tipo:t.tipo,potrero:t.potrero,puntoId:t.puntoId,puntoNombre:t.puntoNombre,cadaDias:t.cadaDias,responsable:t.responsable||null,serieId:t.serieId||t.id,serieFuenteTs:t._hechaTs,serieFuenteEventId:t._hechaOrdenId,obs:t.obs,usuario:t.usuario};aplicarTareaRemota({tipo:'tarea_creada',detalle:{...siguiente,ts:t._hechaTs},event_id:t._hechaOrdenId+':siguiente',creado_en:t._hechaTs,fecha_cliente:siguiente.fechaPrevista},siguiente);}
 }
 function aplicarEventoManejoRemoto(row, d){
   estado.eventosManejo = Array.isArray(estado.eventosManejo) ? estado.eventosManejo : [];
@@ -3570,8 +3594,9 @@ function aplicarEventoRemoto(row, potrerosSucios){
   // fotoId. Llega después de su reporte_creado (la cola sale en orden): si el reporte no está, se ignora. Vale también
   // para un reporte ya resuelto (la foto del arreglo llega después de reporte_resuelto).
   // 29/10/2026: foto de un punto (aguada / instalación) o de una muerte, ya subida al bucket. Mismo criterio que reporte_foto.
-  if(row.tipo === 'punto_foto' || row.tipo === 'muerte_foto'){
-    const tf = row.tipo === 'punto_foto' ? 'punto' : 'muerte';
+  // 23/12/2026: tarea_foto, la foto de una tarea hecha, igual.
+  if(row.tipo === 'punto_foto' || row.tipo === 'muerte_foto' || row.tipo === 'tarea_foto'){
+    const tf = row.tipo.replace('_foto', '');
     const o = fotoRemotaValida(d, tf) ? TIPOS_FOTO[tf].buscar(d.id) : null;
     if(!o) return;
     o.fotos = o.fotos || [];
@@ -5731,20 +5756,23 @@ const FOTOS_MAX_REPORTE = 10; // fotos en total por reporte (incluidas las que t
 const FOTO_LADO_MAX = 1600, FOTO_CALIDAD = 0.72, FOTO_TAM_ORIGINAL_MAX = 1024 * 1024;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function rutaFotoReporte(reporteId, fotoId){ return `${ESTABLECIMIENTO}/${reporteId}/${fotoId}.jpg`; }
+// El id de una tarea repetida lleva "#" ("<serie>#1"), que en una URL corta la ruta: en la carpeta va "_".
+function rutaFotoReporte(reporteId, fotoId){ return `${ESTABLECIMIENTO}/${String(reporteId).replace(/#/g, '_')}/${fotoId}.jpg`; }
 
 /* 29/10/2026: las fotos las pueden tener tres cosas -- un reporte de campo, un punto (aguada / instalación: manga, corral,
    embarcadero…) y una muerte del historial de un potrero--. Misma cola, mismo bucket y misma ruta <establecimiento>/<id>/<fotoId>.jpg,
    con un evento por tipo (reporte_foto / punto_foto / muerte_foto) que lleva solo la ruta. Para una muerte el id es el event_id del
    evento `muerte` (el renglón del historial lo guarda en `eventId`). */
-const MOMENTOS_FOTO = {reporte: ['reporte', 'resuelto'], punto: ['registro'], muerte: ['registro']};
+const MOMENTOS_FOTO = {reporte: ['reporte', 'resuelto'], punto: ['registro'], muerte: ['registro'], tarea: ['hecha']};
 const TIPOS_FOTO = {
   reporte: {evento: 'reporte_foto', idOk: id => /^rp_\w+$/.test(id), buscar: id => (estado.reportes||[]).find(x => x.id === id) || null,
     idDe: o => o.id, refrescar: o => { actualizarPopupReporte(o); redibujarListaSiAbierta(); }},
   punto: {evento: 'punto_foto', idOk: id => /^pt_\w+$/.test(id), buscar: id => (estado.puntos||[]).find(x => x.id === id) || null,
     idDe: o => o.id, refrescar: o => { actualizarPopupPunto(o); redibujarListaPuntosSiAbierta(); }},
   muerte: {evento: 'muerte_foto', idOk: id => UUID_RE.test(id), buscar: id => renglonesPorEventId(id).find(h => h.tipo === 'muerte' || h.tipo === 'muerte_desaparecido') || null,
-    idDe: o => o.eventId, refrescar: o => actualizarThumbsHistorial(o.eventId)}
+    idDe: o => o.eventId, refrescar: o => actualizarThumbsHistorial(o.eventId)},
+  tarea: {evento: 'tarea_foto', idOk: id => /^(limp-)?[0-9a-f-]{36}(#\d{1,6})?$/i.test(id), buscar: id => (estado.tareas||[]).find(x => x.id === id && !x.eliminada) || null,
+    idDe: o => o.id, refrescar: () => refrescarTareasSiAbierta()}
 };
 function textoMomentoFoto(momento, tipo){
   if(!tipo || tipo === 'reporte') return momento === 'resuelto' ? 'Al resolver' : 'Al reportar';
@@ -13593,6 +13621,21 @@ if(entoreEl('btn-entore')){
     entoreEl('en-tac-cancelar').addEventListener('click', ()=>{ entoreEditandoTactoId = null; entoreOcultarFormularios(); });
   }
 }
+/* 23/12/2026: lo que comparten la ventana de Tareas (PC y móvil completa) y la de Campo. */
+const tareaEl=id=>document.getElementById(id);
+function emitirEventoTarea(tipo,detalle,fecha,eventIdFijo){const eventId=eventIdFijo||crypto.randomUUID(),fechaCliente=fecha||fechaISOaDisplay(fechaISOHoy());aplicarTareaRemota({tipo,detalle,fecha_cliente:fechaCliente,creado_en:new Date().toISOString(),event_id:eventId,dispositivo:idDispositivo()},detalle);guardarEstado();if(tipo==='tarea_creada')enviarEvento('tarea_creada',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='tarea_editada')enviarEvento('tarea_editada',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='tarea_hecha')enviarEvento('tarea_hecha',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='tarea_eliminada')enviarEvento('tarea_eliminada',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='reporte_programado')enviarEvento('reporte_programado',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});}
+function fechaSiguienteTarea(fecha,dias){const [d,m,y]=String(fecha||'').split('/').map(Number);if(!d||!m||!y)return '';const x=new Date(Date.UTC(y,m-1,d+Number(dias)));return `${String(x.getUTCDate()).padStart(2,'0')}/${String(x.getUTCMonth()+1).padStart(2,'0')}/${x.getUTCFullYear()}`;}
+function diasHastaTarea(fecha){const f=fechaTareaVisible(fecha);if(!f)return null;const [d,m,y]=f.split('/').map(Number),[hy,hm,hd]=fechaISOHoy().split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(hy,hm-1,hd))/86400000);}
+function ordenarTareas(a,b){const da=diasHastaTarea(a.fechaPrevista),db=diasHastaTarea(b.fechaPrevista);if(da===null&&db!==null)return 1;if(db===null&&da!==null)return -1;return (da??0)-(db??0)||compararOrdenTarea(a._ts,a.id,b._ts,b.id);}
+function fechaCortaTarea(fecha){const n=diasHastaTarea(fecha);return n===null?'sin fecha':n<0?`vencida hace ${-n} día${n===-1?'':'s'}`:n===0?'hoy':`en ${n} día${n===1?'':'s'}`;}
+const TIPOS_TAREA_LIMPIEZA = ['Limpieza de tanque','Limpieza de bebedero'];
+// "Edgardo Pachón" y "edgardo pachon" son la misma persona.
+function claveNombreTarea(n){return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function detalleTareaHecha(t,fechaHecha,quien,nota){
+  const serieId=t.serieId||t.id,serieN=(Number(t.serieN)||0)+1;
+  const siguiente=t.cadaDias?{id:`${serieId}#${serieN}`,serieId,serieN,fechaPrevista:fechaSiguienteTarea(fechaHecha,t.cadaDias)}:null;
+  return {id:t.id,ts:new Date().toISOString(),fechaHecha,siguiente,quien:textoTareaSeguro(quien,80),nota:textoTareaSeguro(nota,500),usuario:textoTareaSeguro(usuarioActual(),80)};
+}
 let editandoTareaId=null;
 let accionesTareaPC=false;
 const TEMAS_TAREA={
@@ -13601,44 +13644,81 @@ const TEMAS_TAREA={
   'Mantenimiento':['Limpieza de tanque','Limpieza de bebedero','Otra…'],
   'Otras':['Otra…']
 };
-const tareaEl=id=>document.getElementById(id);
 function potreroTareaVisible(nombre){const p=textoTareaSeguro(nombre,80);return POTREROS_GEO.some(x=>x.nombre===p)?p:null;}
-function emitirEventoTarea(tipo,detalle,fecha,eventIdFijo){const eventId=eventIdFijo||crypto.randomUUID(),fechaCliente=fecha||fechaISOaDisplay(fechaISOHoy());aplicarTareaRemota({tipo,detalle,fecha_cliente:fechaCliente,creado_en:new Date().toISOString(),event_id:eventId,dispositivo:idDispositivo()},detalle);guardarEstado();if(tipo==='tarea_creada')enviarEvento('tarea_creada',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='tarea_editada')enviarEvento('tarea_editada',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='tarea_hecha')enviarEvento('tarea_hecha',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='tarea_eliminada')enviarEvento('tarea_eliminada',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});else if(tipo==='reporte_programado')enviarEvento('reporte_programado',ESTABLECIMIENTO,detalle,fechaCliente,{eventId});}
-function fechaSiguienteTarea(fecha,dias){const [d,m,y]=String(fecha||'').split('/').map(Number);if(!d||!m||!y)return '';const x=new Date(Date.UTC(y,m-1,d+Number(dias)));return `${String(x.getUTCDate()).padStart(2,'0')}/${String(x.getUTCMonth()+1).padStart(2,'0')}/${x.getUTCFullYear()}`;}
-function diasHastaTarea(fecha){const f=fechaTareaVisible(fecha);if(!f)return null;const [d,m,y]=f.split('/').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(...fechaISOHoy().split('-').map(Number)))/86400000);}
-function ordenarTareas(a,b){const da=diasHastaTarea(a.fechaPrevista),db=diasHastaTarea(b.fechaPrevista);if(da===null&&db!==null)return 1;if(db===null&&da!==null)return -1;return (da??0)-(db??0)||compararOrdenTarea(a._ts,a.id,b._ts,b.id);}
 function tareaTipoActualizar(valor){const grupo=valor||tareaEl('tarea-tema-grupo').value,sel=tareaEl('tarea-tipo'),prev=sel.value;sel.innerHTML='';(TEMAS_TAREA[grupo]||TEMAS_TAREA.Otras).forEach(x=>sel.add(new Option(x,x)));sel.value=(TEMAS_TAREA[grupo]||[]).includes(prev)?prev:sel.options[0].value;tareaEl('tarea-otro-wrap').style.display=sel.value==='Otra…'?'':'none';}
-function fechaCortaTarea(fecha){const n=diasHastaTarea(fecha);return n===null?'sin fecha':n<0?'vencida':n===0?'hoy':`en ${n} días`;}
+/* Nombres para elegir responsable: los que ya cargaron algo en este campo ("Quién soy"), sin los automáticos. */
+const RESPONSABLE_OTRO='__otro__',RESPONSABLE_NINGUNO='__ninguno__';
+function nombresParaTareas(){
+  const veces=new Map();
+  const sumar=n=>{
+    const nombre=textoTareaSeguro(n,80),clave=claveNombreTarea(nombre);
+    if(!clave||/^(hermes|claude|script|importacion)\b/.test(clave))return;
+    const x=veces.get(clave)||{nombre,n:0};x.n++;veces.set(clave,x);
+  };
+  sumar(usuarioActual());
+  (estado.tareas||[]).forEach(t=>{if(!t.eliminada){sumar(t.responsable);sumar(t.usuario);sumar(t.hechaPor);}});
+  (estado.limpiezas||[]).forEach(l=>{sumar(l.quien);sumar(l.usuario);});
+  [estado.lluvias,estado.eventosManejo,estado.eventosClima].forEach(lista=>(lista||[]).forEach(x=>sumar(x.usuario)));
+  // el historial de cada potrero termina en " — Nombre" (registrarHistorial)
+  Object.values(estado.potreros||{}).forEach(p=>(p.historial||[]).forEach(h=>{const m=/ — ([\p{L}][\p{L} .]{1,39})$/u.exec(String(h.detalle||''));if(m)sumar(m[1]);}));
+  return [...veces.values()].map(x=>x.nombre).sort((a,b)=>a.localeCompare(b,'es'));
+}
+function poblarResponsables(valor){
+  const sel=tareaEl('tarea-responsable'),nombres=nombresParaTareas(),clave=claveNombreTarea(valor);
+  let elegido=clave?nombres.find(n=>claveNombreTarea(n)===clave):'';
+  if(clave&&!elegido){elegido=valor;nombres.push(valor);}
+  sel.innerHTML='<option value="">— Sin responsable —</option>';
+  nombres.forEach(n=>sel.add(new Option(n,n)));
+  sel.add(new Option('Otro nombre…',RESPONSABLE_OTRO));
+  sel.value=elegido||'';
+  tareaEl('tarea-responsable-otro').value='';
+  tareaEl('tarea-responsable-otro-wrap').style.display='none';
+}
+function responsableElegido(){
+  const v=tareaEl('tarea-responsable').value;
+  return textoTareaSeguro(v===RESPONSABLE_OTRO?tareaEl('tarea-responsable-otro').value:v,80);
+}
+function poblarFiltroResponsable(tareas){
+  const sel=tareaEl('tarea-filtro-responsable'),previo=sel.value,vistos=new Map();
+  tareas.forEach(t=>{const c=claveNombreTarea(t.responsable);if(c&&!vistos.has(c))vistos.set(c,t.responsable);});
+  sel.innerHTML='<option value="">Todos</option>';
+  sel.add(new Option('Sin responsable',RESPONSABLE_NINGUNO));
+  [...vistos].sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([c,n])=>sel.add(new Option(n,c)));
+  sel.value=previo===RESPONSABLE_NINGUNO||vistos.has(previo)?previo:'';
+  return sel.value;
+}
+function refrescarTareasSiAbierta(){const m=tareaEl('modal-tareas');if(m&&m.style.display==='flex')renderTareas();}
 function renderTareas(){
   const el=tareaEl('tareas-lista');if(!el)return;
   const filtroEstado=tareaEl('tarea-filtro-estado').value,filtroTema=tareaEl('tarea-filtro-tema').value;
   const tareasBase=(estado.tareas||[]).filter(t=>!t.eliminada&&t.tema),potrerosTarea=[...new Set(tareasBase.map(t=>textoTareaSeguro(t.potrero,80)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   const selPotrero=tareaEl('tarea-filtro-potrero'),prevPotrero=selPotrero.value;selPotrero.innerHTML='<option value="">Todos</option>';potrerosTarea.forEach(x=>selPotrero.add(new Option(x,x)));selPotrero.value=potrerosTarea.includes(prevPotrero)?prevPotrero:'';
-  const tareas=tareasBase.filter(t=>(!filtroTema||t.temaGrupo===filtroTema)&&(!selPotrero.value||t.potrero===selPotrero.value));
+  const filtroResp=poblarFiltroResponsable(tareasBase);
+  const tareas=tareasBase.filter(t=>(!filtroResp||(filtroResp===RESPONSABLE_NINGUNO?!t.responsable:claveNombreTarea(t.responsable)===filtroResp))&&(!filtroTema||t.temaGrupo===filtroTema)&&(!selPotrero.value||t.potrero===selPotrero.value));
   const pendientes=tareas.filter(t=>!t.hecha&&(filtroEstado!=='hechas'&&filtroEstado!=='todas')).sort(ordenarTareas), hechas=tareas.filter(t=>t.hecha&&(filtroEstado!=='pendientes')).sort((a,b)=>compararOrdenTarea(b._hechaTs,b.id,a._hechaTs,a.id));
   const reportes=(estado.reportes||[]).filter(r=>!r.resuelto).map(r=>({r,fecha:(estado.reportesProgramados||{})[r.id]?.fechaPrevista||null})).sort((a,b)=>ordenarTareas({fechaPrevista:a.fecha,id:a.r.id},{fechaPrevista:b.fecha,id:b.r.id}));
   const hechasRep=(estado.reportes||[]).filter(r=>r.resuelto);
-  const tareaHtml=t=>{const dias=diasHastaTarea(t.fechaPrevista),clase=dias!==null&&dias<0?'color:var(--rojo-hacienda);font-weight:700;':dias!==null&&dias<=15?'color:#8a6d1f;font-weight:700;':'';return `<article class="potrero-card" data-calendario-tarea="${esc(t.id)}"><div class="nombre">${esc(t.tema)}<span class="hist-acciones"><button class="hist-btn" data-tarea-hecha="${esc(t.id)}" ${t.hecha?'disabled':''}>${t.hecha?'✓':'☐ Cumplir'}</button>${accionesTareaPC?`<button class="hist-btn" data-tarea-editar="${esc(t.id)}" title="Editar" aria-label="Editar">✏️</button><button class="hist-btn" data-tarea-borrar="${esc(t.id)}" title="Borrar" aria-label="Borrar">🗑</button>`:''}</span></div><div style="font-size:12px;margin-top:4px;">${esc(t.temaGrupo)} · ${esc(t.tipo)} · ${esc(t.fechaPrevista||'sin fecha')} · <span style="${clase}">${esc(fechaCortaTarea(t.fechaPrevista))}</span>${t.potrero?` · Potrero ${esc(t.potrero)}`:''}${t.puntoNombre?` · ${esc(t.puntoNombre)}${(estado.puntos||[]).some(p=>p.id===t.puntoId)?'':' (punto borrado)'}`:''}</div>${t.obs?`<div>${esc(t.obs)}</div>`:''}${t.cadaDias?`<small>Repite cada ${t.cadaDias} días</small>`:''}</article>`;};
+  const tareaHtml=t=>{const dias=diasHastaTarea(t.fechaPrevista),clase=dias!==null&&dias<0?'color:var(--rojo-hacienda);font-weight:700;':dias!==null&&dias<=15?'color:#8a6d1f;font-weight:700;':'';return `<article class="potrero-card" data-calendario-tarea="${esc(t.id)}"><div class="nombre">${esc(t.tema)}<span class="hist-acciones"><button class="hist-btn" data-tarea-hecha="${esc(t.id)}" ${t.hecha?'disabled':''}>${t.hecha?'✓':'☐ Cumplir'}</button>${accionesTareaPC?`<button class="hist-btn" data-tarea-editar="${esc(t.id)}" title="Editar" aria-label="Editar">✏️</button><button class="hist-btn" data-tarea-borrar="${esc(t.id)}" title="Borrar" aria-label="Borrar">🗑</button>`:''}</span></div><div style="font-size:12px;margin-top:4px;">${esc(t.temaGrupo)} · ${esc(t.tipo)} · ${esc(t.fechaPrevista||'sin fecha')} · <span style="${clase}">${esc(fechaCortaTarea(t.fechaPrevista))}</span>${t.potrero?` · Potrero ${esc(t.potrero)}`:''}${t.puntoNombre?` · ${esc(t.puntoNombre)}${(estado.puntos||[]).some(p=>p.id===t.puntoId)?'':' (punto borrado)'}`:''}</div>${t.obs?`<div>${esc(t.obs)}</div>`:''}<div><span class="tarea-resp${t.responsable?'':' vacio'}">${t.responsable?'👤 '+esc(t.responsable):'Sin responsable'}</span></div>${t.cadaDias?`<small>Repite cada ${t.cadaDias} días</small>`:''}</article>`;};
   const reporteHtml=(r,fecha,hecho=false)=>`<article class="potrero-card" data-calendario-reporte="${esc(r.id)}"><div class="nombre">${esc(REPORTE_CATEGORIAS[r.categoria]?.etiqueta||'Reporte')} · ${esc(r.subtipo||'Infraestructura')}${hecho?' ✅':''}</div><div>${hecho?`Cumplido ${esc(fechaTareaVisible(r.fechaResuelto)||'')}`:`${esc(fechaCortaTarea(fecha))}${fecha?` · prevista ${esc(fecha)}`:''}`}</div>${r.obs?`<div>${esc(textoTareaSeguro(r.obs,500))}</div>`:''}${r.fotos?.length?`<div class="rp-fotos">${thumbsFotosHTML(r,'reporte')}</div>`:''}${!hecho?`<div class="acciones"><button data-tarea-ver-reporte="${esc(r.id)}">🗺 Ver en el mapa</button><button data-tarea-reporte-hecho="${esc(r.id)}" data-categoria="${esc(r.categoria)}">✓ Cumplida</button></div>`:''}</article>`;
   const vencidas=(estado.tareas||[]).filter(t=>!t.eliminada&&!t.hecha&&(diasHastaTarea(t.fechaPrevista)??0)<0).length+reportes.filter(x=>(diasHastaTarea(x.fecha)??0)<0).length;const botonTareas=tareaEl('btn-tareas');if(botonTareas)botonTareas.textContent=`✅ Tareas (${vencidas} vencidas)`;const railTareas=document.querySelector('#pc-rail [data-pc-seccion="tareas"] .pr-txt');if(railTareas)railTareas.textContent=`Tareas (${vencidas} vencidas)`;
-  el.innerHTML=`<div class="stats"><div class="stat"><div class="stat-n">${pendientes.length+reportes.length}</div><div class="stat-l">Pendientes</div></div><div class="stat"><div class="stat-n">${hechas.length+hechasRep.length}</div><div class="stat-l">Cumplidas</div></div></div><h4>Cronograma</h4>${pendientes.map(tareaHtml).join('')||'<p>No hay tareas pendientes.</p>'}${reportes.map(x=>reporteHtml(x.r,x.fecha)).join('')}<details class="historial-det"><summary>Historial de cumplidas (${hechas.length+hechasRep.length})</summary>${hechas.map(t=>`<article class="potrero-card">${tareaHtml(t)}<small>Cumplida ${esc(t.fechaHecha||'')}</small></article>`).join('')}${hechasRep.map(r=>reporteHtml(r,null,true)).join('')||(!hechas.length?'<p>Sin tareas cumplidas.</p>':'')}</details>`;
+  el.innerHTML=`<div class="stats"><div class="stat"><div class="stat-n">${pendientes.length+reportes.length}</div><div class="stat-l">Pendientes</div></div><div class="stat"><div class="stat-n">${hechas.length+hechasRep.length}</div><div class="stat-l">Cumplidas</div></div></div><h4>Cronograma</h4>${pendientes.map(tareaHtml).join('')||'<p>No hay tareas pendientes.</p>'}${reportes.map(x=>reporteHtml(x.r,x.fecha)).join('')}<details class="historial-det"><summary>Historial de cumplidas (${hechas.length+hechasRep.length})</summary>${hechas.map(t=>`<article class="potrero-card">${tareaHtml(t)}<small>Cumplida ${esc(t.fechaHecha||'')}${t.hechaPor?` · ${esc(t.hechaPor)}`:''}${t.notaHecha?` · ${esc(t.notaHecha)}`:''}</small>${fotosDe(t,'tarea').length?`<div class="rp-fotos">${thumbsFotosHTML(t,'tarea')}</div>`:''}</article>`).join('')}${hechasRep.map(r=>reporteHtml(r,null,true)).join('')||(!hechas.length?'<p>Sin tareas cumplidas.</p>':'')}</details>`;
   if(accionesTareaPC)el.querySelectorAll('[data-tarea-hecha][disabled]').forEach(b=>{const x=document.createElement('button');x.className='hist-btn';x.dataset.tareaDeshacer=b.dataset.tareaHecha;x.textContent='↶ Deshacer hecha';b.after(x);});
   el.querySelectorAll('[data-tarea-hecha]').forEach(b=>b.addEventListener('click',()=>marcarTareaHecha(b.dataset.tareaHecha)));el.querySelectorAll('[data-tarea-deshacer]').forEach(b=>b.addEventListener('click',()=>deshacerTareaHecha(b.dataset.tareaDeshacer)));el.querySelectorAll('[data-tarea-editar]').forEach(b=>b.addEventListener('click',()=>editarTarea(b.dataset.tareaEditar)));el.querySelectorAll('[data-tarea-borrar]').forEach(b=>b.addEventListener('click',()=>borrarTarea(b.dataset.tareaBorrar)));el.querySelectorAll('[data-tarea-ver-reporte]').forEach(b=>b.addEventListener('click',()=>verReporteEnMapa(b.dataset.tareaVerReporte)));el.querySelectorAll('[data-tarea-reporte-hecho]').forEach(b=>b.addEventListener('click',()=>abrirResolverReporteTarea(b.dataset.tareaReporteHecho,b.dataset.categoria)));
+  if(tareaEl('modal-tareas').style.display==='flex')mostrarFotosEn(el); // con la ventana cerrada no se piden las fotos
 }
 function abrirResolverReporteTarea(id,categoria){tareaEl('modal-tareas').style.display='none';tareaEl('modal-reporte').style.display='flex';abrirFormResolver(id,categoria);}
 function poblarPuntosTarea(){const sel=tareaEl('tarea-punto');if(!sel)return;const v=sel.value;sel.innerHTML='<option value="">— Sin punto —</option>';(estado.puntos||[]).forEach(p=>sel.add(new Option(textoTareaSeguro(p.nombre||p.subtipo,80),p.id)));sel.value=v;}
 function poblarReportesProgramables(){const sel=tareaEl('tarea-reporte');if(!sel)return;const valor=sel.value;sel.innerHTML='<option value="">Elegí un reporte</option>';(estado.reportes||[]).filter(r=>!r.resuelto).forEach(r=>sel.add(new Option(`${REPORTE_CATEGORIAS[r.categoria]?.etiqueta||'Reporte'} · ${r.subtipo||'infraestructura'} (${r.fecha||''})`,r.id)));sel.value=valor;}
 function programarReporteInfraestructura(){const id=tareaEl('tarea-reporte').value,fechaPrevista=fechaTareaVisible(tareaEl('tarea-reporte-fecha').value);if(!id||!fechaPrevista){toast('Elegí un reporte y una fecha prevista.');return;}emitirEventoTarea('reporte_programado',{id,fechaPrevista,ts:new Date().toISOString()},fechaPrevista);renderTareas();toast('Reporte programado');}
-function abrirTareas(){if(!CONFIG.manejo)return;const modal=tareaEl('modal-tareas');if(!modal)return;const p=tareaEl('tarea-potrero');if(p.options.length===1)POTREROS_GEO.forEach(x=>p.add(new Option(x.nombre,x.nombre)));poblarPuntosTarea();poblarReportesProgramables();modal.style.display='flex';if(!editandoTareaId){tareaEl('tarea-fecha').value=fechaISOHoy();tareaTipoActualizar();}renderTareas();}
-function limpiarFormularioTarea(){editandoTareaId=null;tareaEl('tarea-fecha').value=fechaISOHoy();tareaEl('tarea-potrero').value='';tareaEl('tarea-punto').value='';tareaEl('tarea-tema-grupo').value='Ganado';tareaTipoActualizar();tareaEl('tarea-otro').value='';tareaEl('tarea-cada-dias').value='';tareaEl('tarea-obs').value='';tareaEl('tarea-guardar').textContent='Guardar tarea';tareaEl('tarea-cancelar').style.display='none';}
-function guardarTarea(){const fechaPrevista=fechaTareaVisible(tareaEl('tarea-fecha').value),temaGrupo=tareaEl('tarea-tema-grupo').value,select=tareaEl('tarea-tipo').value,tipo=textoTareaSeguro(select==='Otra…'?tareaEl('tarea-otro').value:select,80),cadaRaw=tareaEl('tarea-cada-dias').value,cadaDias=cadaRaw?Number(cadaRaw):null;if(!fechaPrevista||!tipo||(cadaRaw&&(!Number.isInteger(cadaDias)||cadaDias<1||cadaDias>730))){toast('Completá la tarea y revisá la fecha y la repetición (1–730 días).');return;}const previa=editandoTareaId?(estado.tareas||[]).find(x=>x.id===editandoTareaId):null,punto=(estado.puntos||[]).find(x=>x.id===tareaEl('tarea-punto').value),detalle={id:editandoTareaId||crypto.randomUUID(),ts:new Date().toISOString(),temaGrupo,tipo,tema:tipo==='Otra…'?textoTareaSeguro(tareaEl('tarea-otro').value,160):tipo,fechaPrevista,potrero:potreroTareaVisible(tareaEl('tarea-potrero').value),puntoId:punto?.id||null,puntoNombre:textoTareaSeguro(punto?.nombre||punto?.subtipo,80),cadaDias,serieId:previa?.serieId||editandoTareaId||undefined,serieN:previa?.serieN||0,obs:textoTareaSeguro(tareaEl('tarea-obs').value,500),usuario:textoTareaSeguro(usuarioActual(),80)};if(!detalle.tema){toast('Especificá la tarea.');return;}emitirEventoTarea(editandoTareaId?'tarea_editada':'tarea_creada',detalle,fechaPrevista);const editando=!!editandoTareaId;limpiarFormularioTarea();renderTareas();toast(editando?'Tarea actualizada':'Tarea guardada');}
-function marcarTareaHecha(id){const t=(estado.tareas||[]).find(x=>x.id===id&&!x.eliminada);if(!t||t.hecha)return;const fechaHecha=fechaISOaDisplay(fechaISOHoy()),serieId=t.serieId||t.id,serieN=(Number(t.serieN)||0)+1,siguiente=t.cadaDias?{id:`${serieId}#${serieN}`,serieId,serieN,fechaPrevista:fechaSiguienteTarea(fechaHecha,t.cadaDias)}:null;emitirEventoTarea('tarea_hecha',{id,ts:new Date().toISOString(),fechaHecha,siguiente,usuario:textoTareaSeguro(usuarioActual(),80)},fechaHecha);renderTareas();const mereceDestete=['Destete final','Fin destete temporario (DT)'].includes(t.tipo);if(mereceDestete&&confirm('¿Querés registrar también el evento Destete? Se abrirá el formulario para que lo revises.')){abrirEventosManejo();emEl('em-tipo').value='Destete';emEl('em-fecha').value=fechaISOHoy();emEl('em-potrero').value=t.potrero||'';emEl('em-obs').value=t.obs||'';}}
+function abrirTareas(){if(!CONFIG.manejo)return;const modal=tareaEl('modal-tareas');if(!modal)return;const p=tareaEl('tarea-potrero');if(p.options.length===1)POTREROS_GEO.forEach(x=>p.add(new Option(x.nombre,x.nombre)));poblarPuntosTarea();poblarReportesProgramables();modal.style.display='flex';if(!editandoTareaId){tareaEl('tarea-fecha').value=fechaISOHoy();tareaTipoActualizar();poblarResponsables('');}renderTareas();}
+function limpiarFormularioTarea(){editandoTareaId=null;tareaEl('tarea-fecha').value=fechaISOHoy();poblarResponsables('');tareaEl('tarea-potrero').value='';tareaEl('tarea-punto').value='';tareaEl('tarea-tema-grupo').value='Ganado';tareaTipoActualizar();tareaEl('tarea-otro').value='';tareaEl('tarea-cada-dias').value='';tareaEl('tarea-obs').value='';tareaEl('tarea-guardar').textContent='Guardar tarea';tareaEl('tarea-cancelar').style.display='none';}
+function guardarTarea(){const fechaPrevista=fechaTareaVisible(tareaEl('tarea-fecha').value),temaGrupo=tareaEl('tarea-tema-grupo').value,select=tareaEl('tarea-tipo').value,tipo=textoTareaSeguro(select==='Otra…'?tareaEl('tarea-otro').value:select,80),cadaRaw=tareaEl('tarea-cada-dias').value,cadaDias=cadaRaw?Number(cadaRaw):null;if(!fechaPrevista||!tipo||(cadaRaw&&(!Number.isInteger(cadaDias)||cadaDias<1||cadaDias>730))){toast('Completá la tarea y revisá la fecha y la repetición (1–730 días).');return;}const previa=editandoTareaId?(estado.tareas||[]).find(x=>x.id===editandoTareaId):null,punto=(estado.puntos||[]).find(x=>x.id===tareaEl('tarea-punto').value),detalle={id:editandoTareaId||crypto.randomUUID(),ts:new Date().toISOString(),temaGrupo,tipo,tema:tipo==='Otra…'?textoTareaSeguro(tareaEl('tarea-otro').value,160):tipo,fechaPrevista,potrero:potreroTareaVisible(tareaEl('tarea-potrero').value),puntoId:punto?.id||null,puntoNombre:textoTareaSeguro(punto?.nombre||punto?.subtipo,80),cadaDias,serieId:previa?.serieId||editandoTareaId||undefined,serieN:previa?.serieN||0,responsable:responsableElegido(),obs:textoTareaSeguro(tareaEl('tarea-obs').value,500),usuario:textoTareaSeguro(usuarioActual(),80)};if(!detalle.tema){toast('Especificá la tarea.');return;}if(tareaEl('tarea-responsable').value===RESPONSABLE_OTRO&&!detalle.responsable){toast('Escribí el nombre del responsable.');return;}emitirEventoTarea(editandoTareaId?'tarea_editada':'tarea_creada',detalle,fechaPrevista);const editando=!!editandoTareaId;limpiarFormularioTarea();renderTareas();toast(editando?'Tarea actualizada':'Tarea guardada');}
+function marcarTareaHecha(id){const t=(estado.tareas||[]).find(x=>x.id===id&&!x.eliminada);if(!t||t.hecha)return;const fechaHecha=fechaISOaDisplay(fechaISOHoy());emitirEventoTarea('tarea_hecha',detalleTareaHecha(t,fechaHecha,usuarioActual(),null),fechaHecha);renderTareas();const mereceDestete=['Destete final','Fin destete temporario (DT)'].includes(t.tipo);if(mereceDestete&&confirm('¿Querés registrar también el evento Destete? Se abrirá el formulario para que lo revises.')){abrirEventosManejo();emEl('em-tipo').value='Destete';emEl('em-fecha').value=fechaISOHoy();emEl('em-potrero').value=t.potrero||'';emEl('em-obs').value=t.obs||'';}}
 /* 15/11/2026: una limpieza anotada (acá o en otro equipo, Campo incluido) cumple la tarea de limpieza pendiente
    de ese punto y deja el recordatorio a MESES_LIMPIEZA meses. Los event_id son deterministas a partir del id
    de la limpieza: si dos equipos lo hacen, Supabase rechaza el segundo (UNIQUE en event_id, 23505) y en la
    memoria queda una sola tarea. Una limpieza ya procesada deja marca (la tarea "limp-<id>", o una tarea_hecha
    con su event_id, o la lista local limpiezasProcesadas), así que una resincronización no vuelve a cerrar nada. */
-const TIPOS_TAREA_LIMPIEZA = ['Limpieza de tanque','Limpieza de bebedero'];
 function uuidDerivadoLimpieza(id, n){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id||''))) return null;
   const ultimo = parseInt(id.slice(-1), 16);
@@ -13663,7 +13743,7 @@ function procesarLimpiezas(){
     if(pendiente){
       const serieId = pendiente.serieId||pendiente.id, serieN = (Number(pendiente.serieN)||0)+1;
       const siguiente = pendiente.cadaDias ? {id:`${serieId}#${serieN}`, serieId, serieN, fechaPrevista: fechaSiguienteTarea(l.fecha, pendiente.cadaDias)} : null;
-      emitirEventoTarea('tarea_hecha', {id: pendiente.id, ts: new Date().toISOString(), fechaHecha: l.fecha, siguiente, usuario: l.quien}, l.fecha, idCierre);
+      emitirEventoTarea('tarea_hecha', {id: pendiente.id, ts: new Date().toISOString(), fechaHecha: l.fecha, siguiente, quien: l.quien, usuario: l.quien}, l.fecha, idCierre);
     }
     if((estado.tareas||[]).some(t=>deLimpieza(t) && !t.hecha)) return; // ya hay otra pendiente (p. ej. la siguiente de una serie)
     const tipo = l.puntoSubtipo==='Tanque' ? 'Limpieza de tanque' : 'Limpieza de bebedero';
@@ -13672,7 +13752,7 @@ function procesarLimpiezas(){
   });
   if(procesadas.size !== tamanoAntes){ estado.limpiezasProcesadas = [...procesadas]; guardarEstado(); }
 }
-if(CONFIG.manejo){tareaEl('btn-tareas').style.display='';tareaEl('btn-tareas').addEventListener('click',abrirTareas);tareaEl('tarea-guardar').addEventListener('click',guardarTarea);tareaEl('tarea-cancelar').addEventListener('click',limpiarFormularioTarea);tareaEl('tarea-tema-grupo').addEventListener('change',()=>tareaTipoActualizar());tareaEl('tarea-tipo').addEventListener('change',()=>{tareaEl('tarea-otro-wrap').style.display=tareaEl('tarea-tipo').value==='Otra…'?'':'none';});tareaEl('tarea-reporte-programar').addEventListener('click',programarReporteInfraestructura);tareaEl('tareas-cerrar-x').addEventListener('click',()=>tareaEl('modal-tareas').style.display='none');tareaEl('tareas-cerrar').addEventListener('click',()=>tareaEl('modal-tareas').style.display='none');tareaEl('modal-tareas').addEventListener('click',e=>{if(e.target.id==='modal-tareas')e.target.style.display='none';});['tarea-filtro-estado','tarea-filtro-potrero','tarea-filtro-tema'].forEach(id=>tareaEl(id).addEventListener('change',renderTareas));renderTareas();}else{const rail=document.querySelector('#pc-rail [data-pc-seccion="tareas"]');if(rail)rail.style.display='none';}
+if(CONFIG.manejo){tareaEl('btn-tareas').style.display='';tareaEl('btn-tareas').addEventListener('click',abrirTareas);tareaEl('tarea-guardar').addEventListener('click',guardarTarea);tareaEl('tarea-cancelar').addEventListener('click',limpiarFormularioTarea);tareaEl('tarea-tema-grupo').addEventListener('change',()=>tareaTipoActualizar());tareaEl('tarea-tipo').addEventListener('change',()=>{tareaEl('tarea-otro-wrap').style.display=tareaEl('tarea-tipo').value==='Otra…'?'':'none';});tareaEl('tarea-reporte-programar').addEventListener('click',programarReporteInfraestructura);tareaEl('tareas-cerrar-x').addEventListener('click',()=>tareaEl('modal-tareas').style.display='none');tareaEl('tareas-cerrar').addEventListener('click',()=>tareaEl('modal-tareas').style.display='none');tareaEl('modal-tareas').addEventListener('click',e=>{if(e.target.id==='modal-tareas')e.target.style.display='none';});tareaEl('tarea-responsable').addEventListener('change',()=>{const otro=tareaEl('tarea-responsable').value===RESPONSABLE_OTRO;tareaEl('tarea-responsable-otro-wrap').style.display=otro?'':'none';if(otro)tareaEl('tarea-responsable-otro').focus();});['tarea-filtro-estado','tarea-filtro-potrero','tarea-filtro-tema','tarea-filtro-responsable'].forEach(id=>tareaEl(id).addEventListener('change',renderTareas));renderTareas();}else{const rail=document.querySelector('#pc-rail [data-pc-seccion="tareas"]');if(rail)rail.style.display='none';}
 // Calendario mensual de solo lectura: deriva todo de los registros existentes, sin emitir eventos.
 const CALENDARIO_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const CALENDARIO_DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
@@ -14308,6 +14388,14 @@ function abrirLimpiezas(puntoId){
   renderLimpiezasLista();
   document.getElementById('modal-limpiezas').style.display = 'flex';
 }
+function registrarLimpieza(punto, fecha, quien, obs){
+  const usuario = usuarioActual() || null;
+  const l = {id: crypto.randomUUID(), puntoId: punto.id, puntoNombre: textoTareaSeguro(punto.nombre||punto.subtipo, 80), puntoSubtipo: punto.subtipo, fecha, quien, obs, usuario, dispositivo: idDispositivo()};
+  estado.limpiezas = Array.isArray(estado.limpiezas) ? estado.limpiezas : [];
+  estado.limpiezas.unshift(l);
+  guardarEstado();
+  enviarEvento('limpieza_punto', ESTABLECIMIENTO, {id: l.id, puntoId: l.puntoId, puntoNombre: l.puntoNombre, puntoSubtipo: l.puntoSubtipo, fecha, quien, obs, usuario}, fecha);
+}
 function guardarLimpieza(){
   const fechaISO = document.getElementById('lp-fecha').value;
   const quien = textoTareaSeguro(document.getElementById('lp-quien').value, 80);
@@ -14318,12 +14406,7 @@ function guardarLimpieza(){
   const fecha = fechaISOaDisplay(fechaISO);
   const punto = puntosLimpiables().find(p=>p.id===document.getElementById('lp-punto').value);
   if(!punto){ toast('Elegí el bebedero o tanque'); return; }
-  const usuario = usuarioActual() || null;
-  const l = {id: crypto.randomUUID(), puntoId: punto.id, puntoNombre: textoTareaSeguro(punto.nombre||punto.subtipo, 80), puntoSubtipo: punto.subtipo, fecha, quien, obs, usuario, dispositivo: idDispositivo()};
-  estado.limpiezas = Array.isArray(estado.limpiezas) ? estado.limpiezas : [];
-  estado.limpiezas.unshift(l);
-  guardarEstado();
-  enviarEvento('limpieza_punto', ESTABLECIMIENTO, {id: l.id, puntoId: l.puntoId, puntoNombre: l.puntoNombre, puntoSubtipo: l.puntoSubtipo, fecha, quien, obs, usuario}, fecha);
+  registrarLimpieza(punto, fecha, quien, obs);
   procesarLimpiezas();
   document.getElementById('lp-obs').value = '';
   renderLimpiezasToca();

@@ -106,7 +106,7 @@ async function probarArchivo(archivo){
   if(errores.length){ chequear('carga sin errores', false, errores[0]); return; }
   win.localStorage.setItem('potreros_nombre_usuario', 'Pedro');
   const est = () => win.__est();
-  const esCampo = !doc.getElementById('btn-tareas');
+  const esCampo = !doc.getElementById('modal-tareas'); // Campo tiene su propia ventana de Tareas (modal-tareas-campo)
 
   est().puntos.push(
     { id:'pB', tipo:'agua', subtipo:'Bebedero', nombre:'B 5', lat:-31.98, lon:-56.34, fotos:[] },

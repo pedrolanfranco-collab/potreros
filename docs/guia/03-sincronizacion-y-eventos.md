@@ -256,8 +256,8 @@ memoria `verificar-select-exacto-no-reconstruir-datos.md`.
 ### Eventos de manejo, Tareas y Calendario (5/11/2026, a pedido de Pedro, `CONFIG.manejo`)
 
 Registro de los trabajos del campo **sin tocar el stock**. `CONFIG.manejo` es `true` en La Vuelta y María Laura y `false` en Pone Chico
-(botones ocultos, nada se consulta). Aparecen solo en la **PC y la móvil completa** (módulo dentro de `@completo`): Campo no tiene botones,
-aunque recibe y guarda los eventos. Botones en Herramientas (en la PC dentro de Consultar y en `SECCIONES_PC`): "📋 Eventos de manejo",
+(botones ocultos, nada se consulta). Aparecen en la **PC y la móvil completa** (módulo dentro de `@completo`). Campo recibe y guarda los eventos,
+pero solo tiene pantalla de Tareas (ver abajo). Botones en Herramientas (en la PC dentro de Consultar y en `SECCIONES_PC`): "📋 Eventos de manejo",
 "✅ Tareas (N vencidas)" y "📅 Calendario".
 - **Eventos de manejo** (`evento_manejo`, `_editado`, `_eliminado`; `estado.eventosManejo`): tipo (Destete, Caravaneo, IATF, Pesada, Recuento u
   "Otro…" libre), fecha, potrero / categoría / cantidad / observaciones opcionales y **caravanas** opcionales (`id8` de 8 dígitos, hasta 1000,
@@ -274,6 +274,13 @@ aunque recibe y guarda los eventos. Botones en Herramientas (en la PC dentro de 
   `puntoId` / `puntoNombre`): al cumplirla, un solo `tarea_hecha` trae `siguiente {id "<serie>#<n>", fechaPrevista}` y **cada equipo** deriva la
   próxima con ese id, así no se duplica. En "📍 Aguadas / instalaciones" cada punto muestra su última y próxima limpieza
   (`bloqueLimpiezaPunto()`, solo en completo). Cumplir un Destete final o un Fin DT **ofrece** registrar el evento Destete; no lo crea solo.
+- **Responsable y Tareas en Campo (23/12/2026, a pedido de Pedro)**: `responsable` (opcional) va en `tarea_creada` / `tarea_editada`; un evento sin
+  esa clave (versión vieja, Hermes) conserva el que había y `null` lo saca. Se compara con "Quién soy" por `claveNombreTarea()` (sin tildes ni
+  mayúsculas); la lista sale de `nombresParaTareas()`. `tarea_hecha` lleva `quien` y `nota` (además de `usuario`, que `enviarEvento()` pisa en el
+  celular). Campo (`#modal-tareas-campo`, bloque `@simple`) muestra Mías / Todas y las sin responsable vencidas o a 30 días; solo marca hecha. Las
+  fotos son `tarea_foto` (`TIPOS_FOTO.tarea`); el `#` del id de una serie va como `_` en la ruta. Una limpieza de un punto **sin** `cadaDias` marcada
+  hecha en Campo manda también `limpieza_punto` (después de `tarea_hecha`), y la PC programa la próxima; con `cadaDias` no, porque cerraría la
+  siguiente de la serie. Lo común a las tres variantes está justo antes de esos bloques. `diasHastaTarea()` contaba un mes de más (el mes de hoy iba sin restar 1).
 - **Orden y borrado (vale para ambos)**: `detalle.id` es la identidad y cada acción lleva `detalle.ts`; todos los equipos ordenan por
   `(ts, event_id)` (las filas viejas sin `ts` usan `creado_en`), sin mezclar el reloj del equipo con el del servidor. Borrar deja un **tombstone**
   por id (una alta o edición tardía no lo revive). Un `_editado` o un `tarea_hecha` que llega antes que su alta se guarda y se muestra cuando
@@ -284,4 +291,4 @@ aunque recibe y guarda los eventos. Botones en Herramientas (en la PC dentro de 
 - **Calendario**: ventana de solo lectura (`#modal-calendario`) que junta eventos, tareas y reportes del mes (lunes a domingo, filtro por
   Eventos / Tareas y por tema, lista de "Sin fecha asignada"); **no emite eventos**. Las fechas se manejan como texto `dd/mm/aaaa` o
   `aaaa-mm-dd`, sin pasar por `Date` en UTC.
-- Tests: `tests/probar_eventos_manejo.js`, `tests/probar_tareas.js` y `tests/probar_calendario.js` (en el workflow).
+- Tests: `tests/probar_eventos_manejo.js`, `tests/probar_tareas.js`, `tests/probar_tareas_campo.js` y `tests/probar_calendario.js` (en el workflow).
