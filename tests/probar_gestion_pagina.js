@@ -1,12 +1,12 @@
 /*
  * Gestión del ejercicio: abre gestion/index.html en jsdom con un fetch falso que imita Supabase (login, lecturas
- * paginadas de a 1000, escrituras con Prefer). calculo.js y datos-campos.js se meten en la página en línea, así jsdom
+ * paginadas de a 1000, escrituras con Prefer). Los scripts locales se meten en la página en línea, así jsdom
  * no toca la red. NUNCA se abre contra el Supabase real (regla 17 de CLAUDE.md).
  *
  * La base falsa es SCHEMA-AWARE: conoce las columnas reales de cada tabla que la página lee o escribe. Responde 400
  * (como PostgREST) si un select, order, filtro, on_conflict o cuerpo de POST/PATCH usa una columna que no existe, y 400
  * con código 23502 si una columna NOT NULL (sin default) va null o falta. Las columnas de gestion_* se verifican contra
- * scripts/gestion/gestion_tablas.sql (la fuente de verdad): si el SQL cambia y esta prueba no, falla.
+ * los SQL de scripts/gestion/. También simula los CHECK del POST de movimientos de proyección.
  *
  * Verifica (docs/carpeta-verde/pagina.md, "Pruebas"): login y sesión en sessionStorage (nada en localStorage), error
  * de login, cabeceras apikey/Bearer, paginación con Range, select de eventos_sync con potrero, balance y celda negativa,
@@ -38,12 +38,14 @@ const archivo = process.argv[2] || 'gestion/index.html';
 const htmlOriginal = fs.readFileSync(path.join(raiz, archivo), 'utf8');
 const calculoSrc = fs.readFileSync(path.join(raiz, 'gestion', 'calculo.js'), 'utf8');
 const datosSrc = fs.readFileSync(path.join(raiz, 'gestion', 'datos-campos.js'), 'utf8');
-const sqlSrc = fs.readFileSync(path.join(raiz, 'scripts', 'gestion', 'gestion_tablas.sql'), 'utf8');
+const proySrc = fs.readFileSync(path.join(raiz, 'gestion', 'proyeccion.js'), 'utf8');
+const sqlSrc = ['gestion_tablas.sql', 'proyeccion_tablas.sql'].map(f =>
+  fs.readFileSync(path.join(raiz, 'scripts', 'gestion', f), 'utf8').replace(/\r\n/g, '\n')).join('\n');
 const SB = 'https://skkknfjpwcstefcroqjt.supabase.co';
 const USUARIO = 'pedro@ejemplo.test', CLAVE = 'clave-de-prueba-1';
 
 // ---------- Esquema real ----------
-// gestion_*: copiado de scripts/gestion/gestion_tablas.sql (y cruzado con ese archivo más abajo).
+// gestion_*: copiado de gestion_tablas.sql y proyeccion_tablas.sql (y cruzado con ambos más abajo).
 // eventos_sync y stock_potreros: las columnas que la app lee de la base (no las crea ese SQL).
 const COLS = {
   eventos_sync: ['id', 'event_id', 'establecimiento', 'dispositivo', 'tipo', 'potrero', 'detalle', 'fecha_cliente', 'creado_en'],
@@ -51,12 +53,19 @@ const COLS = {
   gestion_parametros: ['establecimiento', 'ejercicio', 'clave', 'valor', 'actualizado_en', 'actualizado_por'],
   gestion_tramo_manual: ['id', 'establecimiento', 'ejercicio', 'fecha', 'clase', 'categoria', 'cantidad', 'kilos', 'importe_usd',
     'obs', 'anulado', 'creado_en', 'creado_por'],
+  gestion_proy_base: ['id', 'tipo', 'grupo', 'rubro', 'mes', 'fecha', 'monto_usd', 'cargado_en'],
+  gestion_proy_linea: ['id', 'clase', 'fecha', 'mensual', 'categoria', 'cabezas', 'usd_cabeza', 'monto_usd', 'grupo', 'obs',
+    'anulado', 'creado_en', 'creado_por'],
+  gestion_proy_saldo: ['id', 'fecha', 'saldo_usd', 'anulado', 'creado_en', 'creado_por'],
 };
 // NOT NULL sin default: si falta o va null en un POST (o va null en un PATCH), Postgres responde 23502.
 const NOT_NULL = {
   eventos_sync: [], stock_potreros: [],
   gestion_parametros: ['establecimiento', 'ejercicio', 'clave', 'valor'],
   gestion_tramo_manual: ['establecimiento', 'ejercicio', 'fecha', 'clase', 'categoria', 'cantidad'],
+  gestion_proy_base: ['tipo', 'grupo', 'rubro'],
+  gestion_proy_linea: ['clase', 'fecha'],
+  gestion_proy_saldo: ['fecha', 'saldo_usd'],
 };
 // Lee las columnas y los NOT NULL sin default de una tabla del SQL.
 function columnasSql(tabla){
@@ -65,7 +74,7 @@ function columnasSql(tabla){
   const cols = [], nn = [];
   m[1].split('\n').forEach(linea => {
     const t = linea.trim();
-    const n = /^([a-z_]+)\s/.exec(t);
+    const n = /^ {2}([a-z_]+)\s/.exec(linea);
     if (!n || /^(primary|unique|foreign|check|constraint)$/.test(n[1])) return;
     cols.push(n[1]);
     if (/not null/.test(t) && !/default/.test(t)) nn.push(n[1]);
@@ -99,8 +108,23 @@ function revisarCuerpo(tabla, cuerpo, metodo){
     for (const k of Object.keys(f)) if (!COLS[tabla].includes(k)) return pgError('PGRST204', `Could not find the '${k}' column of '${tabla}'`);
     for (const k of Object.keys(f)) if (f[k] === null && NOT_NULL[tabla].includes(k)) return errorNotNull(tabla, k);
     if (metodo === 'POST') for (const k of NOT_NULL[tabla]) if (!(k in f)) return errorNotNull(tabla, k);
+    if (tabla === 'gestion_proy_linea' && metodo === 'POST' && !lineaProyValida(f)) {
+      return pgError('23514', 'gestion_proy_linea viola un CHECK');
+    }
   }
   return null;
+}
+function lineaProyValida(f){
+  const {clase, categoria, cabezas, usd_cabeza, monto_usd, grupo, mensual = false} = f;
+  const importeValido = n => Number.isFinite(n) && n >= 0;
+  if (typeof mensual !== 'boolean') return false;
+  if (clase === 'venta') {
+    return categoria != null && Number.isInteger(cabezas) && cabezas > 0 && cabezas <= 2147483647 &&
+      importeValido(usd_cabeza) && monto_usd == null && grupo == null && !mensual;
+  }
+  if (!importeValido(monto_usd) || categoria != null || cabezas != null || usd_cabeza != null) return false;
+  if (clase === 'gasto_ajuste') return ['campo', 'impuestos', 'familia'].includes(grupo) && !mensual;
+  return ['otro_ingreso', 'prestamo_entra', 'salida'].includes(clase) && grupo == null;
 }
 function filtrar(filas, q){
   let out = filas;
@@ -187,15 +211,19 @@ function abrir(o = {}){
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => errores.push(String((e && e.message) || e)));
   const datosUsados = o.datos || datosSrc;
-  const quitar = h => h.replace(/<script src="(calculo|datos-campos)\.js"><\/script>/g, (m, n) => '<script>' +
-    (n === 'calculo' ? calculoSrc : datosUsados) + '</script>');
+  const scripts = {calculo: calculoSrc, 'datos-campos': datosUsados, proyeccion: proySrc};
+  const quitar = h => h.replace(/<script src="(calculo|datos-campos|proyeccion)\.js"><\/script>/g, (m, n) =>
+    '<script>' + scripts[n] + '</script>');
   const html = quitar(o.html || htmlOriginal);
-  // Estado de la base falsa: los parámetros y el tramo cambian con los POST y PATCH, como en la base real.
+  // Estado de la base falsa: los parámetros, el tramo y la proyección cambian con POST y PATCH.
   const base = {
     eventos_sync: o.eventos || EV_LV,
     stock_potreros: o.stock || [],
     gestion_parametros: (o.params || []).map(p => Object.assign({}, p)),
     gestion_tramo_manual: (o.tramo || []).map(t => Object.assign({}, t)),
+    gestion_proy_base: (o.proyBase || []).slice(),
+    gestion_proy_linea: (o.proyLineas || []).map(f => ({...f})),
+    gestion_proy_saldo: (o.proySaldos || []).slice(),
   };
   let pendiente401 = o.expira401Una ? 1 : 0;
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/' + (o.query || ''), virtualConsole: vc,
@@ -222,6 +250,7 @@ function abrir(o = {}){
         if (pendiente401 > 0) { pendiente401--; return res(401, { message: 'JWT expired' }); }
         const u = new URL(url);
         const tabla = u.pathname.replace('/rest/v1/', '');
+        if (tabla.startsWith('gestion_proy_') && o.proyError) return res(o.proyError, {});
         if (tabla === 'rpc/es_usuario_gestion') {
           if (o.gestion === 'caido') return res(401, { message: 'JWT expired' });
           if (o.gestion === 'prohibido' || o.prohibido === 'todo') return res(403, { message: 'permission denied' });
@@ -237,11 +266,26 @@ function abrir(o = {}){
           if (rango) filas = filas.slice(Number(rango[1]), Number(rango[2]) + 1);
           return res(200, proyectar(filas, u.searchParams.get('select')));
         }
-        // Escrituras: solo gestion_parametros y gestion_tramo_manual tienen permiso de escritura (las de eventos y stock no).
-        if (!['gestion_parametros', 'gestion_tramo_manual'].includes(tabla)) return res(403, pgError('42501', 'permission denied for table ' + tabla));
+        if (!['gestion_parametros', 'gestion_tramo_manual', 'gestion_proy_linea', 'gestion_proy_saldo'].includes(tabla)) {
+          return res(403, pgError('42501', 'permission denied for table ' + tabla));
+        }
         if (o.prohibidoEscribir) return res(403, pgError('42501', 'permission denied for table ' + tabla));
         const err = revisarQuery(tabla, u.searchParams) || revisarCuerpo(tabla, body, metodo);
         if (err) return res(400, err);
+        if (tabla === 'gestion_proy_linea' || tabla === 'gestion_proy_saldo') {
+          if (h.Prefer !== 'return=representation') return res(204);
+          if (o.proyVacio) return res(200, []);
+          if (metodo === 'POST') {
+            const fila = {id: 'proy-' + llamadas.length, anulado: false, creado_en: new Date(Date.now() + llamadas.length).toISOString(), ...body};
+            base[tabla].push(fila);
+            return res(201, [fila]);
+          }
+          if (metodo === 'PATCH') {
+            const afectados = filtrar(base[tabla], u.searchParams);
+            afectados.forEach(f => Object.assign(f, body));
+            return res(200, afectados);
+          }
+        }
         if (metodo === 'POST' && tabla === 'gestion_parametros') {
           if (o.vacioUpsert) return res(201, []);
           const f = base[tabla].findIndex(p => p.establecimiento === body.establecimiento && p.ejercicio === body.ejercicio && p.clave === body.clave);
@@ -294,9 +338,12 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   const rFalta = await h0.win.fetch(SB + '/rest/v1/gestion_tramo_manual', { method: 'POST', headers: cab,
     body: JSON.stringify({ establecimiento: 'la_vuelta', ejercicio: 2026, clase: 'venta', categoria: 'Vacas', cantidad: 1 }) });
   chequear('la base falsa rechaza un POST sin fecha (NOT NULL, 23502)', rFalta.status === 400 && (await rFalta.json()).code === '23502');
+  const rCheck = await h0.win.fetch(SB + '/rest/v1/gestion_proy_linea', {method: 'POST', headers: cab,
+    body: JSON.stringify({clase: 'venta', fecha: '2026-12-20', categoria: 'Vacas', cabezas: 1, usd_cabeza: 0, mensual: true})});
+  chequear('la base falsa rechaza una venta mensual (CHECK, 23514)', rCheck.status === 400 && (await rCheck.json()).code === '23514');
 
   // 0b. El esquema de la prueba es el del SQL (gestion_tablas.sql) y las fixtures usan solo columnas reales.
-  for (const t of ['gestion_parametros', 'gestion_tramo_manual']) {
+  for (const t of Object.keys(COLS).filter(t => t.startsWith('gestion_'))) {
     const sql = columnasSql(t);
     chequear(`el esquema de ${t} de la prueba coincide con scripts/gestion/gestion_tablas.sql`,
       !!sql && mismo(sql.cols, COLS[t]) && mismo(sql.nn, NOT_NULL[t]), sql ? JSON.stringify(sql) : 'no se encontró la tabla en el SQL');
@@ -712,8 +759,8 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
     (await pedir(sw, ALC + 'index.html')).respondido);
   chequear('sw: la raíz del alcance y ?query también son la app shell',
     (await pedir(sw, ALC)).respondido && (await pedir(sw, ALC + '?campo=la_vuelta')).respondido);
-  chequear('sw: calculo.js y datos-campos.js responden', (await pedir(sw, ALC + 'calculo.js')).respondido
-    && (await pedir(sw, ALC + 'datos-campos.js')).respondido);
+  chequear('sw: calculo.js, datos-campos.js y proyeccion.js responden', (await pedir(sw, ALC + 'calculo.js')).respondido
+    && (await pedir(sw, ALC + 'datos-campos.js')).respondido && (await pedir(sw, ALC + 'proyeccion.js')).respondido);
 
   // Install: guarda la app shell (y no toca la red de Supabase). Activate: borra solo cachés de esta app.
   const insta = cargarSw();
@@ -721,7 +768,8 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   insta.escuchas.install({ waitUntil(p){ esperoInstall = p; } });
   await esperoInstall;
   chequear('sw install: guarda index.html del alcance en ' + cacheVersion,
-    !!almacen[cacheVersion] && almacen[cacheVersion].has(ALC + 'index.html') && almacen[cacheVersion].has(ALC + 'icon-192x192.png'));
+    !!almacen[cacheVersion] && almacen[cacheVersion].has(ALC + 'index.html') && almacen[cacheVersion].has(ALC + 'icon-192x192.png')
+    && almacen[cacheVersion].has(ALC + 'proyeccion.js'));
   almacen['gestion-v0.9'] = new Map(); almacen['la-vuelta-pc-v4.18'] = new Map();
   let esperoAct = null;
   insta.escuchas.activate({ waitUntil(p){ esperoAct = p; } });
@@ -757,7 +805,7 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('la página enlaza manifest.json, apple-touch-icon y theme-color',
     /<link rel="manifest" href="manifest.json">/.test(htmlOriginal) && /<link rel="apple-touch-icon" href="icon-192x192.png">/.test(htmlOriginal)
     && /<meta name="theme-color" content="#2b3a24">/.test(htmlOriginal));
-  const shellFaltan = ['index.html', 'calculo.js', 'datos-campos.js', 'manifest.json'].filter(f => !fs.existsSync(path.join(dirG, f)));
+  const shellFaltan = ['index.html', 'calculo.js', 'datos-campos.js', 'proyeccion.js', 'manifest.json'].filter(f => !fs.existsSync(path.join(dirG, f)));
   chequear('los archivos de la app shell existen en gestion/', shellFaltan.length === 0, shellFaltan.join(', '));
 
   // CSP: la meta que tiene la página es la que genera csp_paginas.js, y deja manifest y worker a 'self'.
@@ -827,6 +875,195 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('?campo=xyz: las lecturas van a La Vuelta y a ningún otro valor',
     xyz.llamadas.some(l => l.url.includes('eventos_sync') && l.url.includes('establecimiento=eq.la_vuelta'))
     && !xyz.llamadas.some(l => l.url.includes('establecimiento=eq.xyz')));
+
+  // 23. Proyección de la empresa. Solo datos inventados, con fechas relativas al día de la prueba.
+  const abrirProy = a => clic(a, a.doc.querySelector('[data-tab="proyeccion"]'));
+  const listoProy = a => visible(a, 'proy-contenido') && !a.doc.querySelector('#proy-form-saldo button').disabled;
+  const lecturasProy = a => a.llamadas.filter(l => l.metodo === 'GET' && l.url.includes('gestion_proy_'));
+  const escribirCampo = (a, id, valor) => {
+    const el = $(a, 'proy-' + id);
+    el.value = valor;
+    el.dispatchEvent(new a.win.Event('input', {bubbles: true}));
+  };
+  const ahora = new Date();
+  const fechaLocal = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  const hoy = fechaLocal(ahora);
+  const ayer = fechaLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 1));
+  const vence = fechaLocal(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 10));
+  const nombre = '<img src=x onerror="alert(1)">';
+  const baseProy = [
+    {id: 1, tipo: 'gasto', grupo: 'campo', rubro: 'Prueba', mes: 1, fecha: null, monto_usd: 20},
+    {id: 2, tipo: 'aviso', grupo: 'prestamo', rubro: nombre, mes: null, fecha: null, monto_usd: null},
+    {id: 3, tipo: 'cuota', grupo: 'prestamo', rubro: nombre, mes: null, fecha: vence, monto_usd: 100},
+    {id: 4, tipo: 'cuota', grupo: 'prestamo', rubro: nombre, mes: null, fecha: vence, monto_usd: 20},
+  ];
+  const stockProy = [
+    {establecimiento: 'la_vuelta', dueno: CAMPOS.la_vuelta.duenosPropios[0], cantidad: 3},
+    {establecimiento: 'maria_laura', dueno: CAMPOS.maria_laura.duenosPropios[0], cantidad: 2},
+    {establecimiento: 'maria_laura', dueno: 'Ajeno de prueba', cantidad: 99},
+  ].map((f, i) => ({potrero: 'P' + i, clave: 'k' + i, categoria: 'Vacas', especie: 'bovino', ...f}));
+  const proy = abrir({sesion: sesionOk(), eventos: [], stock: stockProy, proyBase: baseProy,
+    proyLineas: [{id: 'pasada', clase: 'salida', fecha: ayer, monto_usd: 5, mensual: false, anulado: false}]});
+  abiertas.push(proy);
+  await esperar(() => tarjetaDe(proy, 'Lluvia del ejercicio'));
+  chequear('proyección se carga recién al abrir la pestaña', lecturasProy(proy).length === 0);
+  const antesProy = proy.llamadas.length;
+  abrirProy(proy);
+  await esperar(() => listoProy(proy));
+  const stockLeido = proy.llamadas.slice(antesProy).filter(l => l.url.includes('stock_potreros'));
+  chequear('proyección lee las tres tablas paginadas y lee stock por separado de ambos campos',
+    lecturasProy(proy).length === 3 && lecturasProy(proy).every(l => l.headers.Range === '0-999' && /order=.*id\.asc/.test(l.url)) &&
+    stockLeido.length === 2 && ['la_vuelta', 'maria_laura'].every(c => stockLeido.some(l => l.url.includes('establecimiento=eq.' + c))));
+  chequear('sin saldo indica cuánto juntar al cuarto mes, y distingue un movimiento pasado',
+    /Falta cargar la plata que hay en los bancos.*hay que juntar US\$/.test(texto(proy, 'proy-aviso')) &&
+    /ya pasó: no se cuenta/.test(texto(proy, 'proy-lista')));
+  chequear('aviso y vencimiento escapan el nombre HTML, y agrupan cuotas iguales',
+    texto(proy, 'proy-avisos').includes(nombre) && texto(proy, 'proy-vencen').includes(nombre) &&
+    !proy.doc.querySelector('#tab-proyeccion img') && proy.doc.querySelectorAll('#proy-vencen tbody tr').length === 1 &&
+    texto(proy, 'proy-vencen').endsWith('120'));
+  chequear('hay gráfico accesible y categorías con stock propio de ambos campos',
+    !!proy.doc.querySelector('#proy-svg svg[role="img"]') && texto(proy, 'proy-categoria').includes('Vacas (hay 5)'));
+  const antesCampo = texto(proy, 'proy-tabla');
+  clic(proy, proy.doc.querySelector('.campo-btn[data-campo="maria_laura"]'));
+  await esperar(() => /Datos al/.test(texto(proy, 'estado')));
+  chequear('proyección es independiente del campo y conserva los datos al volver a la pestaña',
+    texto(proy, 'proy-tabla') === antesCampo && lecturasProy(proy).length === 3);
+  const mandarSaldo = () => enviar(proy, $(proy, 'proy-form-saldo'));
+  mandarSaldo();
+  chequear('saldo con fecha de hoy por defecto y vacío rechazado', $(proy, 'proy-fecha').value === hoy &&
+    posts(proy, 'gestion_proy_saldo').length === 0);
+  escribirCampo(proy, 'saldo', '-5');
+  mandarSaldo();
+  mandarSaldo();
+  await esperar(() => listoProy(proy) && /Falta plata en/.test(texto(proy, 'proy-aviso')));
+  chequear('saldo negativo se guarda una vez con doble clic y muestra falta y peor mes',
+    posts(proy, 'gestion_proy_saldo').length === 1 && posts(proy, 'gestion_proy_saldo')[0].body.saldo_usd === -5 &&
+    /Falta plata en.*El peor mes/.test(texto(proy, 'proy-aviso')) && /US\$ -5/.test(texto(proy, 'proy-ultimo-saldo')));
+  escribirCampo(proy, 'saldo', '10000');
+  mandarSaldo();
+  await esperar(() => listoProy(proy) && /alcanza/.test(texto(proy, 'proy-aviso')));
+  chequear('saldo suficiente se confirma y alcanza', /La plata alcanza en todos los meses/.test(texto(proy, 'proy-aviso')));
+  escribirCampo(proy, 'saldo', '99');
+  const mes = $(proy, 'proy-mes').options[1].value;
+  escribirCampo(proy, 'mes', mes);
+  escribirCampo(proy, 'categoria', 'Vacas');
+  escribirCampo(proy, 'cabezas', '6');
+  escribirCampo(proy, 'usd-cabeza', '8');
+  chequear('exceso de venta avisa antes de guardar', /hoy hay 5/.test(texto(proy, 'proy-aviso-venta')));
+  for (const clase of ['venta', 'otro_ingreso', 'prestamo_entra', 'salida', 'gasto_ajuste']) {
+    escribirCampo(proy, 'clase', clase);
+    const mensual = ['otro_ingreso', 'prestamo_entra', 'salida'].includes(clase);
+    $(proy, 'proy-mensual').checked = true;
+    if (clase !== 'venta') escribirCampo(proy, 'importe', '0');
+    if (clase === 'salida') escribirCampo(proy, 'dia', '9');
+    const previas = lecturasProy(proy).length;
+    enviar(proy, $(proy, 'proy-form-linea'));
+    await esperar(() => listoProy(proy) && lecturasProy(proy).length === previas + 3);
+    const post = posts(proy, 'gestion_proy_linea').at(-1);
+    chequear('después de guardar ' + clase + ' no quedan "Todos los meses" ni el día para la carga siguiente',
+      (!mensual || !$(proy, 'proy-mensual').checked) && $(proy, 'proy-dia').value === '');
+    chequear('guardar ' + clase + ' respeta CHECK, día y recarga',
+      post && post.headers.Prefer === 'return=representation' && post.body.clase === clase && post.body.mensual === mensual &&
+      lineaProyValida(post.body) && (clase !== 'salida' || post.body.fecha === mes + '-09') &&
+      (clase !== 'venta' || /-(28|29|30|31)$/.test(post.body.fecha)) && lecturasProy(proy).length === previas + 3);
+  }
+  // Una salida cargada después de una mensual es de una sola vez; con observación y sin día va al último del mes.
+  escribirCampo(proy, 'clase', 'salida');
+  escribirCampo(proy, 'importe', '7');
+  escribirCampo(proy, 'obs', nombre);
+  const cuantas = posts(proy, 'gestion_proy_linea').length;
+  enviar(proy, $(proy, 'proy-form-linea'));
+  await esperar(() => listoProy(proy) && posts(proy, 'gestion_proy_linea').length > cuantas && texto(proy, 'proy-lista').includes(nombre));
+  const unica = posts(proy, 'gestion_proy_linea').at(-1).body;
+  const ultimoDia = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
+  chequear('salida de una sola vez: no mensual, último día del mes, manda la observación y la lista la escapa',
+    unica.mensual === false && unica.fecha === mes + '-' + ultimoDia && unica.obs === nombre &&
+    texto(proy, 'proy-lista').includes(nombre) && !proy.doc.querySelector('#proy-lista img'), JSON.stringify(unica));
+  escribirCampo(proy, 'clase', 'gasto_ajuste');
+  escribirCampo(proy, 'grupo', 'familia');
+  escribirCampo(proy, 'importe', '33');
+  enviar(proy, $(proy, 'proy-form-linea'));
+  await esperar(() => listoProy(proy) && posts(proy, 'gestion_proy_linea').length > cuantas + 1);
+  chequear('el ajuste manda el grupo elegido', posts(proy, 'gestion_proy_linea').at(-1).body.grupo === 'familia');
+  const saldosAntes = posts(proy, 'gestion_proy_saldo').length;
+  $(proy, 'proy-fecha').value = fechaLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1));
+  enviar(proy, $(proy, 'proy-form-saldo'));
+  chequear('un saldo con fecha futura no se manda', posts(proy, 'gestion_proy_saldo').length === saldosAntes);
+  $(proy, 'proy-fecha').value = ayer;
+  enviar(proy, $(proy, 'proy-form-saldo'));
+  await esperar(() => listoProy(proy) && posts(proy, 'gestion_proy_saldo').length > saldosAntes);
+  chequear('después de guardar un saldo viejo, la fecha vuelve a hoy',
+    posts(proy, 'gestion_proy_saldo').at(-1).body.fecha === ayer && $(proy, 'proy-fecha').value === hoy);
+  escribirCampo(proy, 'saldo', '99');
+  chequear('cambiar de clase y guardar movimientos conserva el borrador de saldo', $(proy, 'proy-saldo').value === '99');
+  const sacar = proy.doc.querySelector('[data-sacar="pasada"]');
+  clic(proy, sacar);
+  await esperar(() => !proy.doc.querySelector('[data-sacar="pasada"]'));
+  chequear('sacar anula con PATCH y requiere la fila de vuelta',
+    proy.llamadas.some(l => l.metodo === 'PATCH' && l.url.includes('id=eq.pasada') && l.body.anulado === true &&
+      l.headers.Prefer === 'return=representation') && !proy.doc.querySelector('[data-sacar="pasada"]'));
+  clic(proy, $(proy, 'salir'));
+  await esperar(() => visible(proy, 'login'));
+  chequear('salir limpia la pantalla y los borradores de proyección', !$(proy, 'proy-contenido') && !texto(proy, 'tab-proyeccion').trim());
+  entrar(proy, USUARIO, CLAVE);
+  await esperar(() => visible(proy, 'app'));
+  const lecturasViejas = lecturasProy(proy).length;
+  abrirProy(proy);
+  await esperar(() => listoProy(proy));
+  chequear('al volver a entrar se relee proyección y el saldo queda sin borrador',
+    lecturasProy(proy).length === lecturasViejas + 3 && $(proy, 'proy-saldo').value === '');
+
+  // Saldo de hace 40 días que no alcanza: aviso, color, gráfico, tabla y vencimientos solo a 6 meses.
+  const lejos = n => fechaLocal(new Date(ahora.getFullYear(), ahora.getMonth() + n, 1));
+  const corta = abrir({sesion: sesionOk(), eventos: [], stock: stockProy,
+    proySaldos: [{id: 's', fecha: fechaLocal(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 40)), saldo_usd: 50, anulado: false}],
+    proyBase: [{id: 1, tipo: 'cuota', grupo: 'prestamo', rubro: 'Cerca', mes: null, fecha: lejos(2), monto_usd: 80},
+      {id: 2, tipo: 'cuota', grupo: 'prestamo', rubro: 'Lejos', mes: null, fecha: lejos(9), monto_usd: 1000}]});
+  abiertas.push(corta);
+  await esperar(() => visible(corta, 'app'));
+  abrirProy(corta);
+  await esperar(() => listoProy(corta));
+  const barras = [...corta.doc.querySelectorAll('#proy-svg path')].map(b => /neg/.test(b.getAttribute('fill')));
+  const filaTabla = n => [...corta.doc.querySelectorAll('#proy-tabla tbody tr')].find(f => f.textContent.includes(n));
+  chequear('falta plata: monto, peor mes, color y aviso de saldo viejo',
+    /Falta plata en .*US\$ 30El peor mes.*faltan US\$ 1\.030/.test(texto(corta, 'proy-aviso').replace(/\.\s*El/, 'El').replace(/30\s+El/, '30El')) &&
+    $(corta, 'proy-aviso').classList.contains('mal') && /saldo tiene 40 días/.test(texto(corta, 'proy-avisos')), texto(corta, 'proy-aviso'));
+  chequear('gráfico: 19 barras, las dos primeras azules y las demás rojas, con el peor mes escrito',
+    barras.length === 19 && barras.every((neg, i) => neg === (i > 1)) &&
+    corta.doc.querySelector('#proy-svg text.valor').textContent === '-1.030');
+  chequear('tabla: la cuota está en su mes, y los vencimientos llegan solo a seis meses',
+    filaTabla('Cuotas').querySelectorAll('td')[2].textContent === '80' &&
+    texto(corta, 'proy-vencen').includes('Cerca') && !texto(corta, 'proy-vencen').includes('Lejos'));
+  corta.doc.querySelector('[data-mes-proy="2"]').dispatchEvent(new corta.win.MouseEvent('click', {bubbles: true}));
+  chequear('tocar una barra muestra el cartelito', visible(corta, 'proy-tip') && /quedan US\$ -30/.test(texto(corta, 'proy-tip')));
+
+  const casosProy = {proyVacio: true, sesion: sesionOk(), eventos: [],
+    proySaldos: [{id: 'saldo', fecha: hoy, saldo_usd: 0, anulado: false}], proyError: 404};
+  const sinTablas = abrir(casosProy);
+  abiertas.push(sinTablas);
+  await esperar(() => visible(sinTablas, 'app'));
+  abrirProy(sinTablas);
+  await esperar(() => visible(sinTablas, 'proy-reintentar'));
+  clic(sinTablas, sinTablas.doc.querySelector('[data-tab="pendientes"]'));
+  chequear('404 se muestra dentro de proyección y las otras pestañas siguen funcionando',
+    /404/.test(texto(sinTablas, 'proy-estado')) && visible(sinTablas, 'proy-reintentar') &&
+    visible(sinTablas, 'tab-pendientes') && /No hay pendientes/.test(texto(sinTablas, 'tab-pendientes')));
+  casosProy.proyError = 0;
+  abrirProy(sinTablas);
+  clic(sinTablas, $(sinTablas, 'proy-reintentar'));
+  await esperar(() => listoProy(sinTablas));
+  chequear('base vacía con saldo cero avisa que falta el script sin decir que alcanza',
+    /Falta correr el script/.test(texto(sinTablas, 'proy-aviso')) && /US\$ 0/.test(texto(sinTablas, 'proy-ultimo-saldo')));
+  escribirCampo(sinTablas, 'saldo', '25');
+  enviar(sinTablas, $(sinTablas, 'proy-form-saldo'));
+  await esperar(() => /NO se guardó/.test(texto(sinTablas, 'proy-msg-saldo')));
+  chequear('respuesta vacía de proyección indica no guardado y conserva el formulario',
+    /NO se guardó/.test(texto(sinTablas, 'proy-msg-saldo')) && $(sinTablas, 'proy-saldo').value === '25');
+  casosProy.proyError = 401;
+  enviar(sinTablas, $(sinTablas, 'proy-form-saldo'));
+  await esperar(() => visible(sinTablas, 'login'));
+  chequear('sesión vencida en proyección vuelve al login y borra la vista',
+    visible(sinTablas, 'login') && !$(sinTablas, 'proy-contenido'));
 
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);

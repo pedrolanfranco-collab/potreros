@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-14aC5PM6NuJbgeCa8+XXY4t0+huDBCS8NS/cDVYUPGQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7cpTDZi8PUqhs41uO1tFunR5bZmGIrRPWnqWf19dD3g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -10,7 +10,7 @@
 <title>Gestión del ejercicio</title>
 <!--
   Gestión del ejercicio (Fase 2, docs/carpeta-verde/pagina.md). Página hecha a mano, PC y celular.
-  Lee eventos_sync y stock_potreros, y escribe solo gestion_parametros y gestion_tramo_manual, con LOGIN de Supabase
+  Lee eventos_sync y stock_potreros, y escribe en las tablas de gestión descritas en LEEME.md, con LOGIN de Supabase
   (la sesión va a sessionStorage, nunca a localStorage). El cálculo está en calculo.js (motor, con pruebas en Node);
   los datos de cada campo (potreros, dobles, seed, dueños propios) están en datos-campos.js, generado por generar.js.
   tests/probar_gestion_pagina.js abre esta página con un fetch falso. NO se abre contra el Supabase real desde un agente.
@@ -19,14 +19,16 @@
 :root{
   --fondo:#f3ecd9; --tarjeta:#fffdf6; --texto:#2a2a22; --suave:#5d5a4a; --borde:#d9cfb2;
   --verde:#2b3a24; --verde-claro:#e3ecd6; --rojo:#a8321f; --rojo-claro:#f7dcd5;
-  --ocre:#8f5f12; --ocre-claro:#f6e8c4;
+  --ocre:#8f5f12; --ocre-claro:#f6e8c4; --proy-pos:#257de0; --proy-neg:#dc3c3d;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){ --fondo:#171a14; --tarjeta:#21261c; --texto:#ece8d8; --suave:#aaa68f; --borde:#3a4132;
-    --verde:#9cc47a; --verde-claro:#2b3a24; --rojo:#ff9b86; --rojo-claro:#4a231b; --ocre:#e2b24f; --ocre-claro:#46361a; }
+    --verde:#9cc47a; --verde-claro:#2b3a24; --rojo:#ff9b86; --rojo-claro:#4a231b; --ocre:#e2b24f; --ocre-claro:#46361a;
+    --proy-pos:#338ced; --proy-neg:#eb6263; }
 }
 :root[data-theme="dark"]{ --fondo:#171a14; --tarjeta:#21261c; --texto:#ece8d8; --suave:#aaa68f; --borde:#3a4132;
-  --verde:#9cc47a; --verde-claro:#2b3a24; --rojo:#ff9b86; --rojo-claro:#4a231b; --ocre:#e2b24f; --ocre-claro:#46361a; }
+  --verde:#9cc47a; --verde-claro:#2b3a24; --rojo:#ff9b86; --rojo-claro:#4a231b; --ocre:#e2b24f; --ocre-claro:#46361a;
+  --proy-pos:#338ced; --proy-neg:#eb6263; }
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--texto);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:10;background:var(--fondo);border-bottom:1px solid var(--borde);padding:10px 16px}
@@ -79,6 +81,24 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 .bloque form .acciones{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bloque input,.bloque select{width:100%}
 .referencia{font-size:13px;color:var(--suave);border-top:1px solid var(--borde);margin-top:14px;padding-top:8px}
+#tab-proyeccion{overflow-wrap:anywhere}
+#usuario{overflow-wrap:anywhere;min-width:0}
+#barra > .fila{max-width:100%}
+#tab-proyeccion [hidden]{display:none}
+#tab-proyeccion label{min-width:0}
+#tab-proyeccion input[type=checkbox]{width:auto;min-height:0;margin-right:5px}
+#proy-aviso b{display:block;font-size:22px;line-height:1.25}
+#proy-aviso.bien{background:var(--verde-claro);border-color:var(--verde)}
+#proy-grafico{position:relative}
+#proy-grafico .tabla-wrap{padding:10px}
+#proy-grafico svg{display:block;width:100%;min-width:640px;height:auto}
+#proy-grafico svg text{fill:var(--suave);font-size:12px}
+#proy-grafico svg text.valor{fill:var(--texto);font-weight:700}
+#proy-tip{position:absolute;top:14px;pointer-events:none;background:var(--texto);color:var(--tarjeta);
+  padding:6px 9px;border-radius:8px;font-size:13px;max-width:100%}
+#proy-tabla th:first-child{position:sticky;left:0;background:var(--tarjeta);z-index:1}
+#proy-tabla tr.total th{background:var(--verde-claro);color:var(--texto)}
+#proy-lista .fila{margin-top:8px}
 @media (max-width:600px){
   main{padding:12px 16px 30px}
   .tarjeta b{font-size:21px}
@@ -123,19 +143,81 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
       <button type="button" role="tab" data-tab="existencias" aria-selected="false">Existencias</button>
       <button type="button" role="tab" data-tab="carga" aria-selected="false">Carga por mes</button>
       <button type="button" role="tab" data-tab="pendientes" aria-selected="false">Pendientes</button>
+      <button type="button" role="tab" data-tab="proyeccion" aria-selected="false">Proyección</button>
       <button type="button" role="tab" data-tab="datos" aria-selected="false">Datos del año</button>
     </nav>
     <section id="tab-resumen" class="panel"></section>
     <section id="tab-existencias" class="panel" hidden></section>
     <section id="tab-carga" class="panel" hidden></section>
     <section id="tab-pendientes" class="panel" hidden></section>
+    <section id="tab-proyeccion" class="panel" hidden></section>
     <section id="tab-datos" class="panel" hidden></section>
   </section>
 </main>
-<footer class="pie">Gestión <span id="version">v1.3</span></footer>
+<footer class="pie">Gestión <span id="version">v1.4</span></footer>
+
+<template id="proy-vista">
+  <p class="nota">Proyección de la empresa entera (La Vuelta + María Laura, hacienda propia). No depende del campo ni del ejercicio elegidos.</p>
+  <p id="proy-estado" role="status"></p>
+  <button type="button" id="proy-reintentar" hidden>Reintentar</button>
+  <div id="proy-contenido" hidden>
+    <div id="proy-aviso" class="aviso" role="status"></div>
+    <ul id="proy-avisos" class="nota" hidden></ul>
+    <h2>Cuánta plata queda al final de cada mes (US$)</h2>
+    <div id="proy-grafico">
+      <div id="proy-svg" class="tabla-wrap" tabindex="0" role="region" aria-label="Gráfico de proyección"></div>
+      <div id="proy-tip" hidden></div>
+    </div>
+    <h2>Lo que cargás vos</h2>
+    <div class="bloque">
+      <h3>1. Plata en los bancos hoy</h3>
+      <p id="proy-ultimo-saldo" class="nota"></p>
+      <form id="proy-form-saldo">
+        <label>Fecha <input id="proy-fecha" type="date" required></label>
+        <label>Suma de todas las cuentas, en US$ <input id="proy-saldo" type="number" step="any" required></label>
+        <div class="acciones"><button type="submit" class="primario">Guardar saldo</button><span id="proy-msg-saldo" role="status"></span></div>
+      </form>
+    </div>
+    <div class="bloque">
+      <h3>2. Ventas, otras entradas y otras salidas</h3>
+      <form id="proy-form-linea">
+        <label>Qué es <select id="proy-clase">
+          <option value="venta">Venta de ganado</option>
+          <option value="otro_ingreso">Otra entrada (jubilación, lana, pastoreo)</option>
+          <option value="prestamo_entra">Préstamo nuevo o renovado (entra)</option>
+          <option value="salida">Otra salida (compra, inversión, vencimiento nuevo)</option>
+          <option value="gasto_ajuste">Cambiar un gasto del mes</option>
+        </select></label>
+        <label>Mes <select id="proy-mes" required></select></label>
+        <label>Día (opcional) <input id="proy-dia" type="number" min="1" max="31" step="1" placeholder="Último día del mes"></label>
+        <label data-proy-campo="mensual"><span><input id="proy-mensual" type="checkbox">Todos los meses</span></label>
+        <label data-proy-campo="venta">Categoría <select id="proy-categoria" required></select></label>
+        <label data-proy-campo="venta">Cabezas <input id="proy-cabezas" type="number" min="1" max="2147483647" step="1" required></label>
+        <label data-proy-campo="venta">US$ por cabeza <input id="proy-usd-cabeza" type="number" min="0" step="any" required></label>
+        <label data-proy-campo="ajuste">Grupo <select id="proy-grupo"><option value="campo">Campo</option><option value="impuestos">Impuestos</option><option value="familia">Familia</option></select></label>
+        <label data-proy-campo="importe">US$ en total <input id="proy-importe" type="number" min="0" step="any" required></label>
+        <label>Observación <input id="proy-obs" type="text"></label>
+        <div class="acciones"><button type="submit" class="primario">Agregar</button><span id="proy-msg-linea" role="status"></span></div>
+      </form>
+      <p id="proy-aviso-venta" class="falta" role="status"></p>
+      <div id="proy-lista"></div>
+    </div>
+    <h2>Mes por mes (US$)</h2>
+    <div class="tabla-wrap" tabindex="0" role="region" aria-label="Mes por mes"><table id="proy-tabla"></table></div>
+    <h2 id="proy-titulo-vencen">Préstamos que vencen</h2>
+    <div class="tabla-wrap" tabindex="0" role="region" aria-labelledby="proy-titulo-vencen"><table id="proy-vencen"></table></div>
+    <h3>Para tener en cuenta</h3>
+    <ul class="nota">
+      <li>Los gastos son los del mismo mes de 2025-26. No tienen aumento de precios.</li>
+      <li>Las renovaciones de préstamos y las compras de ganado se cuentan si las cargás arriba.</li>
+      <li id="proy-nota-corte"></li>
+    </ul>
+  </div>
+</template>
 
 <script src="calculo.js"></script>
 <script src="datos-campos.js"></script>
+<script src="proyeccion.js"></script>
 <script>
 (function(){
 'use strict';
@@ -144,10 +226,12 @@ var SB_URL = 'https://skkknfjpwcstefcroqjt.supabase.co';
 var SB_KEY = 'sb_publishable_U62qYc-mqby-ZGzE9FG2IA_kzOTGGJK';
 var SESION_KEY = 'gestion_sesion';
 var G = window.Gestion;
+var P = window.PROYECCION;
 var CAMPOS = window.GESTION_CAMPOS;
 var EJERCICIO_INICIAL = 2026;
 
-var st = { sesion: null, campo: 'la_vuelta', ejercicio: null, filas: [], stock: [], params: {}, tramo: [], calc: null, tab: 'resumen' };
+var st = { sesion: null, campo: 'la_vuelta', ejercicio: null, filas: [], stock: [], params: {}, tramo: [], calc: null, tab: 'resumen',
+  proy: {} };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
@@ -211,14 +295,21 @@ async function sesionVigente(){
 // o la renovación falla, es sesión vencida. 403 = sin permiso (la sesión sigue siendo válida).
 async function api(ruta, opt, yaReintento){
   opt = opt || {};
+  var proy = st.proy;
   var h = {apikey: SB_KEY, Authorization: 'Bearer ' + st.sesion.access_token};
   if (opt.body !== undefined) h['Content-Type'] = 'application/json';
   if (opt.prefer) h.Prefer = opt.prefer;
   if (opt.range) h.Range = opt.range;
   var r = await fetch(SB_URL + '/rest/v1/' + ruta, {method: opt.method || 'GET', headers: h,
     body: opt.body !== undefined ? JSON.stringify(opt.body) : undefined});
+  if (proy !== st.proy) throw new Error('sesion-cerrada');
   if (r.status === 401 && !yaReintento) {
-    try { st.sesion = await renovar(st.sesion); guardarSesion(st.sesion); }
+    try {
+      var nueva = await renovar(st.sesion);
+      if (proy !== st.proy) throw new Error('sesion');
+      st.sesion = nueva;
+      guardarSesion(nueva);
+    }
     catch (e) { var s0 = new Error('sesion'); s0.sesion = true; throw s0; }
     return api(ruta, opt, true);
   }
@@ -231,7 +322,7 @@ async function api(ruta, opt, yaReintento){
 async function traerTodo(tabla, select, filtro, orden){
   var out = [], desde = 0;
   for (;;) {
-    var r = await api(tabla + '?select=' + select + '&' + filtro + '&order=' + orden, {range: desde + '-' + (desde + 999)});
+    var r = await api(tabla + '?select=' + select + (filtro ? '&' + filtro : '') + '&order=' + orden, {range: desde + '-' + (desde + 999)});
     var filas = await r.json();
     out = out.concat(filas);
     if (filas.length < 1000) return out;
@@ -571,6 +662,315 @@ function renderDatos(c){
   $('tab-datos').innerHTML = html;
 }
 
+// ---------- proyección de la empresa ----------
+var MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+var CLASES_PROY = {venta: 'Venta', otro_ingreso: 'Otra entrada', prestamo_entra: 'Préstamo que entra',
+  salida: 'Otra salida', gasto_ajuste: 'Cambiar un gasto del mes'};
+
+function mesProy(m, corto){
+  return corto ? MESES[m.mes - 1] + ' ' + String(m.anio).slice(-2) : MESES_LARGOS[m.mes - 1] + ' de ' + m.anio;
+}
+function usdProy(n){
+  return esc(usdTextoProy(n));
+}
+function usdTextoProy(n){
+  return fmt(Math.round(n) || 0, 0);   // sin centavos (el || 0 evita "-0")
+}
+
+function bloquearProyeccion(){
+  var p = st.proy;
+  $('tab-proyeccion').querySelectorAll('button[type="submit"], [data-sacar]').forEach(function(b){
+    b.disabled = !!(p.cargando || p.guardando || !p.datos);
+  });
+}
+
+async function cargarProyeccion(){
+  var p = st.proy;
+  if (p.cargando) return;
+  p.cargando = true;
+  $('proy-reintentar').hidden = true;
+  $('proy-estado').textContent = 'Cargando proyección…';
+  bloquearProyeccion();
+  try {
+    var base = await traerTodo('gestion_proy_base', 'id,tipo,grupo,rubro,mes,fecha,monto_usd', '', 'id.asc');
+    var lineas = await traerTodo('gestion_proy_linea', 'id,fecha,clase,mensual,categoria,cabezas,usd_cabeza,monto_usd,grupo,obs,anulado,creado_en',
+      'anulado=eq.false', 'fecha.asc,id.asc');
+    var saldos = await traerTodo('gestion_proy_saldo', 'id,fecha,saldo_usd,anulado,creado_en', 'anulado=eq.false', 'fecha.asc,id.asc');
+    var stock = [], duenos = {};
+    for (var campo of ['la_vuelta', 'maria_laura']) {
+      duenos[campo] = CAMPOS[campo].duenosPropios;
+      stock = stock.concat(await traerTodo('stock_potreros', 'establecimiento,potrero,clave,categoria,especie,dueno,cantidad',
+        'establecimiento=eq.' + campo, 'potrero.asc,clave.asc'));
+    }
+    if (p !== st.proy) return;
+    var hoy = hoyISO();
+    p.datos = {hoy: hoy, base: base, lineas: lineas, saldos: saldos};
+    p.stock = P.stockPropio(stock, duenos);
+    p.calculo = P.proyectar(p.datos);
+    renderProyeccion(p);
+    $('proy-contenido').hidden = false;
+    $('proy-estado').textContent = '';
+  } catch (e) {
+    if (p !== st.proy) return;
+    if (e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+    p.datos = null;
+    $('proy-estado').textContent = 'No se pudo cargar la proyección' + (e.status ? ' (error ' + e.status + ')' : '') + '.';
+    $('proy-reintentar').hidden = false;
+  } finally {
+    if (p === st.proy) {
+      p.cargando = false;
+      bloquearProyeccion();
+    }
+  }
+}
+
+function avisoProyeccion(p, corte){
+  var c = p.calculo, aviso = $('proy-aviso'), titulo, detalle = '', clase = '';
+  var vacia = !p.datos.base.some(function(f){ return f.tipo === 'gasto' || f.tipo === 'cuota'; });
+  if (c.faltaSaldo) {
+    titulo = 'Falta cargar la plata que hay en los bancos.';
+    if (!vacia) {
+      var cuarto = c.meses[3];
+      detalle = 'De hoy a fin de ' + mesProy(cuarto) + ' ' +
+        (cuarto.fin < 0 ? 'hay que juntar US$ ' : 'sobran US$ ') + usdTextoProy(Math.abs(cuarto.fin)) + '. El gráfico arranca de cero.';
+    }
+  } else if (vacia) {
+    titulo = 'Falta correr el script de proyección para cargar gastos y cuotas.';
+  } else if (c.primerFalta) {
+    clase = ' mal';
+    titulo = '⚠ Falta plata en ' + mesProy(c.primerFalta) + ': US$ ' + usdTextoProy(-c.primerFalta.fin);
+    detalle = 'El peor mes es ' + mesProy(c.peor) + ': faltan US$ ' + usdTextoProy(-c.peor.fin) + '.';
+  } else {
+    clase = ' bien';
+    titulo = '✓ La plata alcanza en todos los meses.';
+  }
+  aviso.className = 'aviso' + clase;
+  aviso.innerHTML = '<b>' + esc(titulo) + '</b>' + (detalle ? '<span>' + esc(detalle) + '</span>' : '');
+  var avisos = [];
+  if (vacia && c.faltaSaldo) avisos.push('Falta correr el script de proyección para cargar gastos y cuotas.');
+  if (c.saldoViejo) avisos.push('El saldo tiene ' + c.diasSaldo + ' días. Cargá un saldo actualizado.');
+  P.ventasDeMas(p.datos.lineas, p.stock, corte).forEach(function(v){
+    avisos.push('Ojo: pensás vender ' + fmt(v.pensadas, 0) + ' de ' + v.categoria + ' y hoy hay ' + fmt(v.hay, 0) + '.');
+  });
+  c.avisos.forEach(function(nombre){ avisos.push('Revisar: ' + nombre + ' no tiene un plan de cuotas al día.'); });
+  $('proy-avisos').hidden = !avisos.length;
+  $('proy-avisos').innerHTML = avisos.map(function(a){ return '<li>' + esc(a) + '</li>'; }).join('');
+}
+
+function graficoProyeccion(c){
+  var ancho = 1040, alto = 310, izq = 88, derecha = ancho - 12, arriba = 24, abajo = alto - 38;
+  var valores = c.meses.map(function(m){ return m.fin; });
+  var min = Math.min(0, ...valores), max = Math.max(0, ...valores);
+  var amplitud = Math.max(1, max - min);
+  var paso = [10000, 20000, 50000, 100000, 200000, 500000, 1000000].find(function(n){ return amplitud / n <= 6; }) || amplitud / 5;
+  var inferior = Math.floor(min / paso), superior = Math.max(inferior + 1, Math.ceil(max / paso));
+  var y = function(v){ return arriba + (superior - v / paso) / (superior - inferior) * (abajo - arriba); };
+  var anchoMes = (derecha - izq) / c.meses.length, cero = y(0), svg = '';
+  for (var nivel = inferior; nivel <= superior; nivel++) {
+    var valor = nivel * paso, eje = y(valor);
+    svg += '<line x1="' + izq + '" x2="' + derecha + '" y1="' + eje + '" y2="' + eje +
+      '" stroke="var(--' + (nivel === 0 ? 'suave' : 'borde') + ')"/>' +
+      '<text x="' + (izq - 8) + '" y="' + (eje + 4) + '" text-anchor="end">' + usdProy(valor) + '</text>';
+  }
+  c.meses.forEach(function(m, i){
+    var x = izq + i * anchoMes, centro = x + anchoMes / 2, extremo = y(m.fin);
+    var negativo = m.fin < 0, bordeIzq = centro - 12, bordeDer = centro + 12;
+    var curva = Math.min(4, Math.abs(cero - extremo)), hombro = extremo + (negativo ? -curva : curva);
+    svg += '<path d="M' + bordeIzq + ' ' + cero + ' V' + hombro + ' Q' + bordeIzq + ' ' + extremo + ' ' +
+      (bordeIzq + curva) + ' ' + extremo + ' H' + (bordeDer - curva) + ' Q' + bordeDer + ' ' + extremo + ' ' +
+      bordeDer + ' ' + hombro + ' V' + cero + ' Z" fill="var(--proy-' + (negativo ? 'neg' : 'pos') + ')"/>' +
+      '<text x="' + centro + '" y="' + (alto - 10) + '" text-anchor="middle">' + esc(mesProy(m, true)) + '</text>';
+    if (m === c.peor) {
+      svg += '<text class="valor" x="' + Math.min(centro, ancho - 44) + '" y="' + (extremo + (negativo ? 15 : -6)) +
+        '" text-anchor="middle">' + usdProy(m.fin) + '</text>';
+    }
+    svg += '<rect data-mes-proy="' + i + '" x="' + x + '" width="' + anchoMes + '" height="' + alto + '" fill="transparent"/>';
+  });
+  $('proy-tip').hidden = true;
+  $('proy-svg').innerHTML = '<svg viewBox="0 0 ' + ancho + ' ' + alto +
+    '" role="img" aria-label="Plata al final de cada mes. Los números están en la tabla.">' + svg + '</svg>';
+}
+
+function tablaProyeccion(meses){
+  var filas = [['Plata al empezar', 'ini'], ['+ Ventas de ganado', 'venta'], ['+ Otras entradas', 'otro_ingreso'],
+    ['+ Préstamos nuevos', 'prestamo_entra'], ['− Gastos del campo', 'campo'], ['− Impuestos', 'impuestos'], ['− Familia', 'familia'],
+    ['− Cuotas de préstamos', 'cuotas'], ['− Otras salidas', 'salida'], ['Plata al terminar', 'fin']];
+  var html = '<thead><tr><th scope="col">Concepto</th>' + meses.map(function(m){
+    return '<th scope="col">' + esc(mesProy(m, true)) + '</th>';
+  }).join('') + '</tr></thead><tbody>';
+  filas.forEach(function(f, i){
+    var total = i === 0 || i === filas.length - 1;
+    html += '<tr' + (total ? ' class="total"' : '') + '><th scope="row">' + esc(f[0]) + '</th>';
+    meses.forEach(function(m){
+      var n = m[f[1]];
+      html += '<td' + (Math.round(n) < 0 ? ' class="neg"' : '') + '>' + (n === 0 && !total ? '–' : usdProy(n)) + '</td>';
+    });
+    html += '</tr>';
+  });
+  $('proy-tabla').innerHTML = html + '</tbody>';
+}
+
+function vencimientosProyeccion(p, corte){
+  var sexto = p.calculo.meses[6];
+  var hasta = sexto.clave + '-' + p2(Math.min(Number(p.datos.hoy.slice(8)), diasMes(sexto.anio, sexto.mes)));
+  var fechas = new Map();
+  p.datos.base.forEach(function(f){
+    if (f.tipo !== 'cuota' || f.fecha <= corte || f.fecha < p.datos.hoy || f.fecha > hasta) return;
+    if (!fechas.has(f.fecha)) fechas.set(f.fecha, new Map());
+    var prestamos = fechas.get(f.fecha);
+    prestamos.set(f.rubro, (prestamos.get(f.rubro) || 0) + Number(f.monto_usd));
+  });
+  $('proy-titulo-vencen').textContent = 'Préstamos que vencen de acá a ' + mesProy(sexto);
+  var html = '<thead><tr><th scope="col">Fecha</th><th scope="col" class="txt">Préstamo</th><th scope="col">US$</th></tr></thead><tbody>';
+  Array.from(fechas.keys()).sort().forEach(function(fecha){
+    fechas.get(fecha).forEach(function(monto, nombre){
+      html += '<tr><td>' + esc(fechaDMY(fecha)) + '</td><td class="txt">' + esc(nombre) + '</td><td>' + usdProy(monto) + '</td></tr>';
+    });
+  });
+  $('proy-vencen').innerHTML = html + (fechas.size ? '' : '<tr><td colspan="3">Sin vencimientos en los próximos seis meses.</td></tr>') + '</tbody>';
+}
+
+function opcionesProyeccion(id, opciones){
+  var select = $(id), anterior = select.value;
+  select.innerHTML = opciones.map(function(o){
+    return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>';
+  }).join('');
+  if (opciones.some(function(o){ return o[0] === anterior; })) select.value = anterior;
+}
+function renderProyeccion(p){
+  var c = p.calculo, corte = c.saldo ? c.saldo.fecha : p.datos.hoy;
+  avisoProyeccion(p, corte);
+  graficoProyeccion(c);
+  $('proy-fecha').max = p.datos.hoy;
+  if ($('proy-fecha').value === $('proy-fecha').defaultValue) $('proy-fecha').value = p.datos.hoy;
+  $('proy-fecha').defaultValue = p.datos.hoy;
+  $('proy-ultimo-saldo').textContent = c.saldo
+    ? 'Último saldo al ' + fechaDMY(c.saldo.fecha) + ': US$ ' + usdTextoProy(c.saldo.saldo_usd) : 'Todavía no hay un saldo cargado.';
+  opcionesProyeccion('proy-mes', c.meses.map(function(m){ return [m.clave, mesProy(m)]; }));
+  var cats = Array.from(new Set(Object.keys(p.stock).concat(opcionesCategorias())));
+  cats.sort(function(a, b){ return a.localeCompare(b, 'es-UY'); });
+  opcionesProyeccion('proy-categoria', cats.map(function(cat){
+    return [cat, cat + ' (hay ' + fmt(Object.hasOwn(p.stock, cat) ? p.stock[cat] : 0, 0) + ')'];
+  }));
+  $('proy-lista').innerHTML = p.datos.lineas.map(function(f){
+    var detalle = f.clase === 'venta' ? fmt(f.cabezas, 0) + ' ' + f.categoria + ' a US$ ' + fmt(f.usd_cabeza, 2).replace(/,00$/, '') :
+      (f.grupo ? f.grupo + ' · ' : '') + 'US$ ' + usdTextoProy(f.monto_usd);
+    var pasada = !f.mensual && f.fecha <= corte;
+    // El ajuste fija el gasto de todo el mes. Su día no representa una entrada o una salida.
+    if (f.clase === 'gasto_ajuste' && f.fecha.slice(0, 7) === corte.slice(0, 7)) pasada = false;
+    return '<div class="fila entre"><span>' + esc(CLASES_PROY[f.clase] + ' · ' + fechaDMY(f.fecha) + ' · ' + detalle +
+      (f.mensual ? ' · todos los meses' : '') + (pasada ? ' · ya pasó: no se cuenta' : '') + (f.obs ? ' · ' + f.obs : '')) +
+      '</span><button type="button" data-sacar="' + esc(f.id) + '">Sacar</button></div>';
+  }).join('') || '<p class="nota">Sin movimientos cargados.</p>';
+  tablaProyeccion(c.meses);
+  vencimientosProyeccion(p, corte);
+  $('proy-nota-corte').textContent = 'En el mes del corte se cuentan solo los días que quedan después del ' + fechaDMY(corte) + '.';
+  camposProyeccion();
+}
+
+function fechaLineaProyeccion(){
+  var mes = $('proy-mes').value;
+  if (!mes) return '';
+  var ultimo = diasMes(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)));
+  return mes + '-' + p2($('proy-dia').value || ultimo);
+}
+function camposProyeccion(){
+  var clase = $('proy-clase').value;
+  var mostrar = {venta: clase === 'venta', ajuste: clase === 'gasto_ajuste', importe: clase !== 'venta',
+    mensual: clase !== 'venta' && clase !== 'gasto_ajuste'};
+  $('proy-form-linea').querySelectorAll('[data-proy-campo]').forEach(function(l){
+    l.hidden = !mostrar[l.dataset.proyCampo];
+    l.querySelector('input, select').disabled = l.hidden;
+  });
+  var mes = $('proy-mes').value;
+  if (mes) $('proy-dia').max = diasMes(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)));
+  var p = st.proy, cabezas = Number($('proy-cabezas').value);
+  var exceso = null;
+  if (mostrar.venta && p.datos && cabezas > 0 && $('proy-dia').validity.valid) {
+    var categoria = $('proy-categoria').value;
+    var borrador = {clase: clase, fecha: fechaLineaProyeccion(), categoria: categoria, cabezas: cabezas};
+    var corte = p.calculo.saldo ? p.calculo.saldo.fecha : p.datos.hoy;
+    exceso = P.ventasDeMas(p.datos.lineas.concat(borrador), p.stock, corte).find(function(v){ return v.categoria === categoria; });
+  }
+  $('proy-aviso-venta').textContent = exceso
+    ? 'Ojo: pensás vender ' + fmt(exceso.pensadas, 0) + ' y hoy hay ' + fmt(exceso.hay, 0) + '.' : '';
+}
+
+async function escribirProyeccion(ruta, metodo, cuerpo, mensaje, limpiar){
+  var p = st.proy;
+  if (p.guardando || p.cargando || !p.datos) return;
+  p.guardando = true;
+  mensaje.textContent = 'Guardando…';
+  bloquearProyeccion();
+  try {
+    var r = await api(ruta, {method: metodo, body: cuerpo, prefer: 'return=representation'});
+    var filas = r.status === 204 ? [] : await r.json();
+    if (p !== st.proy) return;
+    if (!Array.isArray(filas) || !filas[0] || filas[0].id == null) throw new Error('no-guardado');
+    if (limpiar) limpiar();
+    mensaje.textContent = metodo === 'PATCH' ? 'Movimiento sacado.' : 'Guardado.';
+    await cargarProyeccion();
+  } catch (e) {
+    if (p !== st.proy) return;
+    if (e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
+    mensaje.textContent = e.message === 'no-guardado' ? 'La base no devolvió la fila: NO se guardó.' :
+      'No se guardó el cambio' + (e.status ? ' (error ' + e.status + ')' : '') + '.';
+  } finally {
+    if (p === st.proy) {
+      p.guardando = false;
+      bloquearProyeccion();
+    }
+  }
+}
+
+function mostrarTipProyeccion(ev){
+  var barra = ev.target.closest('[data-mes-proy]');
+  var tip = $('proy-tip');
+  if (!barra) { tip.hidden = true; return; }
+  var mes = st.proy.calculo.meses[Number(barra.dataset.mesProy)];
+  var caja = $('proy-grafico').getBoundingClientRect();
+  tip.textContent = mesProy(mes) + ': quedan US$ ' + usdTextoProy(mes.fin);
+  tip.hidden = false;
+  tip.style.left = Math.max(0, Math.min(ev.clientX - caja.left + 12, caja.width - tip.offsetWidth - 6)) + 'px';
+}
+function eventosProyeccion(){
+  $('proy-reintentar').addEventListener('click', cargarProyeccion);
+  $('proy-form-linea').addEventListener('input', camposProyeccion);
+  $('proy-form-linea').addEventListener('change', camposProyeccion);
+  $('proy-svg').addEventListener('pointermove', mostrarTipProyeccion);
+  $('proy-svg').addEventListener('click', mostrarTipProyeccion);
+  $('proy-svg').addEventListener('pointerleave', function(ev){ if (ev.pointerType !== 'touch') $('proy-tip').hidden = true; });
+  $('proy-form-saldo').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!ev.target.reportValidity()) return;
+    var monto = $('proy-saldo').value, fecha = $('proy-fecha').value;
+    escribirProyeccion('gestion_proy_saldo', 'POST', {fecha: fecha, saldo_usd: Number(monto)}, $('proy-msg-saldo'),
+      function(){ if ($('proy-saldo').value === monto) $('proy-saldo').value = ''; $('proy-fecha').value = hoyISO(); });
+  });
+  $('proy-form-linea').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!ev.target.reportValidity()) return;
+    var clase = $('proy-clase').value, venta = clase === 'venta', ajuste = clase === 'gasto_ajuste';
+    var cuerpo = {clase: clase, fecha: fechaLineaProyeccion(), mensual: !venta && !ajuste && $('proy-mensual').checked,
+      categoria: venta ? $('proy-categoria').value : null, cabezas: venta ? Number($('proy-cabezas').value) : null,
+      usd_cabeza: venta ? Number($('proy-usd-cabeza').value) : null, monto_usd: venta ? null : Number($('proy-importe').value),
+      grupo: ajuste ? $('proy-grupo').value : null, obs: $('proy-obs').value.trim() || null};
+    var ids = venta ? ['proy-cabezas', 'proy-usd-cabeza', 'proy-obs'] : ['proy-importe', 'proy-obs'];
+    var valores = ids.map(function(id){ return $(id).value; });
+    escribirProyeccion('gestion_proy_linea', 'POST', cuerpo, $('proy-msg-linea'), function(){
+      ids.forEach(function(id, i){ if ($(id).value === valores[i]) $(id).value = ''; });
+      // Si quedaran puestos, la carga siguiente se repetiría todos los meses sin querer.
+      $('proy-mensual').checked = false;
+      $('proy-dia').value = '';
+    });
+  });
+  $('proy-lista').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-sacar]');
+    if (b) escribirProyeccion('gestion_proy_linea?id=eq.' + encodeURIComponent(b.dataset.sacar), 'PATCH',
+      {anulado: true}, $('proy-msg-linea'));
+  });
+}
+
 function renderTodo(){
   st.calc = calcular();
   renderResumen(st.calc);
@@ -599,6 +999,9 @@ function mostrarApp(){
 }
 function volverLogin(msg){
   borrarSesion(); st.sesion = null; st.calc = null;
+  st.proy = {};
+  $('tab-proyeccion').replaceChildren();
+  if (st.tab === 'proyeccion') st.tab = 'resumen';
   mostrarLogin(msg);
 }
 function errorDe(e, prefijo){
@@ -793,7 +1196,17 @@ function eventos(){
     volverLogin('Saliste. Para volver a entrar, usá tu email y contraseña.');
   });
   document.querySelectorAll('nav.tabs [data-tab]').forEach(function(b){
-    b.addEventListener('click', function(){ st.tab = b.getAttribute('data-tab'); pintarTabs(); });
+    b.addEventListener('click', function(){
+      st.tab = b.getAttribute('data-tab');
+      pintarTabs();
+      if (st.tab === 'proyeccion' && !$('proy-contenido')) {
+        $('tab-proyeccion').appendChild($('proy-vista').content.cloneNode(true));
+        eventosProyeccion();
+        cargarProyeccion();
+      } else if (st.tab === 'proyeccion' && st.proy.datos && st.proy.datos.hoy !== hoyISO()) {
+        cargarProyeccion();   // la página quedó abierta de un día para otro
+      }
+    });
   });
   $('tab-datos').addEventListener('submit', async function(ev){
     ev.preventDefault();
@@ -813,8 +1226,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.3). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.3';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.4). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.4';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {

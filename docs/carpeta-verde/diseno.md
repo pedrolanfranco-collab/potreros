@@ -285,6 +285,16 @@ Se reusa la extracción de la skill `zureo-carpeta-verde` (`cargar_zureo.py`) y 
 | 5 | María Laura y la Consolidada | Respuestas de abajo |
 | 6 | "Cerrar ejercicio" y, si las Carpetas N° 1–5 tienen datos, cargar solo sus resultados para comparar | — |
 
+## Proyección de caja
+
+La pestaña Proyección muestra 19 meses en US$ para la empresa entera, con hacienda propia de La Vuelta y María Laura.
+Usa el último saldo bancario ingresado, gastos del mismo mes de 2025-26, cuotas de préstamos y movimientos cargados
+a mano. Los gastos del mes de corte se prorratean por los días restantes. Un ajuste reemplaza el gasto del grupo en
+ese mes. Los movimientos mensuales empiezan en el mes indicado y una baja conserva la fila como anulada.
+
+`gestion/proyeccion.js` calcula la caja. La pantalla carga los datos al entrar a la pestaña y los vuelve a leer
+después de guardar. La base de gastos y cuotas se actualiza con `scripts/gestion/subir_proyeccion.py`.
+
 ## 11. Preguntas abiertas para Pedro
 
 Resueltas el 1/12/2026: en María Laura solo Silvia es propia; login con mail y contraseña (Pedro; quizás Felipe más

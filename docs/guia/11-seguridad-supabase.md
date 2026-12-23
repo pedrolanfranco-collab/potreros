@@ -54,6 +54,11 @@ cualquier campo; se había aceptado dado el modelo de amenaza —misma familia, 
 | `movimientos_dicose` (9/10/2026) | ❌ | ❌ | ❌ | ❌ *(`anon` sin ningún permiso: ni SELECT, INSERT ni UPDATE; lleva importes, descuentos y DICOSE de terceros. La lee y la llena solo el script de la PC con la clave privada. La vista `movimientos_dicose_vigentes` es `security_invoker = true`)* |
 | `gestion_usuarios`, `gestion_parametros`, `gestion_tramo_manual`, `gestion_existencias` (1/12/2026) | 🔑 | 🔑 | 🔑 | ❌ *(gestión del ejercicio, `docs/carpeta-verde/`. `anon` sin ningún permiso. Solo **usuarios con login** (Supabase Auth, rol `authenticated`) que estén en `gestion_usuarios` (`public.es_usuario_gestion()`); `gestion_usuarios` solo se lee a sí mismo y se llena con la clave privada. SQL en `scripts/gestion/gestion_tablas.sql`)* |
 | `gestion_caja`, `gestion_rubros` (1/12/2026) | 🔑 | ❌ | ❌ | ❌ *(solo lectura para los usuarios de gestión; las escribe el script de la PC con la clave privada)* |
+| `gestion_proy_base` | 🔑 | ❌ | ❌ | ❌ *(lectura para usuarios de gestión habilitados; la carga de la PC usa la clave privada)* |
+| `gestion_proy_linea`, `gestion_proy_saldo` | 🔑 | 🔑 | 🔑 | ❌ *(RLS con `public.es_usuario_gestion()`; `anon` sin acceso. `service_role` tiene acceso completo a las tres tablas de proyección)* |
+
+`public.gestion_proy_reemplazar_base(jsonb)` reemplaza la base de gastos y cuotas en una transacción.
+Solo `service_role` tiene permiso de ejecución. Tablas y función se crean con `scripts/gestion/proyeccion_tablas.sql`.
 
 **Fase 2 de la auditoría (10/10/2026) — carencia protegida.** El catálogo de productos y el padrón de
 caravanas deciden si un animal figura apto para faena, y con la llave pública (que está en cada app y

@@ -12,3 +12,16 @@ Diseño completo en `docs/carpeta-verde/` (`diseno.md`, `formulas.md`, `efectos.
   ```
   Sacarlo: `delete from public.gestion_usuarios where nombre = 'Nombre';` (y borrar el usuario en el panel).
   Cada usuario de la lista ve la caja y los importes de DICOSE de La Vuelta y María Laura.
+
+## Base de proyección
+
+Aplicar `proyeccion_tablas.sql` después de `gestion_tablas.sql`. El usuario habilitado en Gestión puede
+leer la base y agregar, editar o anular líneas y saldos. `proyeccion_tablas_deshacer.sql` elimina las tres
+tablas y sus datos.
+
+Con `openpyxl` disponible, correr `python scripts/gestion/subir_proyeccion.py` para simular. Por defecto
+usa el Excel de egresos 2025-2026 y el JSON del BROU más nuevo por fecha de nombre, en `Gestion Ganadera` de
+OneDrive. Se pueden indicar `--excel RUTA`, `--brou RUTA` y `--hoy AAAA-MM-DD`. Con `--subir` usa
+`SUPABASE_SECRET_KEY` de `~/.potreros/.env` o del entorno y reemplaza la base en una sola operación.
+
+Prueba local sin red ni claves con `python scripts/gestion/probar_subir_proyeccion.py`.

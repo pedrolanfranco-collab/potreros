@@ -1,5 +1,5 @@
 // Service worker de la página Gestión del ejercicio: cachea solo la app shell (index.html, calculo.js,
-// datos-campos.js, manifest.json e iconos) para que la página abra y muestre la última versión vista sin señal.
+// datos-campos.js, proyeccion.js, manifest.json e iconos) para que la página abra y muestre la última versión vista sin señal.
 //
 // Por qué NO se cachean datos ni llamadas: la página muestra información económica del campo y tiene login de
 // Supabase. Sin señal no hay datos: nada de eso se guarda en el celular ni se sirve desde caché. Por eso este
@@ -8,11 +8,11 @@
 //
 // Estrategia de la app shell: primero la red (así una versión nueva llega apenas hay señal) y, si no hay red,
 // la copia guardada. CACHE se sube en cada cambio de la página, igual que el pie "Gestión vX.Y" (ver LEEME.md).
-const CACHE = 'gestion-v1.3';
+const CACHE = 'gestion-v1.4';
 // Prefijo de las cachés de ESTA app. Todas las apps de potreros comparten origen: solo se borran las cachés
 // propias de versiones viejas, nunca las de las otras apps.
 const PREFIJO = CACHE.replace(/[0-9.]+$/, '');
-const SHELL = ['index.html', 'calculo.js', 'datos-campos.js', 'manifest.json',
+const SHELL = ['index.html', 'calculo.js', 'datos-campos.js', 'proyeccion.js', 'manifest.json',
   'icon-48x48.png', 'icon-72x72.png', 'icon-96x96.png', 'icon-144x144.png', 'icon-192x192.png', 'icon-512x512.png'];
 const ALCANCE = self.registration.scope;           // https://.../potreros/gestion/
 const ORIGEN = new URL(ALCANCE).origin;            // el de la app (no depende de self.location)

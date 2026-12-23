@@ -262,6 +262,9 @@ jobs:
       - name: Gestión del ejercicio -- motor de cálculo (gestion/calculo.js)
         run: node tests/probar_gestion.js
 
+      - name: Gestión -- cálculo de la proyección de caja
+        run: node tests/probar_proyeccion.js
+
       - name: Gestión del ejercicio -- página (gestion/index.html) con login y fetch falso, nunca contra Supabase
         run: node tests/probar_gestion_pagina.js gestion/index.html
 
@@ -418,6 +421,12 @@ jobs:
 
       - name: "Guia del repo -- CLAUDE.md corto (el detalle en docs/guia/), igual a AGENTS.md, indice completo"
         run: python3 scripts/guia/probar_guia.py
+
+      - name: "Proyeccion de gestion -- carga de egresos y prestamos con archivos inventados y cliente falso"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/gestion-proyeccion"
+          "$RUNNER_TEMP/gestion-proyeccion/bin/python" -m pip install openpyxl==3.1.5
+          "$RUNNER_TEMP/gestion-proyeccion/bin/python" scripts/gestion/probar_subir_proyeccion.py
 
   # 9/10/2026 (auditoria, hallazgo 23): antes GitHub Pages publicaba desde la rama en paralelo con
   # las pruebas, y una version con una prueba rota llegaba igual a los celulares (CI fallo 7 de 115
