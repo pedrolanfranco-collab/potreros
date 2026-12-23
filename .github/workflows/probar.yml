@@ -239,6 +239,9 @@ jobs:
       - name: "La Vuelta PC: pasto estimado (16/12/2026) -- estimacion del mes actual, vista Proximos meses, normales en la copia; maria laura sin la opcion"
         run: node tests/probar_pasto_estimado.js
 
+      - name: "PC: verde por satelite (23/12/2026) -- Pintar por Verde, foto por fecha, copia sin señal, respuestas raras; pone chico y moviles sin la opcion"
+        run: node tests/probar_verde_satelite.js
+
       - name: "Eventos de manejo por lote y animal (5/11/2026) -- sincronizacion, caravanas Datamars y mapa"
         run: node tests/probar_eventos_manejo.js
 
@@ -418,6 +421,12 @@ jobs:
 
       - name: "iPasto -- bajar crecimiento (a Supabase con la clave privada, solo mes nuevo, avisos una vez, fallas con exit 1, --simular y --historia) con red falsa"
         run: python3 scripts/ipasto/probar_bajar_crecimiento.py
+
+      - name: "Verde por satelite -- nubes agrandadas, resumen por potrero, solo fechas nuevas, un campo que falla no frena al otro, --simular no escribe, con red falsa"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/satelite"
+          "$RUNNER_TEMP/satelite/bin/python" -m pip install -r scripts/satelite/requirements.txt
+          "$RUNNER_TEMP/satelite/bin/python" scripts/satelite/probar_bajar_verde.py
 
       - name: "Consulta a modelos externos (scripts/consulta) -- filtro de claves, tope de tamaño, presupuesto diario, cada clave solo a su proveedor, un reintento si es pasajero, registro sin material ni claves, con red falsa"
         run: python3 scripts/consulta/probar_consultar.py
