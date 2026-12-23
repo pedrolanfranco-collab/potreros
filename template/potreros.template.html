@@ -96,6 +96,8 @@
   #mapa-leyenda{position:absolute;bottom:14px;left:54px;z-index:800;display:flex;flex-wrap:wrap;gap:5px 9px;max-width:calc(100% - 68px);background:rgba(250,246,234,.94);border:1px solid var(--linea);border-radius:8px;padding:6px 9px;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:11px;line-height:1.25;}
   #mapa-leyenda span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
   #mapa-leyenda i{display:inline-block;width:12px;height:12px;border:1px solid rgba(36,31,22,.35);border-radius:3px;flex:none;}
+  #mapa-leyenda .verde-escala{width:130px;height:12px;border:1px solid rgba(36,31,22,.35);border-radius:3px;}
+  #mapa-leyenda span.verde-nota{white-space:normal;}
   @media (max-width:600px){#mapa-pintar-control{top:48px;right:8px;font-size:11px;}#mapa-pintar-control select{padding:5px;}#mapa-leyenda{left:8px;right:8px;bottom:8px;max-width:none;gap:4px 7px;font-size:10px;}}
   /* 29/11/2026: ocultar el panel derecho y arrastrar animales entre potreros en el mapa (solo PC) */
   /* oculto = sin la columna de la lista. #detalle (la ficha del potrero, ventana fija) y las ventanas que viven dentro de
@@ -880,8 +882,10 @@
           <option value="eventos">Eventos de manejo</option>
           <option value="pasto">Pasto (iPasto)</option>
           <option value="pasto-estimado">Pasto estimado</option>
+          <option value="verde">Verde (satélite)</option>
           <option value="ocupado">Ocupado</option>
         </select>
+        <select id="mapa-verde-fecha" aria-label="Fecha de la foto de satélite" style="display:none"></select>
       </div>
       <div id="mapa-leyenda" aria-live="polite"></div>
       <button id="btn-modo-arrastrar" type="button" aria-pressed="false" title="Arrastrar animales de un potrero a otro con el mouse">🐄 Arrastrar animales</button>
@@ -5255,6 +5259,7 @@ async function sincronizar(mostrarToast){
   if(CONFIG.insumos) insumosAlSincronizar(); // 3/11/2026: cola y stock de Insumos; en segundo plano, no frena ni rompe la sincronización
   if(CONFIG.bano) banoAlSincronizar(); // 4/11/2026: cola del Baño de aspersión; en segundo plano, no frena ni rompe la sincronización
   // @pc:start
+  if(CONFIG.verdeSatelite) verdeAlSincronizar(client); // 23/12/2026: fotos de satélite; en segundo plano, no frena ni rompe la sincronización
   if(CONFIG.ipasto) pastoAlSincronizar(client); // 23/11/2026: crecimiento del pasto de iPasto; en segundo plano, no frena ni rompe la sincronización
   // @pc:end
   try{
@@ -6236,7 +6241,7 @@ function tooltipPotreroPC(nombre, hoy = new Date()){
   const ds = lineaSnigPotreroDatos(datosNombre, _padronSnigPotreros);
   const lineaSnig = ds ? `<br><span style="color:#2f5d8a">${esc(lineaSnigPotreroTexto(ds))}</span>`
     + (ds.exceso ? `<br><span style="color:#8f5f12">⚠ La última lectura tiene ${ds.exceso} más que el stock</span>` : '') : '';
-  return `<strong>${esc(datosNombre)}</strong>${avisoDoble}<br>Animales: ${total}<br>UG: ${ug.toFixed(2).replace('.', ',')}<br>Área: ${area}<br>Carga: ${carga}${lineaEvento}${lineaPasto}${lineaEstimado}${lineaSnig}`;
+  return `<strong>${esc(datosNombre)}</strong>${avisoDoble}<br>Animales: ${total}<br>UG: ${ug.toFixed(2).replace('.', ',')}<br>Área: ${area}<br>Carga: ${carga}${lineaEvento}${lineaPasto}${lineaEstimado}${lineaVerdePotrero(datosNombre)}${lineaSnig}`;
 }
 // @pc:end
 /* Área geométrica aproximada en hectáreas a partir de coordenadas [lat,lon],
@@ -8353,7 +8358,7 @@ const CORTES_DOTACION_MAPA = [0.5, 0.8, 1.2];
 const COLORES_DOTACION_MAPA = ['#cfe3a8','#7fb04f','#e0a62a','#c2452d'];
 const COLOR_VACIO_MAPA = '#9a9a8c';
 const CLAVE_PINTAR_MAPA = ESTABLECIMIENTO + '_pintar_por';
-function modosPintarMapa(){ return ['dotacion','ocupado',...(CONFIG.manejo ? ['eventos'] : []),...(CONFIG.ipasto ? ['pasto','pasto-estimado'] : [])]; }
+function modosPintarMapa(){ return ['dotacion','ocupado',...(CONFIG.manejo ? ['eventos'] : []),...(CONFIG.ipasto ? ['pasto','pasto-estimado'] : []),...(CONFIG.verdeSatelite ? ['verde'] : [])]; }
 function leerModoPintarMapa(){
   try { return modosPintarMapa().includes(localStorage.getItem(CLAVE_PINTAR_MAPA)) ? localStorage.getItem(CLAVE_PINTAR_MAPA) : 'dotacion'; }
   catch(e){ return 'dotacion'; }
@@ -8409,6 +8414,8 @@ function actualizarLeyendaMapa(){
       el.innerHTML = `<span>Pasto de ${MESES_PASTO[d.mes-1]} ${d.anio}, cubre:</span>`
         + cuad('#c2452d', 'menos de 60 %') + cuad('#e0a62a', '60–99 %') + cuad('#cfe3a8', '100–149 %') + cuad('#7fb04f', '150 % o más') + cuad(COLOR_VACIO_MAPA, 'Sin animales / dato viejo');
     }
+  } else if(modoPintarMapa === 'verde'){
+    el.innerHTML = leyendaVerde();
   } else if(modoPintarMapa === 'pasto-estimado'){
     const d = leerPastoIpasto();
     if(!d || !d.normales || !Object.keys(d.normales).length){
@@ -8432,6 +8439,7 @@ if(selectorPintarMapa){
   if(!CONFIG.ipasto){ selectorPintarMapa.querySelector('option[value="pasto"]')?.remove(); if(modoPintarMapa==='pasto') modoPintarMapa='dotacion'; }
   if(!CONFIG.ipasto){ selectorPintarMapa.querySelector('option[value="pasto-estimado"]')?.remove(); if(modoPintarMapa==='pasto-estimado') modoPintarMapa='dotacion'; }
   if(CONFIG.ipasto){ const opEst = selectorPintarMapa.querySelector('option[value="pasto-estimado"]'); if(opEst) opEst.textContent = 'Pasto estimado — ' + MESES_PASTO[new Date().getMonth()]; }
+  if(!CONFIG.verdeSatelite) selectorPintarMapa.querySelector('option[value="verde"]')?.remove();
   selectorPintarMapa.value = modoPintarMapa;
   selectorPintarMapa.addEventListener('change', ()=>{
     const nuevo = selectorPintarMapa.value;
@@ -8443,8 +8451,117 @@ if(selectorPintarMapa){
     try { localStorage.setItem(CLAVE_PINTAR_MAPA, modoPintarMapa); } catch(e){}
     actualizarLeyendaMapa();
     refrescarColoresMapa();
+    actualizarCapaVerde();
   });
 }
+/* 🛰 Verde (satélite), 23/12/2026: índice verde (NDVI) de Sentinel-2. scripts/satelite baja en la PC las fotos sin nubes, las
+   pinta y las sube a verde_satelite; acá se lee la lista de fechas con el resumen por potrero, y la imagen solo de la fecha
+   que se mira. Se guardan la lista y la última imagen vista para que ande sin señal. */
+const CLAVE_VERDE = ESTABLECIMIENTO + '_verde_satelite';
+const COLORES_VERDE = [[0.25,'rgb(125,60,30)'],[0.45,'rgb(205,135,70)'],[0.58,'rgb(245,222,150)'],[0.70,'rgb(165,205,110)'],[0.80,'rgb(70,150,60)'],[0.90,'rgb(12,75,35)']];
+const RE_IMAGEN_VERDE = /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/;
+let _verde = {fotos: [], leidoEn: 0, imagen: null};   // fotos: [{fecha, limites, potreros}] de la más nueva a la más vieja
+let _verdeFecha = null;
+let _verdeCapa = null;
+let _verdePidiendo = null;
+let _verdeAviso = '';
+function limpiarFotosVerde(filas){
+  const num = x => typeof x === 'number' && Number.isFinite(x);
+  return (Array.isArray(filas) ? filas : []).filter(f => f && /^\d{4}-\d{2}-\d{2}$/.test(f.fecha) && Array.isArray(f.limites) && f.limites.length === 2
+    && f.limites.every(l => Array.isArray(l) && l.length === 2 && l.every(num)) && f.potreros && typeof f.potreros === 'object')
+    .map(f => ({fecha: f.fecha, limites: f.limites, potreros: f.potreros}));
+}
+function imagenVerdeValida(i){ return !!i && typeof i.datos === 'string' && RE_IMAGEN_VERDE.test(i.datos); }
+try {
+  const g = JSON.parse(localStorage.getItem(CLAVE_VERDE) || 'null');
+  if(g) _verde = {fotos: limpiarFotosVerde(g.fotos), leidoEn: Number(g.leidoEn) || 0, imagen: imagenVerdeValida(g.imagen) ? g.imagen : null};
+} catch(e){}
+function guardarVerde(){
+  try { localStorage.setItem(CLAVE_VERDE, JSON.stringify(_verde)); }
+  catch(e){ try { localStorage.setItem(CLAVE_VERDE, JSON.stringify({..._verde, imagen: null})); } catch(e2){} }
+}
+function fotoVerde(){ return _verde.fotos.find(f => f.fecha === _verdeFecha) || _verde.fotos[0] || null; }
+function dos(x){ return Number(x).toFixed(2).replace('.', ','); }
+function leyendaVerde(){
+  const f = fotoVerde();
+  if(!f) return '<span>Todavía no hay fotos de satélite</span>';
+  const a = COLORES_VERDE[0][0], b = COLORES_VERDE[COLORES_VERDE.length-1][0];
+  const paradas = COLORES_VERDE.map(([v,c]) => `${c} ${Math.round((v-a)/(b-a)*100)}%`).join(',');
+  return `<span>Foto del ${fechaISOaDisplay(f.fecha)}:</span><span>menos verde <b class="verde-escala" style="background:linear-gradient(90deg,${paradas})"></b> más verde</span>`
+    + `<span class="verde-nota">${_verdeAviso ? esc(_verdeAviso) : 'Los árboles también salen verdes. Sin color = nube.'}</span>`;
+}
+/* Renglón del cartelito, solo mientras se mira el mapa verde. Compara con la foto más nueva de 25 días antes o más. */
+function lineaVerdePotrero(nombre){
+  if(!CONFIG.verdeSatelite || modoPintarMapa !== 'verde') return '';
+  const f = fotoVerde();
+  if(!f) return '';
+  const d = f.potreros[nombre];
+  if(!d || !Number.isFinite(d.prom)) return `<br>Verde: sin dato el ${fechaISOaDisplay(f.fecha)}`;
+  const dia = s => Date.parse(s + 'T00:00:00Z') / 86400000;
+  const antes = _verde.fotos.find(x => dia(f.fecha) - dia(x.fecha) >= 25 && x.potreros[nombre] && Number.isFinite(x.potreros[nombre].prom));
+  return `<br><b>Verde ${dos(d.prom)}</b> (${fechaISOaDisplay(f.fecha)})`
+    + (Number.isFinite(d.flojo) && Number.isFinite(d.mejor) ? `<br>Parte más floja ${dos(d.flojo)} · mejor ${dos(d.mejor)}` : '')
+    + (antes ? `<br>El ${fechaISOaDisplay(antes.fecha)} era ${dos(antes.potreros[nombre].prom)}` : '');
+}
+function quitarCapaVerde(){ if(_verdeCapa){ map.removeLayer(_verdeCapa); _verdeCapa = null; } }
+/* Pone, cambia o saca la foto del mapa según "Pintar por" y la fecha elegida. */
+async function actualizarCapaVerde(){
+  const sel = document.getElementById('mapa-verde-fecha');
+  const activo = CONFIG.verdeSatelite && modoPintarMapa === 'verde';
+  const f = activo ? fotoVerde() : null;
+  sel.style.display = f ? '' : 'none';
+  if(!f){ quitarCapaVerde(); return; }
+  sel.innerHTML = _verde.fotos.map(x => `<option value="${x.fecha}">${fechaISOaDisplay(x.fecha)}</option>`).join('');
+  sel.value = f.fecha;
+  const decir = t => { _verdeAviso = t; actualizarLeyendaMapa(); };
+  if(!_verde.imagen || _verde.imagen.fecha !== f.fecha){
+    quitarCapaVerde();
+    const client = clienteSupabase();
+    if(!client || !navigator.onLine){ decir('Sin conexión: no se pudo traer esta foto.'); return; }
+    if(_verdePidiendo === f.fecha) return;
+    _verdePidiendo = f.fecha;
+    decir('Trayendo la foto…');
+    let datos = null;
+    try {
+      const res = await client.from('verde_satelite').select('fecha,imagen').eq('establecimiento', ESTABLECIMIENTO).eq('fecha', f.fecha).limit(1);
+      const fila = res && !res.error && Array.isArray(res.data) ? res.data[0] : null;
+      if(fila && imagenVerdeValida({datos: fila.imagen})) datos = fila.imagen;
+    } catch(e){ console.warn('verde satélite: no se pudo leer la imagen', e); }
+    if(_verdePidiendo === f.fecha) _verdePidiendo = null;
+    const actual = fotoVerde();
+    if(modoPintarMapa !== 'verde' || !actual || actual.fecha !== f.fecha) return;   // mientras tanto eligieron otra cosa
+    if(!datos){ decir('No se pudo traer esta foto. Probá de nuevo en un rato.'); return; }
+    _verde.imagen = {fecha: f.fecha, datos};
+    guardarVerde();
+  }
+  quitarCapaVerde();
+  if(!map.getPane('verde')) map.createPane('verde').style.zIndex = 350;   // arriba del satelital, abajo de los potreros
+  _verdeCapa = L.imageOverlay(_verde.imagen.datos, f.limites, {pane: 'verde', opacity: 0.85, interactive: false}).addTo(map);
+  decir('');
+}
+async function verdeAlSincronizar(client){
+  try {
+    if(!CONFIG.verdeSatelite || !client) return;
+    if(_verde.fotos.length && (Date.now() - _verde.leidoEn) < 6*60*60*1000) return;
+    const res = await client.from('verde_satelite')
+      .select('fecha,limites,potreros')
+      .eq('establecimiento', ESTABLECIMIENTO)
+      .order('fecha', {ascending: false})
+      .limit(40);
+    if(!res || res.error || !Array.isArray(res.data)) return;
+    const fotos = limpiarFotosVerde(res.data);
+    if(!fotos.length) return;
+    _verde.fotos = fotos;
+    _verde.leidoEn = Date.now();
+    guardarVerde();
+    if(modoPintarMapa === 'verde'){ actualizarLeyendaMapa(); refrescarColoresMapa(); await actualizarCapaVerde(); }
+  } catch(e){ console.warn('verde satélite: no se pudo leer verde_satelite', e); }
+}
+document.getElementById('mapa-verde-fecha').addEventListener('change', e => {
+  _verdeFecha = e.target.value;
+  actualizarLeyendaMapa();
+  actualizarCapaVerde();
+});
 // Se guarda solo el ultimo mes de iPasto en localStorage (para funcionar sin señal).
 async function pastoAlSincronizar(client){
   try {
@@ -8656,6 +8773,7 @@ if(CONFIG.ipasto){
   });
 }
 actualizarLeyendaMapa();
+if(modoPintarMapa === 'verde') actualizarCapaVerde();
 // @pc:end
 function refrescarColoresMapa(){
   POTREROS_GEO.forEach(p=>{
@@ -8680,6 +8798,8 @@ function refrescarColoresMapa(){
       weight: activo ? 3 : 2,
       dashArray: null
     });
+    // con la foto de satélite, el potrero queda transparente y con borde blanco: el color lo da la foto
+    if(modoPintarMapa === 'verde') item.layer.setStyle({fillOpacity: 0, color: activo ? '#c68a3b' : '#ffffff'});
 // @pc:end
 // @movil:start
     item.layer.setStyle({
