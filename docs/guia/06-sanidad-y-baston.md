@@ -161,6 +161,18 @@ Normalmente se leen todos los animales del potrero; si se leyeron menos, Pedro s
   Hermes estaba caído. Nunca lleva caravanas, dueños ni montos.
 - Tests: `tests/probar_lectura_stock.js` (app), `probar_lectura_stock.py`, `probar_avisar_whatsapp.py` y `probar_vigilar.py` (Lector).
 
+### Planilla de Control Sanitario en PDF (23/12/2026, a pedido de Pedro, PC de La Vuelta y María Laura)
+
+Botón "⬇ PDF: Planilla sanitaria" (Exportar; se muestra con `CONFIG.caravanasHabilitado`). Copia lo cargado en Sanidad con las columnas de la
+planilla bovina del MGAP, para pasarla a mano: la que vale es la oficial numerada. `armarPlanillaSanitaria()` es pura: un renglón por fecha +
+producto (`producto1` y `producto2` van separados; lo cargado por caravana va aparte del lote), categorías con el nombre de DICOSE
+(`psCategoria()`), forma = `productos_catalogo.tipo`, espera = `dias_retiro`. Lo dudoso (producto fuera del catálogo, sin días, categoría que no es de
+DICOSE, forma que no es oral / inyectable / baño / pour-on) sale en amarillo y en "Para revisar", nunca se completa solo. CONTROLES va vacío:
+el instructivo lo reserva para el veterinario o el MGAP. Lee la tabla entera por fechas (no la ventana de 260 días de la pantalla), no
+sale si hay cargas en `estado.colaSanidad`, y una lista vacía avisa por la clave del campo. En La Vuelta solo trae lo que está en
+`sanidad_carga`: lo anotado solo en el Excel no aparece. Instructivo del MGAP: si se anota por categoría, la espera vale para todos los de esa
+categoría en el campo; pendiente, una lista de caravanas numerada con las lecturas del bastón. Test: `tests/probar_planilla_sanitaria.js`.
+
 ### Lector XRS2 (otro carril)
 El Lector del bastón es otro repo (`lector-xrs2`, carpeta `C:\Users\Pedro\OneDrive\A Registros PEDRO LANFRANCO CRESPO\Lector XRS2`). Su contexto completo, el flujo `Entrada\` → `vigilar_entrada.py` → `sanidad_puente.py` y el incidente del 13→18/10/2026 viven ahora en el `CLAUDE.md` de esa carpeta. Puntos de contacto con la app: el Lector publica `animales_caravana` y `sanidad_carga*` y la app los lee; la app arma el CSV completado (`completar-sanidad/` y "Completar lectura del bastón") que el Lector toma de `Entrada\`.
 
