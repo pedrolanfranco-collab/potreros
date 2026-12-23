@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qLORiFFBU0iYDm+1HaasMqEpFIaZgmUVbl9onMxmhJI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rk2DW0Kka1zijsG6gahtH+TCPTrka/T0qkzXPnREFs8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -85,6 +85,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 .referencia{font-size:13px;color:var(--suave);border-top:1px solid var(--borde);margin-top:14px;padding-top:8px}
 #tab-proyeccion{overflow-wrap:anywhere}
 #usuario{overflow-wrap:anywhere;min-width:0}
+#barra[hidden]{display:none}
 #barra > .fila{max-width:100%}
 #tab-proyeccion [hidden]{display:none}
 #tab-proyeccion label{min-width:0}
@@ -1062,6 +1063,7 @@ function mostrarEntrada(cual){
 }
 function mostrarLogin(msg, malo){
   $('barra').hidden = true; $('app').hidden = true; mostrarEntrada('login');
+  $('usuario').textContent = '';
   var la = $('login-aviso'); la.textContent = msg || ''; la.hidden = !msg; la.className = 'aviso' + (malo ? ' mal' : '');
   setEstado('');
 }
