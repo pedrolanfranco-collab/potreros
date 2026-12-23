@@ -12,6 +12,9 @@ Diseño completo en `docs/carpeta-verde/` (`diseno.md`, `formulas.md`, `efectos.
   ```
   Sacarlo: `delete from public.gestion_usuarios where nombre = 'Nombre';` (y borrar el usuario en el panel).
   Cada usuario de la lista ve la caja y los importes de DICOSE de La Vuelta y María Laura.
+- Para que ande **"Olvidé mi contraseña"** de la página (una sola vez, en el panel): Authentication › URL Configuration ›
+  Redirect URLs › Add URL: `https://pedrolanfranco-collab.github.io/potreros/gestion/`. Si falta, el enlace del mail
+  lleva al Site URL (`localhost:3000`) y no abre nada.
 
 ## Base de proyección
 

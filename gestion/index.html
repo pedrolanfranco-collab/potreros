@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M1nMHzvwDnHYRP/XJ2bhK1PpSaLv8VGU7WL/z9TRZ3g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rk2DW0Kka1zijsG6gahtH+TCPTrka/T0qkzXPnREFs8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -52,10 +52,12 @@ main{padding:14px 16px 40px;max-width:1100px;margin:0 auto}
 .aviso{background:var(--ocre-claro);border:2px solid var(--ocre);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .aviso.mal{background:var(--rojo-claro);border-color:var(--rojo);color:var(--rojo)}
 .aviso[hidden]{display:none}
-#login{max-width:380px;margin:30px auto}
-#login form{display:grid;gap:10px;margin-top:10px}
-#login input{width:100%}
-#login button{width:100%}
+.entrada{max-width:380px;margin:30px auto}
+.entrada form{display:grid;gap:10px;margin-top:10px}
+.entrada input{width:100%}
+.entrada button{width:100%}
+.entrada button.enlace{border:0;background:none;color:var(--verde);text-decoration:underline;margin-top:4px}
+.entrada p[role=alert]{margin:0}
 nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
 nav.tabs button{min-height:38px}
 .panel[hidden]{display:none}
@@ -108,7 +110,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio <span id="version">v1.6</span></h1>
+  <h1>Gestión del ejercicio <span id="version">v1.7</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -125,7 +127,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </header>
 
 <main>
-  <section id="login" hidden>
+  <section id="login" class="entrada" hidden>
     <h2>Entrar</h2>
     <p class="nota">Usá tu email y contraseña de Supabase. La sesión se borra al cerrar esta pestaña.</p>
     <div id="login-aviso" class="aviso" hidden></div>
@@ -134,6 +136,30 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
       <label>Contraseña <input id="login-pass" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="primario" id="login-entrar">Entrar</button>
       <p id="login-error" class="falta" role="alert"></p>
+    </form>
+    <button type="button" class="enlace" id="login-olvide">Olvidé mi contraseña</button>
+  </section>
+
+  <section id="recuperar" class="entrada" hidden>
+    <h2>Recuperar contraseña</h2>
+    <p class="nota">Te mandamos un mail con un enlace para poner una contraseña nueva.</p>
+    <form id="form-recuperar">
+      <label>Email <input id="recuperar-email" type="email" autocomplete="username" required></label>
+      <button type="submit" class="primario" id="recuperar-mandar">Mandar mail</button>
+      <p id="recuperar-error" class="falta" role="alert"></p>
+    </form>
+    <button type="button" class="enlace" id="recuperar-volver">Volver</button>
+  </section>
+
+  <section id="clave-nueva" class="entrada" hidden>
+    <h2>Contraseña nueva</h2>
+    <p class="nota">Tiene que tener 8 caracteres o más.</p>
+    <form id="form-clave">
+      <input id="clave-email" type="text" autocomplete="username" hidden>
+      <label>Contraseña nueva <input id="clave-1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Repetila <input id="clave-2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button type="submit" class="primario" id="clave-guardar">Guardar y entrar</button>
+      <p id="clave-error" class="falta" role="alert"></p>
     </form>
   </section>
 
@@ -281,6 +307,49 @@ async function renovar(s){
   if (!r.ok) throw new Error('renovar');
   return sesionDe(await r.json(), s.email);
 }
+// ---------- recuperar la contraseña (v1.7) ----------
+// 1) recover manda el mail. 2) El enlace del mail vuelve a esta página con el token en el # de la dirección.
+// 3) Con ese token se guarda la contraseña nueva. La dirección de la página tiene que estar en Supabase,
+// Authentication > URL Configuration > Redirect URLs (scripts/gestion/README.md): si no, el enlace va a otro lado.
+async function pedirMail(email){
+  var volver = new URL('.', location.href).href;   // la carpeta gestion/, sin ?campo= ni index.html
+  var r = await authPost('recover?redirect_to=' + encodeURIComponent(volver), {email: email});
+  if (!r.ok) { var e = new Error('recuperar'); e.status = r.status; throw e; }
+}
+// Lee y BORRA de la dirección lo que dejó el enlace del mail. null si la página no se abrió desde ese enlace.
+function leerEnlace(){
+  var p = new URLSearchParams(location.hash.slice(1));
+  if (!p.get('access_token') && !p.get('error') && !p.get('error_code')) return null;
+  history.replaceState(null, '', location.pathname + location.search);   // el token no queda en la barra ni en el historial
+  if (p.get('type') !== 'recovery' || !p.get('access_token')) return {error: true};
+  return {sesion: sesionDe({access_token: p.get('access_token'), refresh_token: p.get('refresh_token'),
+    expires_in: p.get('expires_in')}, emailDelToken(p.get('access_token')))};
+}
+function emailDelToken(t){
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) { return ''; }
+}
+async function cambiarClave(s, clave){
+  var r = await fetch(SB_URL + '/auth/v1/user', {method: 'PUT',
+    headers: {apikey: SB_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token},
+    body: JSON.stringify({password: clave})});
+  if (r.ok) return;
+  var j = {}; try { j = await r.json(); } catch (x) { /* sin cuerpo */ }
+  var e = new Error('clave'); e.status = r.status; e.codigo = j.error_code || ''; throw e;
+}
+// Si la página se abrió desde el enlace del mail muestra lo que corresponde y devuelve true.
+function abrirDesdeEnlace(){
+  var enlace = leerEnlace();
+  if (!enlace) return false;
+  if (enlace.error) { volverLogin(ENLACE_VENCIDO, true); return true; }
+  volverLogin('');
+  st.recupera = enlace.sesion;   // solo en memoria hasta que se guarda la contraseña
+  $('clave-email').value = enlace.sesion.email;
+  $('clave-error').textContent = '';
+  mostrarEntrada('clave-nueva');
+  return true;
+}
+var ENLACE_VENCIDO = 'El enlace del mail venció o ya se usó. Tocá "Olvidé mi contraseña" y pedí otro.';
+
 // La sesión guardada, renovada si le quedan menos de 2 minutos. Si no se puede renovar, no hay sesión.
 async function sesionVigente(){
   var s = leerSesion();
@@ -988,22 +1057,26 @@ function aviso(texto, malo){
   a.hidden = !texto;
 }
 function setEstado(texto, malo){ var e = $('estado'); e.textContent = texto || ''; e.className = malo ? 'mal' : ''; }
+// Muestra una sola de las pantallas de entrada (login, recuperar, clave-nueva); null = ninguna.
+function mostrarEntrada(cual){
+  ['login', 'recuperar', 'clave-nueva'].forEach(function(id){ $(id).hidden = id !== cual; });
+}
 function mostrarLogin(msg, malo){
-  $('barra').hidden = true; $('app').hidden = true; $('login').hidden = false;
+  $('barra').hidden = true; $('app').hidden = true; mostrarEntrada('login');
   $('usuario').textContent = '';
   var la = $('login-aviso'); la.textContent = msg || ''; la.hidden = !msg; la.className = 'aviso' + (malo ? ' mal' : '');
   setEstado('');
 }
 function mostrarApp(){
-  $('login').hidden = true; $('app').hidden = false; $('barra').hidden = false;
+  mostrarEntrada(null); $('app').hidden = false; $('barra').hidden = false;
   $('usuario').textContent = st.sesion ? st.sesion.email : '';
 }
-function volverLogin(msg){
+function volverLogin(msg, malo){
   borrarSesion(); st.sesion = null; st.calc = null;
   st.proy = {};
   $('tab-proyeccion').replaceChildren();
   if (st.tab === 'proyeccion') st.tab = 'resumen';
-  mostrarLogin(msg);
+  mostrarLogin(msg, malo);
 }
 function errorDe(e, prefijo){
   if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
@@ -1178,6 +1251,51 @@ function eventos(){
         : 'No se pudo entrar' + (e && e.status ? ' (error ' + e.status + ')' : ': revisá la conexión') + '.';
     }
   });
+  $('login-olvide').addEventListener('click', function(){
+    $('recuperar-email').value = $('login-email').value;
+    $('recuperar-error').textContent = '';
+    mostrarEntrada('recuperar');
+    $('recuperar-email').focus();
+  });
+  $('recuperar-volver').addEventListener('click', function(){ $('login-error').textContent = ''; mostrarLogin(''); });
+  $('form-recuperar').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var email = $('recuperar-email').value.trim(), boton = $('recuperar-mandar');
+    $('recuperar-error').textContent = '';
+    boton.disabled = true;
+    try {
+      await pedirMail(email);
+      $('login-error').textContent = '';
+      // Supabase contesta igual exista o no el usuario: el aviso no afirma que el mail salió.
+      mostrarLogin('Si ' + email + ' tiene acceso, le llega un mail en unos minutos. Abrí el enlace. Mirá también en spam.');
+    } catch (e) {
+      $('recuperar-error').textContent = e && e.status === 429 ? 'Pediste muchos mails seguidos. Esperá un rato y probá de nuevo.'
+        : 'No se pudo mandar el mail' + (e && e.status ? ' (error ' + e.status + ')' : ': revisá la conexión') + '.';
+    } finally { boton.disabled = false; }
+  });
+  $('form-clave').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var c1 = $('clave-1').value, c2 = $('clave-2').value, boton = $('clave-guardar'), s = st.recupera;
+    $('clave-error').textContent = '';
+    if (c1.length < 8) { $('clave-error').textContent = 'Tiene que tener 8 caracteres o más.'; return; }
+    if (c1 !== c2) { $('clave-error').textContent = 'Las dos contraseñas no son iguales.'; return; }
+    boton.disabled = true;
+    try {
+      await cambiarClave(s, c1);
+      $('clave-1').value = ''; $('clave-2').value = '';
+      st.recupera = null;
+      st.sesion = s;
+      guardarSesion(s);
+      await iniciar();
+    } catch (e) {
+      if (e && (e.status === 401 || e.status === 403)) { st.recupera = null; $('clave-1').value = ''; $('clave-2').value = ''; volverLogin(ENLACE_VENCIDO, true); return; }
+      $('clave-error').textContent = e && e.codigo === 'same_password' ? 'Esa ya es tu contraseña. Poné otra, o entrá con esa.'
+        : e && e.codigo === 'weak_password' ? 'Esa contraseña es muy fácil. Poné una más larga.'
+        : 'No se pudo guardar' + (e && e.status ? ' (error ' + e.status + ')' : ': revisá la conexión') + '.';
+    } finally { boton.disabled = false; }
+  });
+  // El enlace del mail abierto en una pestaña que ya tenía la página: solo cambia el #, no se vuelve a cargar.
+  window.addEventListener('hashchange', abrirDesdeEnlace);
   document.querySelectorAll('.campo-btn').forEach(function(b){
     b.addEventListener('click', async function(){
       st.campo = b.getAttribute('data-campo');
@@ -1227,8 +1345,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.6). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.6';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.7). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.7';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
@@ -1246,6 +1364,7 @@ function campoDeLaUrl(){
 }
 (async function arrancar(){
   campoDeLaUrl();
+  if (abrirDesdeEnlace()) return;
   var s = await sesionVigente();
   if (!s) { mostrarLogin(''); return; }
   st.sesion = s;
