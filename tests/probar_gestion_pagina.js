@@ -572,6 +572,9 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   await esperar(() => visible(a, 'login'));
   chequear('Salir cierra la sesión (login visible y sessionStorage vacío)',
     visible(a, 'login') && a.win.sessionStorage.getItem('gestion_sesion') === null);
+  chequear('Salir esconde la barra de arriba y borra el email', !visible(a, 'barra') && texto(a, 'usuario') === '');
+  // jsdom da display:none a todo lo que tiene hidden, aunque el CSS diga otra cosa: la regla se revisa en el archivo.
+  chequear('el CSS esconde #barra con hidden (.fila le pone display:flex)', /^#barra\[hidden\]\{display:none\}/m.test(htmlOriginal));
   chequear('Salir llama al logout de Supabase', a.llamadas.some(l => l.url.includes('/auth/v1/logout')));
 
   // 14. Permiso: no habilitado no carga nada; lecturas vacías no cuentan como "no habilitado"; 401 en el permiso = login.

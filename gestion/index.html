@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X7rL5tw1y2Yw+vbmL9ik87WeqDltIHxqBVdUGo7No94='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M1nMHzvwDnHYRP/XJ2bhK1PpSaLv8VGU7WL/z9TRZ3g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -83,6 +83,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 .referencia{font-size:13px;color:var(--suave);border-top:1px solid var(--borde);margin-top:14px;padding-top:8px}
 #tab-proyeccion{overflow-wrap:anywhere}
 #usuario{overflow-wrap:anywhere;min-width:0}
+#barra[hidden]{display:none}
 #barra > .fila{max-width:100%}
 #tab-proyeccion [hidden]{display:none}
 #tab-proyeccion label{min-width:0}
@@ -107,7 +108,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio <span id="version">v1.5</span></h1>
+  <h1>Gestión del ejercicio <span id="version">v1.6</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -989,6 +990,7 @@ function aviso(texto, malo){
 function setEstado(texto, malo){ var e = $('estado'); e.textContent = texto || ''; e.className = malo ? 'mal' : ''; }
 function mostrarLogin(msg, malo){
   $('barra').hidden = true; $('app').hidden = true; $('login').hidden = false;
+  $('usuario').textContent = '';
   var la = $('login-aviso'); la.textContent = msg || ''; la.hidden = !msg; la.className = 'aviso' + (malo ? ' mal' : '');
   setEstado('');
 }
@@ -1225,8 +1227,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.5). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.5';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.6). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.6';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
