@@ -202,6 +202,9 @@ jobs:
       - name: "Faenas de INAC (ficha de la PC y movil, Campo sin cambios, ventana de la PC, padron sin la columna faena)"
         run: node tests/probar_faenas_inac.js
 
+      - name: "Caravanas disponibles del SNIG (Buscar caravana, Recaravanear, ventana de la PC; Pone Chico no; tabla con error)"
+        run: node tests/probar_caravanas_disponibles.js
+
       - name: "Reportes de campo (Infraestructura / Capin Annoni) -- GPS de un toque, tocar el mapa, marcar resuelto, sincronizado"
         run: node tests/probar_infraestructura.js la-vuelta-pc/index.html la-vuelta-movil/index.html maria-laura-pc/index.html maria-laura-movil/index.html pone-chico-pc/index.html pone-chico-movil/index.html
 
