@@ -257,6 +257,24 @@ La regla de carga bloquea solo estos casos (mensaje en el cartel del modal):
 Test: `tests/probar_recaravaneo.js` (en el workflow). Números de versión y fecha: el encabezado muestra `v<versión> · dd/mm/aaaa`, con
 la fecha de la config (`fechaVersion*`), nunca del reloj.
 
+### Caravanas disponibles del SNIG (22/12/2026, a pedido de Pedro, `CONFIG.caravanasHabilitado`: La Vuelta y María Laura)
+
+Caravanas que el SNIG entregó al productor y todavía **no se colocaron**. Las lee el Lector entrando como productor
+(`snig_hermes.py caravanas-disponibles`, solo lectura: Registro en línea › Trabajar con entregas) y las publica en la tabla
+`caravanas_disponibles` (SQL `scripts/caravanas/caravanas_disponibles.sql`; una foto por campo y propietario, `propietario` =
+nombre del bastón, nunca el DICOSE). La app **solo lee** y nunca bloquea nada:
+- **🔎 Buscar caravana**: una caravana que no está en el padrón pero sí entre las disponibles dice "🏷️ … es una caravana
+  disponible, sin colocar" con propietario, fecha de entrega y caja (y "de hace más de un año" si `DISPONIBLE_VIEJA_DIAS`). Un
+  animal del padrón con `ultima_lectura` que sigue disponible: "⚠ Falta registrarla en el SNIG" arriba de la ficha.
+- **🔁 Recaravanear**: la caravana nueva disponible dice "✓ … es una caravana disponible del SNIG"; una que no figura avisa que
+  se revise el número (se puede guardar igual).
+- **PC, 🏷️ Caravanas disponibles** (Herramientas › Consultar y 🐄 Hacienda): lista del campo, primero las que el bastón ya leyó
+  (cruce con el padrón por `buscarCaravanasLote`).
+- Puntos de código: `cargarDisponibles()` (cache de 10 min, `traerTodo` con desempate `caravana`), `disponibleDe`,
+  `cartelDisponibleHTML`, `abrirCaravanasDisponibles`. Sin tabla, sin señal o sin clave: queda vacía y todo sigue como antes.
+  Sin copia sin señal (no viaja con el padrón).
+- Test: `tests/probar_caravanas_disponibles.js` (en el workflow).
+
 ## Propietario del SNIG (9/11/2026)
 
 A pedido de Pedro: el propietario sale del SNIG, animal por animal. Está en La Vuelta y María Laura (`CONFIG.propietarioSnig`, objeto con `mapaDuenos`). Pone Chico lo tiene apagado (`false`): tiene SNIG pero todavía no está operativo.
