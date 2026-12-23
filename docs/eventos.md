@@ -119,9 +119,9 @@ Registros del establecimiento (no tocan el stock):
 | `entore_tacto` | `{id, ts?, entoreId, fecha, clase, categoria?, prenadas, vacias, obs?, usuario}`; `clase` = `diagnostico_iatf` o `final` (otra clase se descarta); tacto a mano; no modifica stock |
 | `entore_tacto_editado` | snapshot igual a `entore_tacto`; reemplaza el tacto por id |
 | `entore_tacto_eliminado` | `{id, ts?}`; tombstone por id |
-| `tarea_creada` | `{id, ts, temaGrupo, tema, tipo, fechaPrevista, potrero?, puntoId?, puntoNombre?, cadaDias?, obs?, usuario?}`; crea una tarea pendiente |
-| `tarea_editada` | snapshot igual a `tarea_creada`; reemplaza los datos por id; solo la PC puede editar o deshacer una tarea hecha (`fechaHecha:null`) |
-| `tarea_hecha` | `{id, ts, fechaHecha, siguiente?:{id, serieId, serieN, fechaPrevista}, usuario?}`; marca la tarea hecha; entre acciones concurrentes gana la primera por `(ts, event_id)` |
+| `tarea_creada` | `{id, ts, temaGrupo, tema, tipo, fechaPrevista, potrero?, puntoId?, puntoNombre?, cadaDias?, responsable?, obs?, usuario?}`; crea una tarea pendiente; `responsable` = nombre de "Quién soy" de quien la tiene que hacer |
+| `tarea_editada` | snapshot igual a `tarea_creada`; reemplaza los datos por id; sin la clave `responsable` (versión vieja) conserva el anterior, `null` lo saca; solo la PC puede editar o deshacer una tarea hecha (`fechaHecha:null`) |
+| `tarea_hecha` | `{id, ts, fechaHecha, siguiente?:{id, serieId, serieN, fechaPrevista}, quien?, nota?, usuario?}`; marca la tarea hecha; `quien` = quién la hizo, `usuario` = quién la marcó; entre acciones concurrentes gana la primera por `(ts, event_id)` |
 | `tarea_eliminada` | `{id, ts}`; conserva tombstone por id para impedir que una creación o edición anterior la resucite |
 | `reporte_programado` | `{id, ts, fechaPrevista}`; agrega una fecha prevista a un reporte de infraestructura ya existente, sin duplicar sus datos ni sus fotos |
 
@@ -144,6 +144,7 @@ Registros del establecimiento (no tocan el stock):
 | `reporte_foto` | `{id, fotoId, path, momento, fecha}` (foto del reporte ya subida a Storage, bucket `fotos-reportes`; `path` = `<establecimiento>/<id>/<fotoId>.jpg`, `momento` = `reporte` o `resuelto`) |
 | `punto_foto` | `{id, fotoId, path, momento, fecha}` (foto de un punto —aguada, manga, corral, embarcadero…— ya subida al mismo bucket; `id` = id del punto `pt_…`, `momento` = `registro`) |
 | `muerte_foto` | `{id, fotoId, path, momento, fecha}` (foto de una muerte ya subida al mismo bucket; `id` = `event_id` del evento `muerte` o `muerte_desaparecido`, `momento` = `registro`) |
+| `tarea_foto` | `{id, fotoId, path, momento, fecha}` (foto de una tarea hecha ya subida al mismo bucket; `id` = id de la tarea, en `path` el `#` de una serie va como `_`; `momento` = `hecha`) |
 | `proximo_confirmado` | `{id}` |
 
 **Esquila → Carpeta Verde (previsto, todavía no se traduce).** Hoja `14 - Lana & Cueros`: esquila de vellón → filas 6–12 por categoría adulta (D bultos, F cabezas, G kg); esquila de `Corderos/as` → fila 16; `limpieza` → fila 17 «Otra (descole, desoje)», sin sumar cabezas; `punta_quemada` → fila 15 (Barriga) y `otros` → fila 17, a confirmar con Pedro; la esquila más temprana del ejercicio → L5 y `modalidad` → L7. El costo (latas × precio) no pasa a la Carpeta: entra por la caja de Zureo.
@@ -182,7 +183,7 @@ caravanas que llegan de un dispositivo remoto se aceptan solo si ya son `id8` v�
 eventos: se lee para extraer EID/IDE, usando VID/IDV si la columna EID/IDE está vacía, y rellenar el formulario.
 
 Los eventos de tareas no modifican stock. La opción está disponible en PC y móvil completa de La Vuelta y María Laura
-(`CONFIG.manejo=true`); Pone Chico la mantiene oculta y Campo no agrega pantalla. `detalle.id` identifica la tarea y
+(`CONFIG.manejo=true`); Pone Chico la mantiene oculta. Campo las muestra y las marca hechas desde el 23/12/2026, sin crearlas ni editarlas. `detalle.id` identifica la tarea y
 cada evento tiene su propio `event_id`. Las acciones llevan `detalle.ts` ISO y se ordenan por `(ts,event_id)`. Si
 `tarea_hecha` llega antes del alta, se conserva hasta que llegue la tarea. En completados concurrentes gana el primero;
 la PC puede deshacerlo enviando `tarea_editada` con `fechaHecha:null`.
@@ -203,7 +204,7 @@ La columna `potrero` de `eventos_sync` usa el nombre del establecimiento; el lot
 relacionan con puntos de agua por `puntoId` y alimentan su resumen e historial.
 
 Los campos remotos se limpian con `limpiarTextoRemoto` y se limitan antes de guardarse: `temaGrupo` 40, `tipo` 80,
-`tema` 160, `obs` 500, `potrero`/`puntoId`/`puntoNombre` 80 y `usuario` 80 caracteres.
+`tema` 160, `obs` 500, `potrero`/`puntoId`/`puntoNombre` 80 `responsable`, `quien` y `usuario` 80 caracteres; `nota` 500.
 
 ## Correcciones
 

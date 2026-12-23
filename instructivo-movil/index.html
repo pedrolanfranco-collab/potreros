@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: móvil completa <span class="ver" data-version="la-vuelta">5.7</span></li>
-    <li><b>María Laura</b>: móvil completa <span class="ver" data-version="maria-laura">5.7</span></li>
-    <li><b>Pone Chico</b>: móvil completa <span class="ver" data-version="pone-chico">4.4</span></li>
+    <li><b>La Vuelta</b>: móvil completa <span class="ver" data-version="la-vuelta">5.8</span></li>
+    <li><b>María Laura</b>: móvil completa <span class="ver" data-version="maria-laura">5.8</span></li>
+    <li><b>Pone Chico</b>: móvil completa <span class="ver" data-version="pone-chico">4.5</span></li>
   </ul>
   <p class="nota">La versión de tu celular está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.76</b>). Si tu número es más viejo, abrí la app con señal y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>✅ Tareas con responsable</b> <span class="campo">(La Vuelta y María Laura)</span>: elegís quién hace cada tarea y filtrás por persona. El empleado la ve en su app Campo y la marca hecha, con foto si quiere. Además, los días que faltan ahora se cuentan bien: antes una tarea aparecía vencida casi un mes antes. Ver <a href="#tareas">✅ Tareas</a>.</li>
     <li><b>🏷️ Caravanas disponibles</b> <span class="campo">(La Vuelta y María Laura)</span>: <span class="b">🔎 Buscar caravana</span> dice si una caravana es una de las que el SNIG entregó y todavía no se colocó (con la fecha de entrega), o si el bastón ya la leyó y falta registrarla en el SNIG. <span class="b">🔁 Recaravanear</span> avisa si la caravana nueva no figura entre las disponibles. Ver <a href="#caravana">🔎 Buscar caravana</a>.</li>
     <li><b>🥩 Faena en la ficha de Buscar caravana</b> <span class="campo">(La Vuelta y María Laura)</span>: si el animal se faenó y el frigorífico lo informó a INAC, la ficha muestra el recuadro <b>🥩 Faena (INAC)</b> con la carcasa, los dientes, la tipificación y el rendimiento al campo. Ver <a href="#caravana">🔎 Buscar caravana</a>.</li>
     <li><b>🌦️ Clima: el pronóstico primero</b> <span class="campo">(La Vuelta y María Laura)</span>: el panel 🌦️ Clima ahora empieza por <b>🌦️ Pronóstico (Yr)</b> (lluvia de las próximas 24, 48 y 72 horas y los próximos días). Después vienen los avisos de INUMET y lo medido en INIA. Si un aviso toca todos los potreros, dice <b>todos los potreros del mapa</b> en vez de la lista entera. Ver <a href="#clima">🌦️ Clima</a>.</li>
@@ -572,15 +573,16 @@
 
 <div class="fn" id="tareas">
   <h3>✅ Tareas</h3>
-  <p class="para">Para qué sirve: ordenar los trabajos futuros, consultar qué está pendiente y compartir los cambios entre equipos. <span class="campo">Disponible en PC y móvil completa de La Vuelta y María Laura; Pone Chico no tiene esta opción y Campo no cambia.</span></p>
+  <p class="para">Para qué sirve: ordenar los trabajos futuros, consultar qué está pendiente y compartir los cambios entre equipos. <span class="campo">Disponible en PC y móvil completa de La Vuelta y María Laura; Campo las ve y las marca hechas; Pone Chico no tiene esta opción.</span></p>
   <p>En PC abrí <span class="b">🛠 Herramientas › Consultar › ✅ Tareas</span> o la sección Tareas del menú izquierdo. En el celular abrí <span class="b">🛠 Herramientas › ✅ Tareas</span>.</p>
   <ol class="pasos">
     <li>Elegí el <b>Tema</b>: Ganado, Infraestructura, Mantenimiento u Otras. Después seleccioná el tipo correspondiente. Con <b>Otra…</b>, escribí una descripción.</li>
     <li>Indicá la <b>fecha prevista</b>. El potrero y el punto son opcionales; el punto puede ser una aguada o instalación ya guardada. Agregá observaciones si sirven para quien hará el trabajo.</li>
+    <li>Elegí el <b>Responsable</b> (opcional). La lista trae los nombres de <span class="b">👤 Quién soy</span> que ya cargaron algo; con <b>Otro nombre…</b> lo escribís. Tiene que ser el mismo nombre que esa persona puso en su celular, así le aparece en <b>Mías</b>.</li>
     <li>Para una tarea periódica, completá <b>Repetir cada (días)</b> con un número de 1 a 730. Cada vez que se marque cumplida, la app creará una sola próxima tarea de la serie.</li>
     <li>Tocá <b>Guardar tarea</b>. El cronograma ordena primero por fecha; las vencidas aparecen en rojo, las que vencen dentro de 15 días en ocre y las que no tienen fecha al final. El botón indica cuántas están vencidas.</li>
   </ol>
-  <p>Desde PC o móvil completa podés marcar una tarea como cumplida. En la PC también se puede editar, borrar o deshacer una marca de cumplimiento.</p>
+  <p>Desde PC o móvil completa podés marcar una tarea como cumplida. En la PC también se puede editar, borrar o deshacer una marca de cumplimiento. El historial dice quién la hizo, con su nota y sus fotos.</p>
   <h4>Reportes de infraestructura</h4>
   <p>Los reportes que ya están en <span class="b">🔧 Infraestructura</span> aparecen en Tareas con su foto y el botón <span class="b">🗺 Ver en el mapa</span>. Elegí <b>Programar un reporte de infraestructura</b> para fijar la fecha prevista. <span class="b">✓ Cumplida</span> usa la resolución habitual del reporte y conserva la foto del arreglo; no crea una copia de la tarea.</p>
   <h4>Aguadas e instalaciones</h4>

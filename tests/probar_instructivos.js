@@ -50,12 +50,12 @@ const PAGINAS = [
     variante: c => c + '-movil-campo',
     encabezado: (v, f) => `<div class="sub">v${v} · ${f}</div>`,
     excepciones: SOLO_PC,
-    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-recaravanear': 'recaravaneo', 'btn-insumos': 'insumos', 'btn-bano': 'bano' },
+    ocultoPorConfig: { 'btn-caravana': 'caravanasHabilitado', 'btn-recaravanear': 'recaravaneo', 'btn-insumos': 'insumos', 'btn-bano': 'bano', 'btn-tareas': 'manejo' },
     /* lo que la tabla "Según tu campo" de esta página da por hecho */
     esperado: {
-      'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, completarCsvBaston: true, caravanasHabilitado: true,  duenoLabel: 'Firma', padronOffline: true },
-      'maria-laura': { claveCampo: true, insumos: true,  bano: true, completarCsvBaston: false, caravanasHabilitado: true,  duenoLabel: 'Dueño', padronOffline: true },
-      'pone-chico':  { claveCampo: true, insumos: false, bano: false, completarCsvBaston: false, caravanasHabilitado: false, duenoLabel: 'Dueño', padronOffline: false },
+      'la-vuelta':   { claveCampo: true, insumos: true,  bano: true, manejo: true, completarCsvBaston: true, caravanasHabilitado: true,  duenoLabel: 'Firma', padronOffline: true },
+      'maria-laura': { claveCampo: true, insumos: true,  bano: true, manejo: true, completarCsvBaston: false, caravanasHabilitado: true,  duenoLabel: 'Dueño', padronOffline: true },
+      'pone-chico':  { claveCampo: true, insumos: false, bano: false, manejo: false, completarCsvBaston: false, caravanasHabilitado: false, duenoLabel: 'Dueño', padronOffline: false },
     },
   },
   {
@@ -228,7 +228,7 @@ async function levantar(archivo, enLinea, cache) {
     }
     const cajaNovedades = (pagina.match(/id="novedades"[\s\S]*?<\/div>/) || [''])[0];   // solo la caja, no un <li> cualquiera más abajo
     chequear('hay una sección "Novedades de esta versión" con al menos un renglón', /<h2>Novedades de esta versión<\/h2>/.test(cajaNovedades) && /<li>/.test(cajaNovedades));
-    if (P.id === 'campo') chequear('Campo aclara que Eventos, Tareas y Calendario son de las apps completas', /Eventos de manejo,.*Tareas y.*Calendario[\s\S]*?Esta app Campo no incluye esas ventanas/.test(cajaNovedades));
+    if (P.id === 'campo') chequear('Campo aclara que Eventos y Calendario son de las apps completas', /Eventos de manejo y.*Calendario[\s\S]*?Esta app Campo no incluye esas ventanas/.test(cajaNovedades));
     chequear('el <title> dice que es el instructivo', /<title>Instructivo de [^<]+<\/title>/.test(pagina));
 
     // ---- 3. Enlaces internos ----

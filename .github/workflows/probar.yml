@@ -251,6 +251,9 @@ jobs:
       - name: "Etapa 3 — Tareas: cronograma, repetición, reportes, aguadas, sync y visibilidad por campo"
         run: node tests/probar_tareas.js
 
+      - name: "Tareas en Campo y responsable (23/12/2026) -- mías y sin responsable, marcar hecha con quién, nota y foto, versiones viejas y cuenta de días"
+        run: node tests/probar_tareas_campo.js
+
       - name: "Etapa 4 — Calendario mensual de eventos y tareas"
         run: node tests/probar_calendario.js
 
