@@ -2,8 +2,8 @@
 
 Página que lleva el ejercicio ganadero de La Vuelta y María Laura: existencias propias, balance por categoría,
 carga por mes, pendientes y los datos que se cargan a mano del año. Calcula todo desde los eventos que cargan las apps
-de potreros (`eventos_sync`) y el stock (`stock_potreros`). **Solo escribe** en `gestion_parametros` y
-`gestion_tramo_manual`; el resto es lectura.
+de potreros (`eventos_sync`) y el stock (`stock_potreros`). La página escribe en `gestion_parametros`,
+`gestion_tramo_manual`, `gestion_proy_saldo` y `gestion_proy_linea`.
 
 ## Dónde está y cómo entrar
 
@@ -22,7 +22,7 @@ abre la última versión vista; los datos NO se guardan en el equipo: sin señal
 ## Cada cambio de la página sube la versión de sw.js y del pie
 
 Cualquier cambio publicado en `gestion/` sube la versión en **dos lugares a la vez**: `CACHE` en `sw.js`
-(`gestion-v1.3`) y `VERSION_PAGINA` en `index.html` (que se muestra como "Gestión v1.3" en el pie). Si no se sube,
+(`gestion-v1.4`) y `VERSION_PAGINA` en `index.html` (que se muestra como "Gestión v1.4" en el pie). Si no se sube,
 los celulares con la app instalada siguen con la versión vieja. La prueba `tests/probar_gestion_pagina.js` falla si no coinciden.
 
 ## Qué muestra cada pestaña
@@ -36,6 +36,10 @@ los celulares con la app instalada siguen con la versión vieja. La prueba `test
   categoría.
 - **Carga por mes:** UG total, UG ajena y UG/ha de cada mes cerrado.
 - **Pendientes:** eventos que el cálculo no pudo aplicar, agrupados por motivo. Se corrigen en la app de potreros, no acá.
+- **Proyección:** caja en US$ de toda la empresa (La Vuelta y María Laura propia) a 19 meses desde el actual.
+  Se carga al abrir la pestaña. Lee gastos y cuotas de `gestion_proy_base`, toma el stock propio de ambos campos
+  y permite guardar saldos y agregar o sacar movimientos. El cálculo vive en `gestion/proyeccion.js`.
+  La carga de gastos y cuotas está documentada en `scripts/gestion/README.md`.
 - **Datos del año:** parámetros del ejercicio (factor de lana, pesos por categoría), tramo manual del 1/jul al arranque,
   y las cifras que no vienen de eventos (vacas entoradas, ovejas encarneradas).
 
