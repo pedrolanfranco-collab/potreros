@@ -5,19 +5,23 @@
  * Uso:  node template/importar_red_agua.js <monitor_infra_....json> <dd/mm/aaaa>
  *
  * El .json sale de "Exportar JSON" en el Monitor (el del panel: es la copia buena). La fecha es la del export: la app la
- * muestra, porque esto es una foto y no se actualiza sola. Escribe template/configs/la-vuelta-red-agua.json; después hay
- * que subir versionPc y correr generar.js.
+ * muestra. Es la foto de respaldo: en el Panel de gestión la app lee sola los datos del Monitor. Escribe
+ * template/configs/la-vuelta-red-agua.json; después hay que subir versionPc y correr generar.js.
  */
 const fs = require('fs');
 const path = require('path');
 
-const TIPOS = {llave_agua: 'llave', llave_t: 'llave', llave_x: 'llave', valvula_retencion: 'retencion', tanque: 'tanque'};
-const redondear = n => Math.round(n * 1e6) / 1e6;
-const metros = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
-
+// Autocontenida a propósito: generar.js copia el texto de esta función en la PC de La Vuelta (`convertirRedAgua`), que la
+// usa para leer lo que el Monitor guarda en el mismo navegador. No usar acá nada de afuera de la función.
 function convertir(datos, fecha) {
+  const TIPOS = {llave_agua: 'llave', llave_t: 'llave', llave_x: 'llave', valvula_retencion: 'retencion', tanque: 'tanque'};
+  const redondear = n => Math.round(n * 1e6) / 1e6;
+  const metros = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
   const elems = new Map(Object.values(datos.elems || {}).filter(e => e && e.geom && e.geom.type === 'Point').map(e => [e.id, e]));
-  const punto = e => [redondear(e.geom.lat), redondear(e.geom.lng)];
+  const punto = e => {
+    if (!Number.isFinite(e.geom.lat) || !Number.isFinite(e.geom.lng)) throw new Error(`la pieza ${e.id} no tiene bien el lugar`);
+    return [redondear(e.geom.lat), redondear(e.geom.lng)];
+  };
   const canios = [];
   (datos.conns || []).forEach(c => {
     if (c.net !== 'agua' || c.from === c.to) return;
@@ -41,7 +45,9 @@ function convertir(datos, fecha) {
     } else piezas.push(p);
   });
   if (!canios.length || !piezas.length) throw new Error('el archivo no trae caños o piezas: ¿es el export del Monitor?');
-  return {fecha, canios, piezas};
+  // el movimiento más nuevo del Monitor: dice cuál de dos copias es la más nueva
+  const ultimoCambio = (datos.hist || []).reduce((max, h) => (h && typeof h.ts === 'string' && h.ts > max ? h.ts : max), '');
+  return {fecha, ultimoCambio, canios, piezas};
 }
 
 if (require.main === module) {
@@ -53,7 +59,7 @@ if (require.main === module) {
   const red = convertir(JSON.parse(fs.readFileSync(archivo, 'utf8')), fecha);
   const salida = path.join(__dirname, 'configs', 'la-vuelta-red-agua.json');
   const lista = xs => '[\n' + xs.map(x => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]';
-  fs.writeFileSync(salida, `{\n  "fecha": ${JSON.stringify(red.fecha)},\n  "canios": ${lista(red.canios)},\n  "piezas": ${lista(red.piezas)}\n}\n`);
+  fs.writeFileSync(salida, `{\n  "fecha": ${JSON.stringify(red.fecha)},\n  "ultimoCambio": ${JSON.stringify(red.ultimoCambio)},\n  "canios": ${lista(red.canios)},\n  "piezas": ${lista(red.piezas)}\n}\n`);
   console.log(`escrito: ${salida} (${red.canios.length} caños, ${red.piezas.length} piezas)`);
 }
 

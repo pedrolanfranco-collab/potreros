@@ -152,6 +152,11 @@ function generar(templateText, config, variant) {
   // El dato va solo en la app que lo usa; el nombre del archivo es cosa del generador y no viaja en ninguna.
   const { redAguaArchivo, ...configApp } = config;
   if (redAgua) configApp.redAgua = redAgua;
+  if (redAgua) {
+    const { convertir } = require('./importar_red_agua.js');
+    if (!texto.includes('// __CONVERTIR_RED_AGUA__\n')) throw new Error('falta el marcador __CONVERTIR_RED_AGUA__ en el template');
+    texto = texto.replace('// __CONVERTIR_RED_AGUA__\n', () => `const convertirRedAgua = ${convertir.toString().replace(/\r\n/g, '\n')};\n`);
+  }
   const configJson = JSON.stringify(configApp);
   texto = texto.replace('<script>\n', `<script>\nconst CONFIG = ${configJson};\n`);
 
