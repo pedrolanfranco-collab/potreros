@@ -31,7 +31,9 @@ function levantar(archivo, guardado={}){
   win.supabase = {createClient:()=>null};
   win.alert=()=>{}; win.confirm=()=>true; win.HTMLElement.prototype.scrollIntoView=()=>{};
   const codigo = [...win.document.querySelectorAll('script')].map(s=>s.textContent).join('\n');
-  try { win.eval(codigo+';window.__popup=popupRedAguaHTML;window.__estado=()=>JSON.stringify(estado);window.__config=CONFIG;'); } catch(e){ errores.push(e.stack); }
+  try { win.eval(codigo+';window.__popup=popupRedAguaHTML;window.__estado=()=>JSON.stringify(estado);window.__config=CONFIG;window.__origen=()=>_redAguaDatos.origen;'); } catch(e){ errores.push(e.stack); }
+  win.__escrituras = []; const poner = win.Storage.prototype.setItem;
+  win.Storage.prototype.setItem = function(k,v){ win.__escrituras.push(k); return poner.call(this,k,v); };
   const enRed = () => [...win.__enMapa].filter(c => c.op && c.op.pane === 'red-agua');
   return {win, errores, enRed, btn: win.document.getElementById('btn-capa-red')};
 }
@@ -64,9 +66,46 @@ console.log('\n=== la-vuelta-pc ===');
   chequear('recuerda que estaba prendida', !otra.errores.length && otra.enRed().length === total, otra.errores.join('|') || otra.enRed().length);
 }
 
+console.log('\n=== datos vivos del Monitor (localStorage mhe_v1) ===');
+{
+  const pt = (id, type, lat, extra={}) => ({id, type, cod:id, name:'n'+id, on:true, geom:{type:'Point', lat, lng:-55.4}, ...extra});
+  const monitor = (abierta, ts='2027-01-05T12:00:00.000Z', extra={}) => JSON.stringify({elems:{a:pt('A','tanque',-31.4), c:pt('LL','llave_agua',-31.41,{on:abierta, ...extra})},
+    conns:[{id:1,from:'A',to:'LL',net:'agua'}], hist:[{ts:'2026-01-01T00:00:00.000Z'},{ts}]});
+  const total = red.canios.length * 2 + red.piezas.length;
+  const abrir = v => levantar('la-vuelta-pc/index.html', {la_vuelta_capa_red_agua:'1', ...(v == null ? {} : {mhe_v1:v})});
+  const llave = a => a.enRed().find(c => c.popup && c.popup.includes('LL'));
+
+  const a = abrir(monitor(true));
+  chequear('usa el Monitor: 1 caño (2 trazos) y 2 piezas', !a.errores.length && a.enRed().length === 4, a.errores.join('|') || a.enRed().length);
+  chequear('el cartelito dice que es del Monitor y cuándo', /Datos del Monitor de esta PC\. Último cambio: 05\/01\/2027/.test(llave(a).popup), llave(a).popup);
+  const cambiar = v => { a.win.localStorage.setItem('mhe_v1', v); a.win.dispatchEvent(new a.win.StorageEvent('storage', {key:'mhe_v1', newValue:v})); };
+  cambiar(monitor(false, '2027-01-06T12:00:00.000Z'));
+  chequear('una llave que se cierra se ve sola, sin duplicar', a.enRed().length === 4 && llave(a).popup.includes('🔴 Cerrada') && llave(a).op.fillColor === '#dc2626', llave(a).popup);
+  const mismo = llave(a); a.win.dispatchEvent(new a.win.Event('focus'));
+  chequear('sin cambios no redibuja', llave(a) === mismo, 'redibujó');
+  a.btn.click(); cambiar(monitor(true, '2027-01-07T12:00:00.000Z'));
+  chequear('apagada: un cambio no dibuja nada', a.enRed().length === 0, a.enRed().length);
+  a.btn.click();
+  chequear('al prender toma lo último', llave(a).popup.includes('🟢 Abierta'), llave(a).popup);
+  cambiar('{roto');
+  chequear('si se rompe con el mapa abierto, vuelve a la foto', a.enRed().length === total && /No se pudieron leer/.test(a.win.__origen()), a.win.__origen());
+
+  for(const [nombre, valor, motivo] of [['sin Monitor', null, 'no hay datos'], ['texto roto', '{x', 'No se pudieron leer'], ['null', 'null', 'No se pudieron leer'], ['vacío', '{"elems":{},"conns":[],"hist":[]}', 'No se pudieron leer'],
+    ['una pieza sin lugar', monitor(true, undefined, {geom:{type:'Point', lat:null, lng:-55}}), 'No se pudieron leer'], ['más viejo que la foto', monitor(true, '2026-09-01T00:00:00.000Z'), 'más viejos']]){
+    const b = abrir(valor);
+    chequear(nombre + ': usa la foto y dice por qué', !b.errores.length && b.enRed().length === total && b.win.__origen().includes(motivo) && b.win.__origen().includes('Foto del ' + red.fecha), b.errores.join('|') || b.win.__origen());
+  }
+  const x = abrir(monitor(true, undefined, {name:'<img src=x>'}));
+  chequear('nombre del Monitor escapado', !llave(x).popup.includes('<img'), llave(x).popup);
+  const antes = monitor(true), w = abrir(antes); w.win.__escrituras.length = 0; w.btn.click(); w.btn.click();
+  chequear('nunca escribe en los datos del Monitor', w.win.__escrituras.length === 2 && !w.win.__escrituras.includes('mhe_v1') && w.win.localStorage.getItem('mhe_v1') === antes, w.win.__escrituras.join());
+  const html = fs.readFileSync('la-vuelta-pc/index.html','utf8');
+  chequear('en el código tampoco hay una escritura', !/(setItem|removeItem)\((MONITOR_KEY|'mhe_)/.test(html) && !html.includes('__CONVERTIR_RED_AGUA__'), 'hay');
+}
+
 console.log('\n=== las otras apps no llevan nada ===');
 for(const c of ['la-vuelta-movil','la-vuelta-movil-campo','maria-laura-pc','maria-laura-movil','maria-laura-movil-campo','pone-chico-pc','pone-chico-movil','pone-chico-movil-campo','la-vuelta-test'])
-  chequear(c, !/redAgua|btn-capa-red/.test(fs.readFileSync(c+'/index.html','utf8')), 'aparece la red');
+  chequear(c, !/redAgua|btn-capa-red|RED_AGUA/i.test(fs.readFileSync(c+'/index.html','utf8')), 'aparece la red');
 
 console.log('\n=== importar_red_agua.js ===');
 {
@@ -78,6 +117,7 @@ console.log('\n=== importar_red_agua.js ===');
   chequear('deja afuera lo eléctrico y los caños a sí mismos', r.canios.length === 1, r.canios.length);
   chequear('junta los tanques pegados y saca los bebederos', r.piezas.length === 3 && r.piezas[0].cod === 'a · b', JSON.stringify(r.piezas));
   chequear('pasa cerradas', r.piezas[1].salidasCerradas[0] === 'S1' && r.piezas[2].abierta === false, JSON.stringify(r.piezas));
+  chequear('guarda el último movimiento aunque no venga ordenado', convertir({...datos, hist:[{ts:'2026-01-01'},{ts:'2026-03-01'},{ts:'2026-02-01'}]},'x').ultimoCambio === '2026-03-01', '');
   let tiro = false; try{ convertir({elems:{},conns:[]},'x'); }catch(e){ tiro = true; }
   chequear('un archivo vacío da error', tiro, 'no avisó');
 }

@@ -7531,26 +7531,53 @@ Object.keys(CAPAS_PUNTO).forEach(t => {
 });
 actualizarBotonesCapas();
 // @redAgua:start
-/* Red de agua (23/12/2026, a pedido de Pedro): caños, llaves y tanques del Monitor Hidráulico, SOLO para mirar. Es una foto
-   (CONFIG.redAgua, la escribe template/importar_red_agua.js): no se actualiza sola, por eso cada cartelito lleva la fecha.
+/* Red de agua (23/12/2026, a pedido de Pedro): caños, llaves y tanques del Monitor Hidráulico, SOLO para mirar.
+   24/12/2026: el Monitor se publica en el mismo sitio, así que en el Panel de gestión comparten localStorage: se leen sus
+   datos (`mhe_v1`) y NUNCA se escriben. Si no están, no se entienden o son más viejos que la foto (CONFIG.redAgua, la
+   escribe template/importar_red_agua.js), se usa la foto. Cada cartelito dice de dónde sale el dato.
    Arranca apagada; la elección se recuerda en este equipo. Las capas se crean la primera vez que se prende. */
 const RED_AGUA_KEY = ESTABLECIMIENTO + '_capa_red_agua';
+const MONITOR_KEY = 'mhe_v1';
+// __CONVERTIR_RED_AGUA__
 let _redAguaCapas = null;
+let _redAguaTexto;   // lo último que se leyó del Monitor, para no redibujar si no cambió
+let _redAguaDatos = null;
+function leerRedAgua(){
+  let texto = null;
+  try{ texto = localStorage.getItem(MONITOR_KEY); }catch(e){}
+  if(_redAguaDatos && texto === _redAguaTexto) return false;
+  _redAguaTexto = texto;
+  const foto = motivo => ({...CONFIG.redAgua, origen: `${motivo} Foto del ${CONFIG.redAgua.fecha}.`});
+  if(!texto) _redAguaDatos = foto('Acá no hay datos del Monitor.');
+  else try{
+    const red = convertirRedAgua(JSON.parse(texto), '');
+    if(red.ultimoCambio < CONFIG.redAgua.ultimoCambio) _redAguaDatos = foto('El Monitor de acá tiene datos más viejos.');
+    else {
+      const cuando = new Date(red.ultimoCambio);
+      const fecha = isNaN(cuando) ? '' : ' Último cambio: ' + cuando.toLocaleString('es-UY', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:false}) + '.';
+      _redAguaDatos = {...red, origen: 'Datos del Monitor de esta PC.' + fecha};
+    }
+  }catch(e){
+    console.warn('red de agua: no se pudieron leer los datos del Monitor', e);
+    _redAguaDatos = foto('No se pudieron leer los datos del Monitor.');
+  }
+  return true;
+}
 let redAguaVisible = false;
 function popupRedAguaHTML(p){
   let estadoPieza = p.abierta ? '🟢 Abierta' : '🔴 Cerrada';
   if(p.abierta && p.salidasCerradas) estadoPieza = '🟡 Abierta, con cerrada: ' + p.salidasCerradas.map(esc).join(', ');
   return `<b>${esc(p.cod)}</b> · ${esc(p.nombre)}<br>${estadoPieza}${p.tipo === 'retencion' ? '<br>Deja pasar el agua hacia un solo lado' : ''}`
-    + `<br><span style="font-size:11px;color:#666;">Datos del ${esc(CONFIG.redAgua.fecha)}. Solo para ver: se cambia en el Monitor.</span>`;
+    + `<br><span style="font-size:11px;color:#666;">${esc(_redAguaDatos.origen)} Solo para ver: se cambia en el Monitor.</span>`;
 }
 function crearCapasRedAgua(){
   // arriba de los potreros (400), abajo de los globos de aguadas (600)
-  map.createPane('red-agua').style.zIndex = 450;
+  if(!map.getPane('red-agua')) map.createPane('red-agua').style.zIndex = 450;
   const capas = [];
   // primero todos los bordes blancos y después el celeste, así un caño no corta a otro
-  [{color:'#fff', weight:6}, {color:'#0ea5e9', weight:3}].forEach(estilo => CONFIG.redAgua.canios.forEach(c =>
+  [{color:'#fff', weight:6}, {color:'#0ea5e9', weight:3}].forEach(estilo => _redAguaDatos.canios.forEach(c =>
     capas.push(L.polyline([[c[0], c[1]], [c[2], c[3]]], {pane:'red-agua', opacity:1, interactive:false, ...estilo}))));
-  CONFIG.redAgua.piezas.forEach(p => {
+  _redAguaDatos.piezas.forEach(p => {
     const color = !p.abierta ? '#dc2626' : p.salidasCerradas ? '#eab308' : '#16a34a';
     const m = p.tipo === 'tanque'
       ? L.marker(p.en, {pane:'red-agua', icon: L.divIcon({className:'', iconSize:[0,0],
@@ -7564,7 +7591,10 @@ function crearCapasRedAgua(){
 function ponerRedAgua(visible){
   redAguaVisible = !!visible;
   try{ localStorage.setItem(RED_AGUA_KEY, redAguaVisible ? '1' : '0'); }catch(e){}
-  if(redAguaVisible && !_redAguaCapas) _redAguaCapas = crearCapasRedAgua();
+  if(redAguaVisible && (leerRedAgua() || !_redAguaCapas)){
+    (_redAguaCapas || []).forEach(c => map.removeLayer(c));
+    _redAguaCapas = crearCapasRedAgua();
+  }
   (_redAguaCapas || []).forEach(c => { if(redAguaVisible) c.addTo(map); else map.removeLayer(c); });
   const btn = document.getElementById('btn-capa-red');
   btn.title = 'Red de agua: ' + (redAguaVisible ? 'ON' : 'OFF');
@@ -7574,6 +7604,9 @@ function ponerRedAgua(visible){
 document.getElementById('btn-capa-red').addEventListener('click', e => { e.stopPropagation(); ponerRedAgua(!redAguaVisible); });
 document.getElementById('btn-capa-red').addEventListener('dblclick', e => e.stopPropagation());
 try{ if(localStorage.getItem(RED_AGUA_KEY) === '1') ponerRedAgua(true); }catch(e){ console.warn('red de agua', e); }
+// Con el mapa abierto, un cambio hecho en la ventana del Monitor se ve solo (y se repasa al volver a esta ventana).
+window.addEventListener('storage', e => { if(redAguaVisible && (e.key === MONITOR_KEY || e.key === null)) ponerRedAgua(true); });
+window.addEventListener('focus', () => { if(redAguaVisible) ponerRedAgua(true); });
 // @redAgua:end
 /* Lugar donde se encontró un animal muerto (formulario de muerte): se toca el mapa o, en el celular, se usa el GPS. */
 function pintarUbicMuerte(){
