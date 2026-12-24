@@ -375,6 +375,110 @@ def prueba_eliminar():
     chequear("una venta no se anula desde Hermes (codigo 1)", codigo == 1 and "se corrige desde la app" in err, err)
 
 
+def prueba_lluvia():
+    print("Lluvia (registro del establecimiento, no toca el stock)")
+    fake = FakeSupa()
+    codigo, out, err = correr(["lluvia", "--mm", "5", "--fecha", "12/12/2026"], fake)
+    chequear("simular la lluvia: codigo 0 sin POST", codigo == 0 and not fake.posts(), (codigo, err))
+    m = re.search(r"Evento que se cargaría en eventos_sync:\n(\{.*?\n\})", out, re.S)
+    ev = json.loads(m.group(1)) if m else None
+    chequear("tipo lluvia", ev and ev.get("tipo") == "lluvia", ev)
+    chequear("potrero = el establecimiento (placeholder, como la app)",
+             ev and ev.get("potrero") == "la_vuelta", ev)
+    chequear("detalle con mm y usuario", ev and ev["detalle"].get("mm") == 5.0
+             and ev["detalle"].get("usuario") == "Hermes", ev)
+    chequear("detalle.id con la forma de la app (h_<ms>_<6>)",
+             ev and re.match(r"^h_\d{13}_[0-9a-f]{6}$", ev["detalle"].get("id", "")), ev)
+    chequear("fecha dd/mm/aaaa", ev and ev.get("fecha_cliente") == "12/12/2026", ev)
+    cola = out.split("Stock del potrero")[-1] if "Stock del potrero" in out else ""
+    chequear("no lista ningun potrero (una lluvia no toca el stock)", "→" not in cola, cola[:200])
+
+    fake = FakeSupa()
+    codigo, out, err = correr(["lluvia", "--mm", "3,5"], fake)
+    m = re.search(r"Evento que se cargaría en eventos_sync:\n(\{.*?\n\})", out, re.S)
+    ev = json.loads(m.group(1)) if m else None
+    chequear("acepta la coma decimal (3,5 -> 3.5)", ev and ev["detalle"].get("mm") == 3.5, ev)
+
+    for malo, motivo in (("-1", "negativo"), ("ocho", "no numerico"), ("900", "imposible")):
+        fake = FakeSupa()
+        codigo, out, err = correr(["lluvia", "--mm", malo], fake)
+        chequear("mm %s (%s): codigo 1 sin POST" % (malo, motivo), codigo == 1 and not fake.posts(),
+                 (codigo, err))
+
+    fake = FakeSupa()
+    codigo, out, err = correr(["lluvia", "--mm", "5", "--fecha", "12/12/2026", "--aplicar", "--si"], fake)
+    chequear("aplicar la lluvia: 1 POST", codigo == 0 and len(fake.posts()) == 1, (codigo, fake.posts()))
+    if fake.posts():
+        cuerpo = cuerpo_post(fake)
+        chequear("el POST es un evento lluvia con v y usuario",
+                 cuerpo.get("tipo") == "lluvia" and cuerpo["detalle"].get("v") == CE.VERSION_DETALLE
+                 and cuerpo["detalle"].get("usuario") == CE.USUARIO, cuerpo)
+        chequear("dispositivo hermes-script y sin creado_en",
+                 cuerpo.get("dispositivo") == "hermes-script" and "creado_en" not in cuerpo, cuerpo)
+
+
+def prueba_venta():
+    print("Venta (resta del stock; un evento por categoria, como la app)")
+    stock = [fila("la_vuelta", "23", "Vacas de invernada", "Pedro Lanfranco", 32),
+             fila("la_vuelta", "23", "Vaquillona de invernada", "Pedro Lanfranco", 9),
+             fila("la_vuelta", "23", "Vaca de invernada", "Silvia Dutra", 1)]
+
+    def argv_venta(dueno="Pedro Lanfranco", guia="D724778",
+                   cats=("Vacas de invernada:29", "Vaquillona de invernada:9")):
+        a = ["venta", "--potrero", "23", "--dueno", dueno, "--guia", guia, "--fecha", "24/12/2026"]
+        for c in cats:
+            a += ["--categoria", c]
+        return a
+
+    base = argv_venta()
+
+    fake = FakeSupa(stock=stock)
+    codigo, out, err = correr(base, fake)
+    chequear("simular la venta: codigo 0 sin POST", codigo == 0 and not fake.posts(), (codigo, err))
+    eventos = re.findall(r"Evento que se cargaría en eventos_sync:\n(\{.*?\n\})", out, re.S)
+    chequear("un evento por categoria (2)", len(eventos) == 2, len(eventos))
+    evs = [json.loads(e) for e in eventos]
+    chequear("tipo venta en los dos y potrero 23",
+             all(e["tipo"] == "venta" and e["potrero"] == "23" for e in evs), evs)
+    chequear("cantidades y categorias",
+             [(e["detalle"]["categoria"], e["detalle"]["cantidad"]) for e in evs]
+             == [("Vacas de invernada", 29), ("Vaquillona de invernada", 9)], evs)
+    chequear("guia, dueno y usuario en el detalle",
+             all(e["detalle"]["guia"] == "D724778" and e["detalle"]["dueno"] == "Pedro Lanfranco"
+                 and e["detalle"]["usuario"] == "Hermes" for e in evs), evs)
+    chequear("sin el bloque fin (lo agrega la app)", all("fin" not in e["detalle"] for e in evs), evs)
+    chequear("efecto: 32 -> 3 y 9 -> 0, total 42 -> 4",
+             "Vacas de invernada de Pedro Lanfranco: 32 → 3" in out
+             and "Vaquillona de invernada de Pedro Lanfranco: 9 → 0" in out
+             and "*Total: 42 → 4 animales*" in out, out)
+    chequear("la firma que no se toca queda igual (Silvia 1 → 1)",
+             "Vaca de invernada de Silvia Dutra: 1 → 1" in out, out)
+
+    fake = FakeSupa(stock=stock)
+    codigo, out, err = correr(base + ["--aplicar", "--si"], fake)
+    posts = fake.posts()
+    chequear("aplicar: 2 POST y codigo 0", codigo == 0 and len(posts) == 2, (codigo, len(posts)))
+    chequear("los dos van a eventos_sync", all(p["ruta"] == "eventos_sync" for p in posts), posts)
+    if posts:
+        c = posts[0]["cuerpo"]
+        chequear("columnas exactas (sin creado_en ni fin)",
+                 set(c.keys()) == {"event_id", "establecimiento", "dispositivo", "tipo", "potrero", "detalle",
+                                   "fecha_cliente"}, sorted(c.keys()))
+        chequear("detalle con las claves de la app",
+                 set(c["detalle"].keys()) == {"categoria", "dueno", "cantidad", "precio", "contraparte", "guia",
+                                              "obs", "v", "usuario"}, sorted(c["detalle"].keys()))
+
+    for argv, motivo in ((argv_venta(dueno="Pedro"), "dueno corto (no esta en la lista del campo)"),
+                         (argv_venta(guia="724778"), "guia sin la D"),
+                         (argv_venta(cats=("Vacas de invernada:29", "Vacas de invernada:9")),
+                          "categoria repetida"),
+                         (argv_venta(cats=("Vacas de invernada:99", "Vaquillona de invernada:9")),
+                          "mas vacas de las que hay")):
+        fake = FakeSupa(stock=stock)
+        codigo, out, err = correr(argv, fake)
+        chequear("%s: codigo 1 sin POST" % motivo, codigo == 1 and not fake.posts(), (codigo, err))
+
+
 def prueba_clave_y_transporte():
     print("Clave del campo y transporte real (pedir) con urlopen falso")
     capturas = []
@@ -460,6 +564,8 @@ def main():
     prueba_muerte_y_dueno()
     prueba_respuestas()
     prueba_eliminar()
+    prueba_lluvia()
+    prueba_venta()
     prueba_clave_y_transporte()
     print("")
     if fallas:

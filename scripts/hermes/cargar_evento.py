@@ -11,6 +11,8 @@ Subcomandos:
     mover       movimiento entre potreros, una o varias categorias (un evento movimiento_multi)
     nacimiento  suma animales a un potrero
     muerte      resta animales (en Terneros hay que decir si es de temporada o marcado)
+    lluvia      anota los milimetros de lluvia del establecimiento (no toca el stock)
+    venta       venta de animales: resta del potrero (un evento `venta` por categoria, como la app)
     eliminar    anula un nacimiento, muerte o movimiento_multi por su event_id (un evento correccion)
 
 SIEMPRE SIMULA por defecto: valida, muestra el JSON exacto del evento y el efecto en el stock, y no
@@ -49,6 +51,7 @@ TIPOS_ELIMINABLES = ("nacimiento", "muerte", "movimiento_multi")
 GRUPOS_TERNERO = ("temporada", "marcado")
 REGEX_FECHA = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 REGEX_CARAVANA = re.compile(r"^\d{8,}$")
+REGEX_GUIA = re.compile(r"^D\d{6,}$", re.I)
 
 
 class Rechazo(Exception):
@@ -208,6 +211,26 @@ def construir_mover(args, est, fecha, filas):
         "Movimiento %s → %s" % (origen, destino)
 
 
+def construir_lluvia(args, est, fecha, filas):
+    """Lluvia del establecimiento: `lluvia` NO toca el stock (es un registro, no un movimiento).
+
+    El detalle es el de la app: `{id, mm, usuario}` (docs/eventos.md). La columna `potrero` no aplica a
+    una lluvia, pero `eventos_sync` siempre espera un valor: la app manda el propio establecimiento como
+    placeholder (`enviarEvento('lluvia', ESTABLECIMIENTO, ...)`), asi que aca se hace lo mismo.
+    """
+    try:
+        mm = float(str(args.mm).replace(",", "."))
+    except (TypeError, ValueError):
+        raise Rechazo("los milimetros tienen que ser un numero (llego %r)" % (args.mm,))
+    if mm < 0:
+        raise Rechazo("los milimetros no pueden ser negativos")
+    if mm > 500:
+        raise Rechazo("%s mm es imposible en una lluvia: revisar el dato" % mm)
+    detalle = {"id": "h_" + str(int(datetime.datetime.now().timestamp() * 1000)) + "_" + uuid.uuid4().hex[:6],
+               "mm": mm}
+    return evento(est, "lluvia", est, detalle, fecha), [], "Lluvia de %s mm el %s" % (("%g" % mm), fecha)
+
+
 def construir_nacimiento(args, est, fecha, filas):
     pot = resolver_potrero(est, args.potrero, filas)
     cat = resolver_categoria(args.categoria)
@@ -235,6 +258,49 @@ def construir_muerte(args, est, fecha, filas):
         raise Rechazo("--grupo-ternero solo se usa con la categoría Terneros")
     return evento(est, "muerte", pot, detalle, fecha), [(pot, cat, dueno, -n)], \
         "Muerte -%d %s en %s" % (n, cat, pot)
+
+
+def construir_venta(args, est, fecha, filas):
+    """Venta de animales (sale del stock): el evento `venta` de la app (docs/eventos.md).
+
+    El detalle de la app es `{categoria, dueno, cantidad, precio, contraparte, guia, obs}` y la app manda
+    **un evento por categoria** (asi quedan las ventas en `eventos_sync`), por eso aca tambien: cada
+    `--categoria CAT:N` arma su propio evento.
+    """
+    pot = resolver_potrero(est, args.potrero, filas)
+    dueno = resolver_dueno(est, args.dueno)
+    if not args.categoria:
+        raise Rechazo("falta --categoria CAT:N")
+    guia = (args.guia or "").strip() or None
+    if guia is not None and not REGEX_GUIA.match(guia):
+        raise Rechazo("la guia tiene que ser D seguido de numeros, p. ej. D724778 (llego %r)" % (args.guia,))
+    if args.precio is not None:
+        try:
+            precio = float(str(args.precio).replace(",", "."))
+        except (TypeError, ValueError):
+            raise Rechazo("el precio tiene que ser un numero (USD por cabeza)")
+        if precio <= 0:
+            raise Rechazo("el precio tiene que ser mayor que 0")
+    else:
+        precio = None
+    eventos, ops, vistos, total = [], [], set(), 0
+    for texto in args.categoria:
+        if ":" not in texto:
+            raise Rechazo("--categoria tiene que ser CAT:N (llego %r)" % texto)
+        nombre_cat, cant = texto.rsplit(":", 1)
+        cat = resolver_categoria(nombre_cat)
+        if cat in vistos:
+            raise Rechazo("la categoria %s esta repetida" % cat)
+        vistos.add(cat)
+        n = cantidad_valida(cant)
+        total += n
+        detalle = {"categoria": cat, "dueno": dueno, "cantidad": n, "precio": precio,
+                   "contraparte": args.contraparte or None, "guia": guia, "obs": args.obs or None}
+        eventos.append(evento(est, "venta", pot, detalle, fecha))
+        ops.append((pot, cat, dueno, -n))
+    titulo = "Venta -%d animal(es)%s en %s%s" % (total, texto_firma(est, dueno), pot,
+                                                 (" (guia %s)" % guia) if guia else "")
+    return eventos, ops, titulo
 
 
 def buscar_original(est, event_id, pedir_fn):
@@ -298,18 +364,21 @@ def construir_eliminar(args, est, fecha, filas, orig):
 
 
 # ---------------------------------------------------------------- simular / escribir
-def mostrar_simulacion(est, evento_, stock_antes, stock_despues, ops, titulo):
+def mostrar_simulacion(est, eventos, stock_antes, stock_despues, ops, titulo):
     print("SIMULACIÓN (no se escribió nada). %s — %s" % (titulo, CS.ESTABLECIMIENTOS[est]["nombre"]))
-    print("Evento que se cargaría en eventos_sync:")
-    print(json.dumps(evento_, ensure_ascii=False, indent=2))
+    if isinstance(eventos, dict):
+        eventos = [eventos]
+    for evento_ in eventos:
+        print("Evento que se cargaría en eventos_sync:")
+        print(json.dumps(evento_, ensure_ascii=False, indent=2))
     print("")
     print("Stock del potrero (según stock_potreros: es la foto que publican las apps, puede estar atrasada):")
     potreros = []
     for potrero, _cat, _dueno, _delta in ops:
         if potrero not in potreros:
             potreros.append(potrero)
-    origen = evento_.get("potrero")
-    destino = (evento_.get("detalle") or {}).get("destino")
+    origen = eventos[0].get("potrero")
+    destino = (eventos[0].get("detalle") or {}).get("destino")
     for potrero in potreros:
         rol = ""
         if destino and destino != origen:
@@ -401,8 +470,20 @@ def main(argv=None):
                     help="obligatorio con Terneros: temporada o marcado")
     mu.add_argument("--caravana", default=None, help="opcional, 8 dígitos o más")
 
+    ll = sub.add_parser("lluvia", parents=[comunes], help="milimetros de lluvia del establecimiento (no toca el stock)")
+    ll.add_argument("--mm", required=True, help="milimetros caidos (se acepta coma o punto)")
+
     el = sub.add_parser("eliminar", parents=[comunes], help="anula un evento por su event_id")
     el.add_argument("--event-id-original", required=True, help="event_id del evento que se anula")
+
+    ve = sub.add_parser("venta", parents=[comunes], help="venta de animales (sale del stock)")
+    ve.add_argument("--potrero", required=True, help="potrero del que salen")
+    ve.add_argument("--categoria", action="append", metavar="CAT:N",
+                    help="categoría y cantidad, p. ej. \"Vacas:29\" (una por evento, como la app)")
+    ve.add_argument("--dueno", default=None)
+    ve.add_argument("--guia", default=None, help="guía de traslado, p. ej. D724778 (opcional)")
+    ve.add_argument("--precio", default=None, help="USD por cabeza (opcional; si no se da queda null)")
+    ve.add_argument("--contraparte", default=None, help="comprador (opcional)")
 
     args = ap.parse_args(argv)
     est = args.establecimiento
@@ -419,6 +500,10 @@ def main(argv=None):
             evento_, ops, titulo = construir_nacimiento(args, est, fecha, filas)
         elif args.cmd == "muerte":
             evento_, ops, titulo = construir_muerte(args, est, fecha, filas)
+        elif args.cmd == "lluvia":
+            evento_, ops, titulo = construir_lluvia(args, est, fecha, filas)
+        elif args.cmd == "venta":
+            evento_, ops, titulo = construir_venta(args, est, fecha, filas)
         else:
             evento_, ops, titulo = construir_eliminar(args, est, fecha, filas, original)
         antes = mapa_stock(filas)
@@ -439,7 +524,8 @@ def main(argv=None):
     if not args.si and not pedir_confirmacion():
         print("No se cargó: no se escribió SI.")
         return 1
-    return escribir(est, evento_, pedir)
+    codigos = [escribir(est, e, pedir) for e in (evento_ if isinstance(evento_, list) else [evento_])]
+    return max(codigos) if codigos else 0
 
 
 if __name__ == "__main__":
