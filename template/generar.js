@@ -143,10 +143,16 @@ function generar(templateText, config, variant) {
   // Panel del clima (motor de Cloudflare): lo tienen las apps con climaUrl (La Vuelta, María Laura y la copia de prueba).
   // Pone Chico no lo lleva: sin climaUrl el bloque @clima se quita entero.
   if (config.climaUrl) activos.push('clima');
+  // Red de agua del Monitor Hidráulico (botón "🚰 Red" del mapa): solo en la PC del campo que tiene su archivo (La Vuelta).
+  const redAgua = esPc && config.redAguaArchivo ? require(path.join(__dirname, 'configs', config.redAguaArchivo)) : null;
+  if (redAgua) activos.push('redAgua');
 
   let texto = stripMarkers(templateText, activos);
 
-  const configJson = JSON.stringify(config);
+  // El dato va solo en la app que lo usa; el nombre del archivo es cosa del generador y no viaja en ninguna.
+  const { redAguaArchivo, ...configApp } = config;
+  if (redAgua) configApp.redAgua = redAgua;
+  const configJson = JSON.stringify(configApp);
   texto = texto.replace('<script>\n', `<script>\nconst CONFIG = ${configJson};\n`);
 
   texto = texto.replace('__TITULO__', config.titulo);
