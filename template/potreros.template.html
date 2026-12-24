@@ -892,6 +892,9 @@
       <div class="capas-puntos">
         <button id="btn-capa-agua" style="background:#3f6b8f;" title="Aguadas: ON" aria-pressed="true">💧 Aguadas</button>
         <button id="btn-capa-instalacion" style="background:#7a5236;" title="Instalaciones: ON" aria-pressed="true">🚧 Instal.</button>
+<!-- @redAgua:start -->
+        <button id="btn-capa-red" class="capa-off" style="background:#0369a1;" title="Red de agua: OFF" aria-pressed="false">🚰 Red</button>
+<!-- @redAgua:end -->
       </div>
 <!-- @pc:start -->
       <div id="mapa-pintar-control">
@@ -7527,6 +7530,51 @@ Object.keys(CAPAS_PUNTO).forEach(t => {
   document.getElementById(CAPAS_PUNTO[t].boton).addEventListener('dblclick', e => e.stopPropagation());
 });
 actualizarBotonesCapas();
+// @redAgua:start
+/* Red de agua (23/12/2026, a pedido de Pedro): caños, llaves y tanques del Monitor Hidráulico, SOLO para mirar. Es una foto
+   (CONFIG.redAgua, la escribe template/importar_red_agua.js): no se actualiza sola, por eso cada cartelito lleva la fecha.
+   Arranca apagada; la elección se recuerda en este equipo. Las capas se crean la primera vez que se prende. */
+const RED_AGUA_KEY = ESTABLECIMIENTO + '_capa_red_agua';
+let _redAguaCapas = null;
+let redAguaVisible = false;
+function popupRedAguaHTML(p){
+  let estadoPieza = p.abierta ? '🟢 Abierta' : '🔴 Cerrada';
+  if(p.abierta && p.salidasCerradas) estadoPieza = '🟡 Abierta, con cerrada: ' + p.salidasCerradas.map(esc).join(', ');
+  return `<b>${esc(p.cod)}</b> · ${esc(p.nombre)}<br>${estadoPieza}${p.tipo === 'retencion' ? '<br>Deja pasar el agua hacia un solo lado' : ''}`
+    + `<br><span style="font-size:11px;color:#666;">Datos del ${esc(CONFIG.redAgua.fecha)}. Solo para ver: se cambia en el Monitor.</span>`;
+}
+function crearCapasRedAgua(){
+  // arriba de los potreros (400), abajo de los globos de aguadas (600)
+  map.createPane('red-agua').style.zIndex = 450;
+  const capas = [];
+  // primero todos los bordes blancos y después el celeste, así un caño no corta a otro
+  [{color:'#fff', weight:6}, {color:'#0ea5e9', weight:3}].forEach(estilo => CONFIG.redAgua.canios.forEach(c =>
+    capas.push(L.polyline([[c[0], c[1]], [c[2], c[3]]], {pane:'red-agua', opacity:1, interactive:false, ...estilo}))));
+  CONFIG.redAgua.piezas.forEach(p => {
+    const color = !p.abierta ? '#dc2626' : p.salidasCerradas ? '#eab308' : '#16a34a';
+    const m = p.tipo === 'tanque'
+      ? L.marker(p.en, {pane:'red-agua', icon: L.divIcon({className:'', iconSize:[0,0],
+          html:`<div style="background:#0369a1;color:#fff;border:2px solid #fff;border-radius:6px;font:700 11px Inter,sans-serif;padding:2px 5px;white-space:nowrap;display:inline-block;transform:translate(-50%,-50%);">${esc(p.cod)}</div>`})})
+      : L.circleMarker(p.en, {pane:'red-agua', radius:6, color:'#fff', weight:2, fillColor:color, fillOpacity:1, bubblingMouseEvents:false});
+    m.bindPopup(popupRedAguaHTML(p));
+    capas.push(m);
+  });
+  return capas;
+}
+function ponerRedAgua(visible){
+  redAguaVisible = !!visible;
+  try{ localStorage.setItem(RED_AGUA_KEY, redAguaVisible ? '1' : '0'); }catch(e){}
+  if(redAguaVisible && !_redAguaCapas) _redAguaCapas = crearCapasRedAgua();
+  (_redAguaCapas || []).forEach(c => { if(redAguaVisible) c.addTo(map); else map.removeLayer(c); });
+  const btn = document.getElementById('btn-capa-red');
+  btn.title = 'Red de agua: ' + (redAguaVisible ? 'ON' : 'OFF');
+  btn.setAttribute('aria-pressed', redAguaVisible ? 'true' : 'false');
+  btn.classList.toggle('capa-off', !redAguaVisible);
+}
+document.getElementById('btn-capa-red').addEventListener('click', e => { e.stopPropagation(); ponerRedAgua(!redAguaVisible); });
+document.getElementById('btn-capa-red').addEventListener('dblclick', e => e.stopPropagation());
+try{ if(localStorage.getItem(RED_AGUA_KEY) === '1') ponerRedAgua(true); }catch(e){ console.warn('red de agua', e); }
+// @redAgua:end
 /* Lugar donde se encontró un animal muerto (formulario de muerte): se toca el mapa o, en el celular, se usa el GPS. */
 function pintarUbicMuerte(){
   // los dos formularios (muerte: f-…, y "Dar muerte" de Desaparecidos: md-…) comparten el lugar elegido

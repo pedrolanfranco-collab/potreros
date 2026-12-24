@@ -242,6 +242,9 @@ jobs:
       - name: "PC: verde por satelite (23/12/2026) -- Pintar por Verde, foto por fecha, copia sin señal, respuestas raras; pone chico y moviles sin la opcion"
         run: node tests/probar_verde_satelite.js
 
+      - name: "La Vuelta PC: red de agua (23/12/2026) -- boton Red, caños, llaves y tanques del Monitor, solo para mirar; las otras 8 apps sin nada"
+        run: node tests/probar_red_agua.js
+
       - name: "Eventos de manejo por lote y animal (5/11/2026) -- sincronizacion, caravanas Datamars y mapa"
         run: node tests/probar_eventos_manejo.js
 

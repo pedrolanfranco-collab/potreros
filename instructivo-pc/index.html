@@ -114,7 +114,7 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.12</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.13</span></li>
     <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.11</span></li>
     <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.8</span></li>
   </ul>
@@ -124,6 +124,7 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
+    <li><b>🚰 Red</b> <span class="campo">(La Vuelta)</span>: botón nuevo arriba del mapa. Muestra los caños, las llaves y los tanques del Monitor Hidráulico. Ver <a href="#mapa-red">🚰 Red de agua</a>.</li>
     <li><b>⬇ PDF: Planilla sanitaria</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo en <span class="b">⬇ Exportar ›</span>. Arma los tratamientos con las columnas de la planilla del MGAP, para copiarlos a la oficial. Ver <a href="#exportar">⬇ Exportar</a>.</li>
     <li><b>✅ Tareas con responsable</b> <span class="campo">(La Vuelta y María Laura)</span>: elegís quién hace cada tarea y filtrás por persona. El empleado la ve en su app Campo y la marca hecha, con foto si quiere. Además, los días que faltan ahora se cuentan bien: antes una tarea aparecía vencida casi un mes antes. Ver <a href="#tareas">✅ Tareas</a>.</li>
     <li><b>🛰 Verde (satélite)</b> <span class="campo">(La Vuelta y María Laura)</span>: opción nueva en <b>Pintar por</b>. Pone en el mapa una foto de satélite que muestra qué partes de cada potrero están más verdes y cuáles menos. Se puede elegir la fecha de la foto. Ver <a href="#mapa-verde">🛰 Verde (satélite)</a>.</li>
@@ -131,8 +132,6 @@
     <li><b>📈 Pasto estimado</b> <span class="campo">(La Vuelta)</span>: el cartelito del potrero muestra un renglón <b>“Estimado &lt;mes&gt;”</b> con cuánto va a crecer el pasto el mes actual; en <b>Pintar por</b> aparece la opción <b>Pasto estimado</b>; y en <b>📊 Ranking de pasto</b> hay una vista nueva, <b>Próximos meses</b>, con el mes actual y los 5 siguientes. Ver <a href="#ranking-pasto">📊 Ranking de pasto</a>.</li>
     <li><b>🥩 Faenas INAC: comparar con las tropas de antes</b> <span class="campo">(La Vuelta y María Laura)</span>: arriba de las tropas sale la tabla <b>Promedio por categoría</b> (kilos en pie, kilos de carcasa y rendimiento por cabeza). Al abrir una tropa, cada lote tiene la columna <b>vs. antes</b>: cuántos kilos de carcasa y cuántos puntos de rendimiento dio de más o de menos que los lotes anteriores de su categoría (verde, mejor; rojo, peor). Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
     <li><b>🥩 Faenas INAC y faena en la ficha</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🥩 Faenas INAC</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda). Muestra una fila por tropa faenada, con sus cabezas, su carcasa y sus rendimientos; tocando el número de tropa se ven sus lotes y sus animales. En 🔎 Buscar caravana, un animal faenado muestra el recuadro <b>🥩 Faena (INAC)</b>. Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
-    <li><b>🌦️ Clima: el pronóstico primero</b> <span class="campo">(La Vuelta y María Laura)</span>: el panel 🌦️ Clima ahora empieza por <b>🌦️ Pronóstico (Yr)</b> (lluvia de las próximas 24, 48 y 72 horas y los próximos días). Después vienen los avisos de INUMET y lo medido en INIA. Si un aviso toca todos los potreros, dice <b>todos los potreros del mapa</b> en vez de la lista entera. Ver <a href="#clima">🌦️ Clima</a>.</li>
-    <li><b>🌦️ Clima</b> <span class="campo">(La Vuelta y María Laura)</span>: avisos de INUMET en el mapa, pronóstico, lluvia medida en INIA y comparación con la lluvia anotada en el campo. Ver <a href="#clima">🌦️ Clima</a>.</li>
   </ul>
 </div>
 
@@ -928,6 +927,13 @@
   <h3>🛰 Verde (satélite)</h3>
   <p class="para">En La Vuelta y María Laura. Con <span class="b">Pintar por › Verde (satélite)</span>, el mapa muestra adentro de cada potrero las partes <span class="b">más verdes</span> (verde oscuro) y las <span class="b">menos verdes</span> (marrón). Al lado se elige la fecha de la foto. Los colores quieren decir lo mismo en todas las fechas, así que se pueden comparar.</p>
   <p class="para">El cartelito del potrero dice el <span class="b">verde</span> promedio (más cerca de 1 es más verde), su parte más floja y su parte mejor, y cuánto era en una foto de al menos 25 días antes. La PC de Pedro busca fotos nuevas todos los días y usa solo las que casi no tienen nubes sobre el campo: puede pasar más de una semana sin una foto nueva. Lo que tapaba una nube queda sin color. Ojo: los árboles también salen verdes, y no dice cuántos kilos de pasto hay. Sin señal, muestra la última foto que se miró.</p>
+</div>
+
+<div class="fn" id="mapa-red">
+  <h3>🚰 Red de agua</h3>
+  <p class="para">Solo en La Vuelta. El botón <span class="b">🚰 Red</span>, arriba del mapa, prende y apaga los caños (líneas celestes), las llaves (puntos) y los tanques (carteles con su código). Arranca apagado.</p>
+  <p class="para">La llave es <span class="b">verde</span> si está abierta, <span class="b">roja</span> si está cerrada y <span class="b">amarilla</span> si está abierta pero tiene una salida cerrada. Tocala para ver su código, su nombre y la fecha de los datos.</p>
+  <p class="para">Es solo para mirar. Los cambios se hacen en el Monitor Hidráulico y no llegan solos acá.</p>
 </div>
 
 <div class="fn" id="ranking-pasto">
