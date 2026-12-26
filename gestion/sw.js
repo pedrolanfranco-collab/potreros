@@ -8,7 +8,7 @@
 //
 // Estrategia de la app shell: primero la red (así una versión nueva llega apenas hay señal) y, si no hay red,
 // la copia guardada. CACHE se sube en cada cambio de la página, igual que la versión al lado del título (ver LEEME.md).
-const CACHE = 'gestion-v1.8';
+const CACHE = 'gestion-v1.9';
 // Prefijo de las cachés de ESTA app. Todas las apps de potreros comparten origen: solo se borran las cachés
 // propias de versiones viejas, nunca las de las otras apps.
 const PREFIJO = CACHE.replace(/[0-9.]+$/, '');

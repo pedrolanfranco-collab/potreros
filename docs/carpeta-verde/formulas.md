@@ -21,7 +21,9 @@ queda marcada **[decisión]** para que Pedro la confirme o la cambie.
   replica el piso de la app (ver `motor.md`).
 - **Especies**: bovino y ovino entran en producción y resultados. Los equinos cuentan solo en la carga (UG) y, si se
   venden, como venta **[decisión]**.
-- **SP** = superficie de pastoreo en ha (`gestion_parametros`). Todos los "por ha" dividen por SP.
+- **SP** = superficie de pastoreo en ha. Con tenencia cargada, para la dotación se toma la superficie del cierre
+  de cada mes y para los indicadores anuales por hectárea se usa la superficie ponderada por días (§4).
+  Si no hay renglones sin anular, se usa la superficie de `gestion_parametros` o, si falta, la de los potreros.
 - `P_ini(c)`, `P_fin(c)` = peso promedio de la categoría `c` al 1/jul y al 30/jun (kg). `$_ini(c)`, `$_fin(c)` = precio
   de valoración (US$/kg en pie) en esas fechas. Los cuatro son parámetros del ejercicio.
 - `P_med(c)` = (`P_ini(c)` + `P_fin(c)`) / 2: peso para lo que no se pesó (consumo, traslados, ventas o compras sin
@@ -93,7 +95,9 @@ Para cada mes `m` del ejercicio, `d_m` = último día del mes:
 ```
 S_m = stock reconstruido con los eventos de fecha_cliente ≤ d_m (aplicados en orden de creado_en)
 UG_m = Σ_potreros Σ_claves N × coefUG(categoría, d_m)  + extra de vacas con ternero
-Dotación = promedio de UG_m de los meses con datos ÷ SP
+ha_m = superficie vigente en d_m
+Dotación del mes = UG_m ÷ ha_m
+Dotación promedio = Σ UG_m ÷ Σ ha_m (meses cerrados con datos y ha_m > 0)
 ```
 
 - Se usa la **misma regla que la app**:
@@ -110,13 +114,27 @@ Dotación = promedio de UG_m de los meses con datos ÷ SP
 - **Meses antes del arranque** (2026-27: julio y agosto) se calculan por campo, no por potrero, con la existencia al
   1/jul más el tramo manual. Los ajenos de esos meses se toman iguales a los del arranque, marcados como estimados.
 
+### Superficie según la tenencia
+
+El campo propio, el arrendamiento tomado y el pastoreo tomado suman. El arrendamiento dado resta.
+El pastoreo dado aporta cero a la suma porque el campo sigue disponible. La entrada y la salida cuentan
+como días de uso. Si falta la salida, el renglón sigue vigente.
+
+La superficie ponderada del ejercicio suma, para cada renglón sin anular, sus hectáreas con signo por
+los días de uso dentro del ejercicio, dividido por los días del ejercicio (365 o 366). Una fracción
+inventada de 100 ha que entra el 1/1 en un ejercicio de 365 días aporta 100 × 181 ÷ 365 = 49,589 ha.
+Un contrato que cruza ejercicios aporta en cada uno los días que le corresponden.
+
+Con superficie mensual igual o menor que cero se muestra «falta superficie» y el mes queda fuera del
+promedio. La UG ajena del último cierre se divide por las hectáreas de ese cierre.
+
 ### Dotación por dueño en María Laura
 
 La superficie de pastoreo se reparte en tercios entre Silvia, Mili y Perico. Para cada mes cerrado se dividen
 las UG de cada uno por las hectáreas de su tercio. Las firmas Silvia y Silvia Dutra se suman en el mismo tercio.
 El extra de vaca con ternero sigue el reparto proporcional a las vacas de cada dueño en el potrero.
-Los demás dueños figuran aparte con sus UG y se incluyen en el total del campo. El promedio es el de las
-dotaciones de los meses cerrados con datos.
+Los demás dueños figuran aparte con sus UG y se incluyen en el total del campo. Para cada dueño,
+el promedio divide la suma de sus UG por la suma de sus hectáreas en los mismos meses que usa el campo.
 Los movimientos que solo corrigieron el dueño (`duenosCorregidos` en `gestion/generar.js`) cuentan acá desde el
 ingreso de los animales, el 11/9/2026 (decisión de Pedro, 25/12/2026). El balance, la UG ajena y las existencias
 siguen con la fecha real de la corrección.
@@ -166,6 +184,10 @@ Precio logrado      = Σ importe de ventas ÷ Σ kg vendidos (solo ventas con ki
 - **Precio de la lana**: el de la venta del ejercicio (importe de caja 4141 ÷ kg vendidos). Si no se vendió, un
   parámetro **[decisión]**.
 - **Inversiones, retiros y gastos de la familia no son costo.** La clase de cada código sale de `gestion_rubros`.
+- **Para los futuros resultados:** lo pagado por tomar campo en arrendamiento o pastoreo es renta. El pastoreo
+  cobrado (4172) es ingreso ganadero. El arrendamiento cobrado se computa como «otro ingreso», fuera del Producto
+  Bruto. Los importes pactados de Tenencia se muestran por separado de la caja de Zureo. En María Laura, los
+  resultados de Silvia por hectárea se dividen por su tercio de la superficie ponderada.
 - **[decisión]** Amortizaciones de mejoras y maquinaria: por ahora no entran. Se pueden agregar como parámetro anual.
 
 ## 7. Ejemplo hecho a mano (será la prueba automática)

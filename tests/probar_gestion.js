@@ -912,6 +912,47 @@ console.log('Dotación por dueño');
     G.conDuenosCorregidos(hs, null) === hs);
 }
 
+{
+  const base = {forma: 'propio', ha: '100', desde: DESDE, hasta: null};
+  const ejemplos = [
+    [base, 365],
+    [{...base, desde: '2027-01-01'}, 181],
+    [{...base, desde: '2026-10-01', hasta: '2026-12-31'}, 92],
+    [{...base, desde: '2025-07-01', hasta: '2026-12-31'}, 184]
+  ];
+  for (const [r, dias] of ejemplos) {
+    const e = G.haEfectivas([r], DESDE, HASTA);
+    chequear('Tenencia de 100 ha por ' + dias + ' días de 365',
+      G.diasDeUso(r, DESDE, HASTA) === dias && e.dias === 365 && e.filas[0].renglon === r &&
+      e.filas[0].dias === dias && cerca(e.filas[0].fraccion, dias / 365) && cerca(e.total, 100 * dias / 365));
+  }
+  const cruza = {...base, desde: HASTA, hasta: '2028-02-29'};
+  const segundo = G.haEfectivas([cruza], '2027-07-01', '2028-06-30');
+  chequear('Tenencia cruza ejercicios y el segundo tiene 366 días',
+    cerca(G.haEfectivas([cruza], DESDE, HASTA).total, 100 / 365) &&
+    segundo.dias === 366 && segundo.filas[0].dias === 244 && cerca(segundo.total, 100 * 244 / 366));
+  const dado = {...base, forma: 'arrendamiento_da', ha: 10, desde: DESDE, hasta: DESDE};
+  const pastoreo = {...base, forma: 'pastoreo_da'};
+  const anulado = {...base, anulado: true};
+  const lista = [base, dado, pastoreo, anulado];
+  const e = G.haEfectivas(lista, DESDE, HASTA);
+  chequear('Tenencia incluye ambos extremos; anulado no cuenta y pastoreo dado vale cero',
+    G.haVigentes(lista, DESDE) === 90 && G.haVigentes(lista, HASTA) === 100 &&
+    G.haVigentes(lista, '2026-06-30') === 0 && G.diasDeUso(dado, '2026-07-02', HASTA) === 0 &&
+    e.filas.length === 3 && e.filas[1].dias === 1 && cerca(e.filas[1].ha, -10 / 365) &&
+    e.filas[2].ha === 0 && cerca(e.total, 100 - 10 / 365));
+  chequear('Tenencia: lo que suma y se da entero queda en cero exacto, sin restos de decimales',
+    G.haVigentes([{...base, ha: '0.1'}, {...base, ha: '0.2'}, {...base, forma: 'arrendamiento_da', ha: '0.3'}], DESDE) === 0 &&
+    G.haVigentes([{...base, ha: '0.3'}, {...base, forma: 'arrendamiento_da', ha: '0.1'}, {...base, forma: 'arrendamiento_da', ha: '0.2'}], DESDE) === 0);
+  const toma = {...base, forma: 'arrendamiento_toma', precio: '20'};
+  chequear('Precio pactado en las tres unidades, cobrando o pagando con importe positivo',
+    G.rentaPactada({...toma, precio_unidad: 'usd_ha_anio'}, 0.5) === 1000 &&
+    G.rentaPactada({...toma, precio_unidad: 'usd_mes'}, 0.5) === 120 &&
+    G.rentaPactada({...dado, precio: 20, precio_unidad: 'usd_anio'}, 0.5) === 10 &&
+    G.rentaPactada({...base, precio: 20, precio_unidad: 'usd_anio'}, 1) === null &&
+    G.rentaPactada(dado, 1) === null);
+}
+
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }
 console.log('Gestión: todo OK.');

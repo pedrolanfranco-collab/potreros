@@ -57,6 +57,7 @@ cualquier campo; se había aceptado dado el modelo de amenaza —misma familia, 
 | `gestion_caja`, `gestion_rubros` (1/12/2026) | 🔑 | ❌ | ❌ | ❌ *(solo lectura para los usuarios de gestión; las escribe el script de la PC con la clave privada)* |
 | `gestion_proy_base` | 🔑 | ❌ | ❌ | ❌ *(lectura para usuarios de gestión habilitados; la carga de la PC usa la clave privada)* |
 | `gestion_proy_linea`, `gestion_proy_saldo` | 🔑 | 🔑 | 🔑 | ❌ *(RLS con `public.es_usuario_gestion()`; `anon` sin acceso. `service_role` tiene acceso completo a las tres tablas de proyección)* |
+| `gestion_tenencia` (26/12/2026) | 🔑 | 🔑 | 🔑 | ❌ *(RLS con `public.es_usuario_gestion()`. `anon` sin acceso. `service_role` tiene SELECT, INSERT, UPDATE y DELETE. SQL en `scripts/gestion/tenencia_tablas.sql`)* |
 
 `public.gestion_proy_reemplazar_base(jsonb)` reemplaza la base de gastos y cuotas en una transacción.
 Solo `service_role` tiene permiso de ejecución. Tablas y función se crean con `scripts/gestion/proyeccion_tablas.sql`.
