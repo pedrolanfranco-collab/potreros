@@ -16,12 +16,16 @@ Diseño completo en `docs/carpeta-verde/` (`diseno.md`, `formulas.md`, `efectos.
   Redirect URLs › Add URL: `https://pedrolanfranco-collab.github.io/potreros/gestion/`. Si falta, el enlace del mail
   lleva al Site URL (`localhost:3000`) y no abre nada.
 
-## Tenencia del campo (v1.9)
+## Tenencia del campo (v1.10)
 
 `tenencia_tablas.sql`: **corrido el 26/12/2026** (migración `gestion_tenencia`), con OK de Pedro, antes de publicar
 Gestión v1.9. La consulta final muestra los permisos por rol. `anon` queda sin acceso;
 `authenticated` puede leer, insertar y actualizar si está en la lista de Gestión, y `service_role`
 tiene además permiso de borrar.
+
+`tenencia_unidad_ha_mes.sql` habilita US$/ha/mes en la tabla existente. **Corrido el 26/12/2026** (migración
+`gestion_tenencia_unidad_ha_mes`), con OK de Pedro, antes
+de publicar Gestión v1.10. Para una instalación nueva, `tenencia_tablas.sql` ya incluye la unidad.
 
 `tenencia_tablas_deshacer.sql` elimina la tabla con sus datos. Antes de usarlo, retirar la versión de la página
 que consulta esa tabla y respaldar las filas.

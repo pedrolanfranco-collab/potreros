@@ -186,7 +186,8 @@ Precio logrado      = Σ importe de ventas ÷ Σ kg vendidos (solo ventas con ki
 - **Inversiones, retiros y gastos de la familia no son costo.** La clase de cada código sale de `gestion_rubros`.
 - **Para los futuros resultados:** lo pagado por tomar campo en arrendamiento o pastoreo es renta. El pastoreo
   cobrado (4172) es ingreso ganadero. El arrendamiento cobrado se computa como «otro ingreso», fuera del Producto
-  Bruto. Los importes pactados de Tenencia se muestran por separado de la caja de Zureo. En María Laura, los
+  Bruto. Los importes pactados de Tenencia se muestran por separado de la caja de Zureo. En US$/ha/mes,
+  el importe pactado es hectáreas × precio × 12 × fracción del ejercicio por días. En María Laura, los
   resultados de Silvia por hectárea se dividen por su tercio de la superficie ponderada.
 - **[decisión]** Amortizaciones de mejoras y maquinaria: por ahora no entran. Se pueden agregar como parámetro anual.
 
