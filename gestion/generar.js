@@ -12,9 +12,23 @@ const salida = path.join(__dirname, 'datos-campos.js');
 const CAMPOS = [
   { clave: 'la_vuelta', config: 'la-vuelta', duenosPropios: ['Pedro Lanfranco', 'Silvia Dutra', 'Fideicomiso', ''],
     // Superficie: 654 ha propias y 156 ha en pastoreo (dato de Pedro, Plan Agropecuario). Solo informativo en la página.
-    desgloseHa: { propia: 654, pastoreo: 156 } },
+    desgloseHa: { propia: 654, pastoreo: 156 }, reparto: null, duenosCorregidos: null },
   { clave: 'maria_laura', config: 'maria-laura', duenosPropios: ['Silvia', 'Silvia Dutra'],
-    desgloseHa: null },   // todo en pastoreo
+    desgloseHa: null,   // todo en pastoreo
+    reparto: [
+      { nombre: 'Silvia', duenos: ['Silvia', 'Silvia Dutra'], partes: 1 },
+      { nombre: 'Mili', duenos: ['Mili'], partes: 1 },
+      { nombre: 'Perico', duenos: ['Perico'], partes: 1 },
+    ],
+    // Movimientos del 9/11/2026 que solo corrigieron el dueño ("Pedro" -> Mili y Perico, según el SNIG). La dotación por
+    // dueño los toma desde el ingreso (decisión de Pedro, 25/12/2026). El balance y la carga siguen con la fecha real.
+    duenosCorregidos: { desde: '2026-09-11', eventos: [
+      'e219fda0-6a26-4bcb-a4ee-0dcd1ae871ae',
+      'a8644c33-3f4a-4c17-9337-02d879812dc3',
+      'd61cd220-d6d9-43fc-842d-a99218802288',
+      '7c62bd5b-5643-4d32-b461-fa96cdd342b4',
+      '233fd50e-9c69-427a-807b-891fbc9d76bd',
+    ] } },
 ];
 const CARGA_HASTA = '2026-09-30';
 
@@ -56,6 +70,8 @@ function campoDatos(c){
     duenosPropios: c.duenosPropios,
     cargaHasta: CARGA_HASTA,
     desgloseHa: c.desgloseHa,
+    reparto: c.reparto,
+    duenosCorregidos: c.duenosCorregidos,
     vacasPrenadasTemporada: cfg.vacasPrenadasTemporada || 0,
     ovejasEncarneradasTemporada: cfg.ovejasEncarneradasTemporada || 0,
   };

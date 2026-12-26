@@ -844,6 +844,74 @@ console.log('Prueba 31: lana: esquilas sin kg se cuentan aparte (no suman 0 como
 }
 
 console.log('');
+console.log('Dotación por dueño');
+{
+  const ug = G.ugDelMes({
+    A: {'Vacas||__proto__': 2, 'Vacas||constructor': 6, 'Terneros||Dalia': 2,
+      'Ovejas||Dalia': 20, 'Caballos||': 4, 'Toros||Alba': 2}
+  }, '2026-10-31');
+  // Dos terneros dan 0,4 UG extra, repartidas entre 2 y 6 vacas. Los terneros valen 0 en octubre.
+  chequear('extra de vaca con ternero repartido entre dos dueños', cerca(ug.porDueno.__proto__.total, 2.1) &&
+    cerca(ug.porDueno.constructor.total, 6.3));
+  const duenos = Object.values(ug.porDueno);
+  chequear('las UG por dueño suman el total', cerca(ug.total, 18.4) &&
+    cerca(duenos.reduce((s, d) => s + d.total, 0), ug.total));
+  const especies = {bovino: 11.4, ovino: 3, equino: 4};
+  Object.keys(especies).forEach(sp => {
+    chequear('las UG por dueño suman el total de ' + sp, cerca(ug.porEspecie[sp], especies[sp]) &&
+      cerca(duenos.reduce((s, d) => s + d.porEspecie[sp], 0), ug.porEspecie[sp]));
+  });
+
+  const reparto = [
+    {nombre: 'Primera', duenos: ['__proto__', 'constructor'], partes: 1},
+    {nombre: 'Dalia', duenos: ['Dalia'], partes: 1},
+    {nombre: 'Tercera', duenos: ['Tercera'], partes: 1}
+  ];
+  const d = G.dotacionPorDueno(ug, 300, reparto);
+  chequear('300 ha en tres partes de 100 ha, con las dos firmas de la primera sumadas',
+    d.filas.length === 3 && d.filas.every(f => f.ha === 100) &&
+    cerca(d.filas[0].total, 8.4) && cerca(d.filas[0].porEspecie.bovino, 8.4) && cerca(d.filas[0].ugHa, 0.084) &&
+    cerca(d.filas[1].porEspecie.ovino, 3) && cerca(d.filas[1].ugHa, 0.03));
+  chequear('el dueño del reparto sin animales tiene 0 UG y 0 UG/ha', d.filas[2].total === 0 && d.filas[2].ugHa === 0);
+  chequear('los demás dueños van aparte, en orden alfabético y sin superficie',
+    d.aparte.map(f => f.nombre).join(', ') === 'Alba, Sin asignar' &&
+    d.aparte.every(f => !('ha' in f) && !('ugHa' in f)) &&
+    d.aparte[0].porEspecie.bovino === 3 && d.aparte[1].porEspecie.equino === 4);
+  chequear('el total del campo incluye las UG de aparte',
+    d.total.ha === 300 && cerca(d.total.total, 18.4) && cerca(d.total.ugHa, 18.4 / 300) &&
+    Object.keys(especies).every(sp => cerca(d.total.porEspecie[sp], especies[sp])));
+  const desigual = G.dotacionPorDueno(ug, 300, [
+    {...reparto[0], partes: 2}, reparto[1], reparto[2]
+  ]);
+  chequear('las partes desiguales reciben 150, 75 y 75 ha',
+    desigual.filas.map(f => f.ha).join(',') === '150,75,75' &&
+    cerca(desigual.filas[0].ugHa, 0.056) && cerca(desigual.filas[1].ugHa, 0.04));
+  [0, null].forEach(ha => {
+    const sinHa = G.dotacionPorDueno(ug, ha, reparto);
+    chequear('hectáreas y UG/ha nulas con superficie ' + ha,
+      sinHa.filas.concat(sinHa.total).every(f => f.ha === null && f.ugHa === null));
+  });
+  chequear('sin reparto devuelve null', G.dotacionPorDueno(ug, 300, null) === null);
+
+  // 10 vacas entran como Alba el 5/9 y el 9/11 se corrige el dueño a Dalia: para la dotación son de Dalia desde el 5/9.
+  const hs = [
+    {eventId: 'e1', fecha: '2026-09-05', lugar: 'A', categoria: 'Vacas', dueno: 'Alba', delta: 10},
+    {eventId: 'e2', fecha: '2026-11-09', lugar: 'A', categoria: 'Vacas', dueno: 'Alba', delta: -10},
+    {eventId: 'e2', fecha: '2026-11-09', lugar: 'A', categoria: 'Vacas', dueno: 'Dalia', delta: 10},
+    {eventId: 'e3', fecha: '2026-11-09', lugar: 'A', categoria: 'Vacas', dueno: 'Dalia', delta: 1}
+  ];
+  const ugSep = l => G.ugDelMes(G.existencias(l, {}, '2026-09-30'), '2026-09-30');
+  const corr = G.conDuenosCorregidos(hs, {desde: '2026-09-05', eventos: ['e2']});
+  chequear('dueño corregido: las 10 UG de setiembre pasan de Alba a Dalia y el total no cambia',
+    cerca(ugSep(hs).porDueno.Alba.total, 10) && !ugSep(corr).porDueno.Alba &&
+    cerca(ugSep(corr).porDueno.Dalia.total, 10) && cerca(ugSep(corr).total, 10));
+  chequear('dueño corregido: no toca los hechos originales ni los otros eventos',
+    hs[1].fecha === '2026-11-09' && corr[3].fecha === '2026-11-09');
+  chequear('dueño corregido: nunca lleva un evento a una fecha posterior y sin lista devuelve los mismos hechos',
+    G.conDuenosCorregidos(hs, {desde: '2026-12-01', eventos: ['e1']})[0].fecha === '2026-09-05' &&
+    G.conDuenosCorregidos(hs, null) === hs);
+}
+
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }
 console.log('Gestión: todo OK.');

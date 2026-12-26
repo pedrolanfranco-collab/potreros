@@ -25,7 +25,7 @@ abre la última versión vista; los datos NO se guardan en el equipo: sin señal
 ## Cada cambio de la página sube la versión de sw.js y del título
 
 Cualquier cambio publicado en `gestion/` sube la versión en **dos lugares a la vez**: `CACHE` en `sw.js`
-(`gestion-v1.7`) y `VERSION_PAGINA` en `index.html` (que se muestra al lado del título, siempre a la vista). Si no se sube,
+(`gestion-v1.8`) y `VERSION_PAGINA` en `index.html` (que se muestra al lado del título, siempre a la vista). Si no se sube,
 los celulares con la app instalada siguen con la versión vieja. La prueba `tests/probar_gestion_pagina.js` falla si no coinciden.
 
 ## Qué muestra cada pestaña
@@ -38,6 +38,9 @@ los celulares con la app instalada siguen con la versión vieja. La prueba `test
   `stock_potreros`. Si lo que calcula la app no coincide con la foto de stock, el cuadre lo muestra categoría por
   categoría.
 - **Carga por mes:** UG total, UG ajena y UG/ha de cada mes cerrado.
+  En María Laura también muestra el detalle del último cierre y la dotación mes a mes, con su promedio.
+  Silvia, Mili y Perico tienen un tercio de la superficie cada uno. Los demás dueños figuran aparte con sus UG
+  y se incluyen en el total del campo.
 - **Pendientes:** eventos que el cálculo no pudo aplicar, agrupados por motivo. Se corrigen en la app de potreros, no acá.
 - **Proyección:** caja en US$ de toda la empresa (La Vuelta y María Laura propia) a 19 meses desde el actual.
   Se carga al abrir la pestaña. Lee gastos y cuotas de `gestion_proy_base`, toma el stock propio de ambos campos

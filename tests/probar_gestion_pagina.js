@@ -228,6 +228,12 @@ function abrir(o = {}){
   let pendiente401 = o.expira401Una ? 1 : 0;
   const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.github.io/potreros/gestion/' + (o.query || '') + (o.hash || ''), virtualConsole: vc,
     beforeParse(win){
+      if (o.hoy) {
+        const Fecha = win.Date;
+        win.Date = class extends Fecha {
+          constructor(...args){ super(...(args.length ? args : [o.hoy + 'T12:00:00'])); }
+        };
+      }
       win.addEventListener('error', e => errores.push('window.error: ' + e.message));
       if (o.sesion) win.sessionStorage.setItem('gestion_sesion', JSON.stringify(o.sesion));
       if (o.serviceWorker) Object.defineProperty(win.navigator, 'serviceWorker', { value: o.serviceWorker, configurable: true });
@@ -406,6 +412,7 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('la celda negativa (-8) se ve en rojo en el balance', negativas.includes('-8'), negativas.join(' | '));
   chequear('el balance cierra con las existencias', /El balance cierra/.test(texto(a, 'tab-existencias')), texto(a, 'tab-existencias').slice(0, 200));
   chequear('la Carga por mes tiene 12 filas', a.doc.querySelectorAll('#tab-carga tbody tr').length === 12);
+  chequear('La Vuelta no muestra tablas de dotación por dueño', !a.doc.querySelector('#dotacion-mes, #dotacion-anual'));
 
   // 7. Escritura de un parámetro: POST con merge-duplicates y on_conflict, fila de vuelta, y solo lo que cambió.
   $(a, 'p-superficie').value = '500';
@@ -871,6 +878,73 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   chequear('?campo=maria_laura: las lecturas van a María Laura (establecimiento=eq.maria_laura), no a La Vuelta',
     qML.llamadas.some(l => l.url.includes('eventos_sync') && l.url.includes('establecimiento=eq.maria_laura'))
     && !qML.llamadas.some(l => l.url.includes('eventos_sync') && l.url.includes('establecimiento=eq.la_vuelta')));
+
+  const datosDotacion = 'window.GESTION_CAMPOS = ' + JSON.stringify({...CAMPOS, maria_laura: {...CAMPOS.maria_laura,
+    seed: {Prueba: {animales: {'Vacas||Silvia': 50, 'Caballos||Silvia Dutra': 10, 'Ovejas||Mili': 200, 'Vacas||Teresa': 15}}}
+  }}) + ';';
+  const opcionesDotacion = {query: '?campo=maria_laura', sesion: sesionOk(), datos: datosDotacion,
+    params: [prm('superficie', 300, 2026, 'maria_laura')],
+    eventos: [ev('compra', 'Prueba', '15/10/2026', {categoria: 'Vacas', dueno: 'Mili', cantidad: 30}, 'maria_laura')]};
+  const dot = abrir({...opcionesDotacion, hoy: '2026-11-15'});
+  abiertas.push(dot);
+  await esperar(() => dot.doc.querySelector('#dotacion-anual'));
+  const filasDotacion = id => [...dot.doc.querySelectorAll('#' + id + ' tbody tr')]
+    .map(tr => [...tr.cells].map(td => td.textContent.trim()).join('|')).join('\n');
+  // 100 ha por dueño. En octubre Mili suma 30 UG vacunas a las 30 UG lanares de setiembre.
+  chequear('María Laura: detalle de octubre sobre 300 ha, con Teresa aparte',
+    /Último mes cerrado: oct 2026/.test(texto(dot, 'tab-carga')) &&
+    filasDotacion('dotacion-mes') === [
+      'Silvia|100,0|50,0|0,0|10,0|60,0|0,60', 'Mili|100,0|30,0|30,0|0,0|60,0|0,60',
+      'Perico|100,0|0,0|0,0|0,0|0,0|0,00', 'Teresa|aparte|15,0|0,0|0,0|15,0|—',
+      'Total|300,0|95,0|30,0|10,0|135,0|0,45'
+    ].join('\n'), filasDotacion('dotacion-mes'));
+  chequear('María Laura: solo setiembre y octubre, con promedio de los dos cierres',
+    filasDotacion('dotacion-anual') === ['sep 2026|0,60|0,30|0,00|0,35', 'oct 2026|0,60|0,60|0,00|0,45',
+      'Promedio|0,60|0,45|0,00|0,40'].join('\n'), filasDotacion('dotacion-anual'));
+  // Corrección de dueño del 9/11: Teresa -> Perico. En la dotación cuenta desde el 11/9; la tabla de arriba no cambia.
+  const correccionDueno = ev('movimiento_multi', 'Prueba', '09/11/2026', {destino: 'Prueba',
+    items: [{categoria: 'Vacas', categoriaDestino: 'Vacas', dueno: 'Teresa', duenoDestino: 'Perico', cantidad: 15}]}, 'maria_laura');
+  const datosCorregidos = JSON.parse(datosDotacion.slice(datosDotacion.indexOf('{'), -1));
+  datosCorregidos.maria_laura.duenosCorregidos = {desde: '2026-09-11', eventos: [correccionDueno.event_id]};
+  const cor = abrir({...opcionesDotacion, hoy: '2026-11-15', eventos: opcionesDotacion.eventos.concat(correccionDueno),
+    datos: 'window.GESTION_CAMPOS = ' + JSON.stringify(datosCorregidos) + ';'});
+  abiertas.push(cor);
+  await esperar(() => cor.doc.querySelector('#dotacion-anual'));
+  const filasCor = [...cor.doc.querySelectorAll('#dotacion-anual tbody tr')].map(tr => [...tr.cells].map(td => td.textContent.trim()).join('|')).join('\n');
+  chequear('dueño corregido: Perico tiene las 15 UG de Teresa en los dos meses',
+    filasCor === ['sep 2026|0,60|0,30|0,15|0,35', 'oct 2026|0,60|0,60|0,15|0,45', 'Promedio|0,60|0,45|0,15|0,40'].join('\n') &&
+    !/Teresa/.test(texto(cor, 'tab-carga')), filasCor);
+  // De propio (Silvia) a ajeno (Perico): si la corrección se usara fuera de la dotación, cambiarían la UG ajena, el
+  // balance o las existencias. Se compara la misma página con y sin duenosCorregidos.
+  const propioAAjeno = ev('movimiento_multi', 'Prueba', '09/11/2026', {destino: 'Prueba',
+    items: [{categoria: 'Vacas', categoriaDestino: 'Vacas', dueno: 'Silvia', duenoDestino: 'Perico', cantidad: 20}]}, 'maria_laura');
+  const paginas = [];
+  for (const corregidos of [null, {desde: '2026-09-11', eventos: [propioAAjeno.event_id]}]) {
+    datosCorregidos.maria_laura.duenosCorregidos = corregidos;
+    const pag = abrir({...opcionesDotacion, hoy: '2026-11-15', eventos: opcionesDotacion.eventos.concat(propioAAjeno),
+      datos: 'window.GESTION_CAMPOS = ' + JSON.stringify(datosCorregidos) + ';'});
+    abiertas.push(pag);
+    await esperar(() => pag.doc.querySelector('#dotacion-anual'));
+    paginas.push(pag);
+  }
+  const [sinCorregir, corregida] = paginas;
+  const cargaDe = a => a.doc.querySelector('#tab-carga table').textContent;
+  chequear('dueño corregido: la dotación sí cambia (Silvia baja a 0,40 y Perico sube a 0,20)',
+    /^Promedio0,600,450,000,40$/.test(sinCorregir.doc.querySelector('#dotacion-anual tr.total').textContent) &&
+    /^Promedio0,400,450,200,40$/.test(corregida.doc.querySelector('#dotacion-anual tr.total').textContent),
+    corregida.doc.querySelector('#dotacion-anual tr.total').textContent);
+  chequear('dueño corregido: la carga por mes y la UG ajena quedan igual', cargaDe(sinCorregir) === cargaDe(corregida));
+  ['tab-resumen', 'tab-existencias', 'tab-pendientes'].forEach(id => {
+    chequear('dueño corregido: ' + id + ' queda igual', texto(sinCorregir, id).length > 0 && texto(sinCorregir, id) === texto(corregida, id));
+  });
+
+  const sinCierre = abrir({...opcionesDotacion, hoy: '2026-09-15'});
+  abiertas.push(sinCierre);
+  await esperar(() => /Dotación por dueño/.test(texto(sinCierre, 'tab-carga')));
+  chequear('María Laura sin cierres muestra la nota y ninguna tabla de dotación',
+    /Todavía no hay meses cerrados con datos/.test(texto(sinCierre, 'tab-carga')) &&
+    !sinCierre.doc.querySelector('#dotacion-mes, #dotacion-anual'));
+
   const xyz = abrir({ query: '?campo=xyz', sesion: sesionOk() });
   abiertas.push(xyz);
   await esperar(() => visible(xyz, 'app') && xyz.doc.querySelectorAll('#tab-resumen .tarjeta').length > 0);

@@ -846,16 +846,22 @@ function ugDelMes(exist, finMesISO, coef, duenosPropios){
   const ajeno = function(d){ return !!duenosPropios && d !== '' && duenosPropios.indexOf(d) < 0; };
   let total = 0, ajena = 0;
   const porEspecie = {bovino: 0, ovino: 0, equino: 0};
+  const porDueno = Object.create(null);
   const sumar = function(u, sp, d){
+    const dueno = porDueno[d] || (porDueno[d] = {total: 0, porEspecie: {bovino: 0, ovino: 0, equino: 0}});
     total += u;
-    if (sp) porEspecie[sp] += u;
+    dueno.total += u;
+    if (sp) {
+      porEspecie[sp] += u;
+      dueno.porEspecie[sp] += u;
+    }
     if (ajeno(d)) ajena += u;
   };
   Object.keys(exist || {}).forEach(function(lugar){
     if (lugar === 'campoAjeno' || lugar.indexOf('vecino:') === 0) return;
     const cel = exist[lugar] || {};
     let vacasPos = 0, ternerosPos = 0;
-    const vacasPorDueno = {};
+    const vacasPorDueno = Object.create(null);
     Object.keys(cel).forEach(function(k){
       const n = cel[k];
       if (!(n > 0)) return;
@@ -875,7 +881,48 @@ function ugDelMes(exist, finMesISO, coef, duenosPropios){
       }
     }
   });
-  return {total: total, ajena: ajena, porEspecie: porEspecie};
+  return {total: total, ajena: ajena, porEspecie: porEspecie, porDueno: porDueno};
+}
+
+// Copia de los hechos con las correcciones de dueño indicadas llevadas a la fecha `desde` (nunca más tarde). Solo para la
+// dotación por dueño: el resto de los cálculos usa los hechos con su fecha real (formulas.md §4).
+function conDuenosCorregidos(hechos, corregidos){
+  if (!corregidos) return hechos;
+  return hechos.map(function(h){
+    if (corregidos.eventos.indexOf(h.eventId) < 0 || h.fecha <= corregidos.desde) return h;
+    return Object.assign({}, h, {fecha: corregidos.desde});
+  });
+}
+
+// Dotación por dueño sobre su parte de la superficie de pastoreo (formulas.md §4).
+function dotacionPorDueno(ug, ha, reparto){
+  if (!reparto || !reparto.length) return null;
+  ha = Number.isFinite(ha) && ha > 0 ? ha : null;
+  const partes = reparto.reduce(function(s, r){ return s + r.partes; }, 0);
+  const asignados = Object.create(null);
+  const filas = reparto.map(function(r){
+    const superficie = ha === null ? null : ha * r.partes / partes;
+    let total = 0;
+    const porEspecie = {bovino: 0, ovino: 0, equino: 0};
+    r.duenos.forEach(function(d){
+      asignados[d] = true;
+      const u = ug.porDueno[d];
+      if (!u) return;
+      total += u.total;
+      porEspecie.bovino += u.porEspecie.bovino;
+      porEspecie.ovino += u.porEspecie.ovino;
+      porEspecie.equino += u.porEspecie.equino;
+    });
+    return {nombre: r.nombre, ha: superficie, total: total, porEspecie: porEspecie,
+      ugHa: superficie > 0 ? total / superficie : null};
+  });
+  const aparte = Object.keys(ug.porDueno).filter(function(d){
+    return !asignados[d] && ug.porDueno[d].total !== 0;
+  }).map(function(d){
+    return {nombre: d || 'Sin asignar', total: ug.porDueno[d].total, porEspecie: ug.porDueno[d].porEspecie};
+  }).sort(function(a, b){ return a.nombre.localeCompare(b.nombre, 'es-UY'); });
+  return {filas: filas, aparte: aparte, total: {ha: ha, total: ug.total, porEspecie: ug.porEspecie,
+    ugHa: ha === null ? null : ug.total / ha}};
 }
 
 // Indicadores reproductivos (formulas.md §5). Solo cuentan animales de dueños propios (h.propio, que armarHechos
@@ -959,7 +1006,7 @@ const API = {
   balance: balance, existenciasArranque: existenciasArranque, existenciaPropiaPromedio: existenciaPropiaPromedio,
   mortandad: mortandad, kilosProducidos: kilosProducidos, carneEquivalente: carneEquivalente,
   valorInventario: valorInventario, lanaDelEjercicio: lanaDelEjercicio, resultado: resultado,
-  ugDelMes: ugDelMes, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
+  ugDelMes: ugDelMes, dotacionPorDueno: dotacionPorDueno, conDuenosCorregidos: conDuenosCorregidos, marcacion: marcacion, senalada: senalada, especieDe: especieDe,
   propiosPorCategoria: propiosPorCategoria, propiosPorLugar: propiosPorLugar, inicialPropios: inicialPropios, pendientesDelPeriodo: pendientesDelPeriodo,
   perdidasPorPotrero: perdidasPorPotrero, lluviaDelEjercicio: lluviaDelEjercicio
 };

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rk2DW0Kka1zijsG6gahtH+TCPTrka/T0qkzXPnREFs8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sBzjl2R+KDnGzyBf8VzbsC5Hpl81D6t4ZfCA4DGlvkI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -110,7 +110,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio <span id="version">v1.7</span></h1>
+  <h1>Gestión del ejercicio <span id="version">v1.8</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -484,6 +484,8 @@ function calcular(){
   var cuadra = Object.keys(cats).every(function(c){ return (finPorCat[c] || 0) === (propHoy[c] || 0); });
 
   var sup = P.superficie > 0 ? Number(P.superficie) : haPastoreo(C);
+  // La dotación por dueño usa las correcciones de dueño desde el ingreso; la carga del campo, los hechos tal cual.
+  var hechosDueno = C.reparto ? G.conDuenosCorregidos(hechos, C.duenosCorregidos) : null;
   var meses = [];
   for (var i = 0; i < 12; i++){
     var mm = ((6 + i) % 12) + 1, yy = mm >= 7 ? ej : ej + 1;
@@ -493,6 +495,8 @@ function calcular(){
     if (estado === 'dato') {
       var u = G.ugDelMes(G.existencias(hechos, C.seed, fm), fm, null, C.duenosPropios);
       fila.total = u.total; fila.ajena = u.ajena; fila.ugha = sup > 0 ? u.total / sup : null;
+      if (C.reparto) fila.dotacion = G.dotacionPorDueno(
+        G.ugDelMes(G.existencias(hechosDueno, C.seed, fm), fm, null, C.duenosPropios), sup, C.reparto);
     }
     meses.push(fila);
   }
@@ -523,7 +527,7 @@ function calcular(){
   return {
     C: C, ej: ej, desde: desde, fin: fin, hoy: hoy, hasta: hasta, sup: sup, supDetalle: C.desgloseHa,
     inicial: inicial, totIni: totIni, totHoy: totHoy, bal: bal, cuadra: cuadra,
-    cuadre: cuadrePotreros(exHasta, st.stock), pend: pend, fechaDeEv: fechaDeEv, meses: meses,
+    cuadre: cuadrePotreros(exHasta, st.stock), pend: pend, fechaDeEv: fechaDeEv, meses: meses, cerrados: cerrados, ultimo: ultimo,
     resumen: {
       sup: sup, ini: totIni, hoy: totHoy, lugarHoy: lugarHoy, nac: sumaCol(bal, 'nacimientos'), muertes: muertes,
       mortandad: mort, existenciaPromedio: promProp,
@@ -657,7 +661,46 @@ function renderCarga(c){
     }
   });
   html += '</tbody></table></div>';
+  if (c.C.reparto) html += renderDotacion(c);
   $('tab-carga').innerHTML = html;
+}
+
+function renderDotacion(c){
+  var html = '<h2>Dotación por dueño</h2><p class="nota">El campo se reparte en partes iguales. ' +
+    'Cada dueño se mira como un predio aparte. Los demás dueños van aparte, sin hectáreas.' +
+    (c.C.duenosCorregidos ? ' Los animales con el dueño corregido cuentan para su dueño desde que entraron (' +
+      esc(fechaDMY(c.C.duenosCorregidos.desde)) + ').' : '') + '</p>';
+  if (!c.ultimo) return html + '<p class="nota">Todavía no hay meses cerrados con datos.</p>';
+
+  var dotacion = c.ultimo.dotacion;
+  function fila(nombre, r, aparte, clase){
+    return '<tr' + (clase ? ' class="' + clase + '"' : '') + '><td class="txt">' + esc(nombre) + '</td>' + (aparte ? '<td>aparte</td>' : celda(r.ha, 1, 'superficie')) +
+      celda(r.porEspecie.bovino, 1) + celda(r.porEspecie.ovino, 1) + celda(r.porEspecie.equino, 1) +
+      celda(r.total, 1) + (aparte ? '<td>—</td>' : celda(r.ugHa, 2, 'superficie')) + '</tr>';
+  }
+  html += '<p class="nota">Último mes cerrado: ' + esc(MESES[c.ultimo.mes - 1] + ' ' + c.ultimo.anio) + '.</p>' +
+    '<div class="tabla-wrap"><table id="dotacion-mes"><thead><tr><th class="txt">Dueño</th><th>Hectáreas</th>' +
+    '<th>UG vacunos</th><th>UG lanares</th><th>UG yeguarizos</th><th>UG total</th><th>UG/ha</th></tr></thead><tbody>';
+  dotacion.filas.forEach(function(r){ html += fila(r.nombre, r, false); });
+  dotacion.aparte.forEach(function(r){ html += fila(r.nombre, r, true); });
+  html += fila('Total', dotacion.total, false, 'total') + '</tbody></table></div>';
+
+  html += '<div class="tabla-wrap"><table id="dotacion-anual"><thead><tr><th class="txt">Mes</th>';
+  dotacion.filas.forEach(function(r){ html += '<th>' + esc(r.nombre) + ' (UG/ha)</th>'; });
+  html += '<th>Campo entero (UG/ha)</th></tr></thead><tbody>';
+  c.cerrados.forEach(function(m){
+    html += '<tr><td class="txt">' + esc(MESES[m.mes - 1] + ' ' + m.anio) + '</td>';
+    m.dotacion.filas.forEach(function(r){ html += celda(r.ugHa, 2, 'superficie'); });
+    html += celda(m.dotacion.total.ugHa, 2, 'superficie') + '</tr>';
+  });
+  html += '<tr class="total"><td class="txt">Promedio</td>';
+  dotacion.filas.forEach(function(r, i){
+    var promedio = r.ugHa === null ? null : c.cerrados.reduce(function(s, m){
+      return s + m.dotacion.filas[i].ugHa;
+    }, 0) / c.cerrados.length;
+    html += celda(promedio, 2, 'superficie');
+  });
+  return html + celda(c.resumen.ugPromedio, 2, 'superficie') + '</tr></tbody></table></div>';
 }
 
 var MOTIVOS = {
@@ -1345,8 +1388,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.7). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.7';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.8). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.8';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {
