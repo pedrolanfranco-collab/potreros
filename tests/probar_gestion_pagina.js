@@ -39,7 +39,7 @@ const htmlOriginal = fs.readFileSync(path.join(raiz, archivo), 'utf8');
 const calculoSrc = fs.readFileSync(path.join(raiz, 'gestion', 'calculo.js'), 'utf8');
 const datosSrc = fs.readFileSync(path.join(raiz, 'gestion', 'datos-campos.js'), 'utf8');
 const proySrc = fs.readFileSync(path.join(raiz, 'gestion', 'proyeccion.js'), 'utf8');
-const sqlSrc = ['gestion_tablas.sql', 'proyeccion_tablas.sql'].map(f =>
+const sqlSrc = ['gestion_tablas.sql', 'proyeccion_tablas.sql', 'tenencia_tablas.sql'].map(f =>
   fs.readFileSync(path.join(raiz, 'scripts', 'gestion', f), 'utf8').replace(/\r\n/g, '\n')).join('\n');
 const SB = 'https://skkknfjpwcstefcroqjt.supabase.co';
 const USUARIO = 'pedro@ejemplo.test', CLAVE = 'clave-de-prueba-1';
@@ -53,6 +53,8 @@ const COLS = {
   gestion_parametros: ['establecimiento', 'ejercicio', 'clave', 'valor', 'actualizado_en', 'actualizado_por'],
   gestion_tramo_manual: ['id', 'establecimiento', 'ejercicio', 'fecha', 'clase', 'categoria', 'cantidad', 'kilos', 'importe_usd',
     'obs', 'anulado', 'creado_en', 'creado_por'],
+  gestion_tenencia: ['id', 'establecimiento', 'nombre', 'forma', 'ha', 'ha_padron', 'padron', 'potreros', 'desde',
+    'hasta', 'contraparte', 'precio', 'precio_unidad', 'obs', 'anulado', 'creado_en', 'creado_por'],
   gestion_proy_base: ['id', 'tipo', 'grupo', 'rubro', 'mes', 'fecha', 'monto_usd', 'cargado_en'],
   gestion_proy_linea: ['id', 'clase', 'fecha', 'mensual', 'categoria', 'cabezas', 'usd_cabeza', 'monto_usd', 'grupo', 'obs',
     'anulado', 'creado_en', 'creado_por'],
@@ -63,6 +65,7 @@ const NOT_NULL = {
   eventos_sync: [], stock_potreros: [],
   gestion_parametros: ['establecimiento', 'ejercicio', 'clave', 'valor'],
   gestion_tramo_manual: ['establecimiento', 'ejercicio', 'fecha', 'clase', 'categoria', 'cantidad'],
+  gestion_tenencia: ['establecimiento', 'nombre', 'forma', 'ha', 'desde'],
   gestion_proy_base: ['tipo', 'grupo', 'rubro'],
   gestion_proy_linea: ['clase', 'fecha'],
   gestion_proy_saldo: ['fecha', 'saldo_usd'],
@@ -98,7 +101,7 @@ function revisarQuery(tabla, q){
   for (const [k, v] of q) {
     if (['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) continue;
     if (!cols.includes(k)) return pgError('42703', `column ${tabla}.${k} does not exist`);
-    if (!/^eq\./.test(v)) return pgError('PGRST100', 'operador no soportado por la base falsa: ' + v);
+    if (!/^eq\./.test(v) && v !== 'is.null') return pgError('PGRST100', 'operador no soportado por la base falsa: ' + v);
   }
   return null;
 }
@@ -106,13 +109,31 @@ function revisarQuery(tabla, q){
 function revisarCuerpo(tabla, cuerpo, metodo){
   for (const f of (Array.isArray(cuerpo) ? cuerpo : [cuerpo])) {
     for (const k of Object.keys(f)) if (!COLS[tabla].includes(k)) return pgError('PGRST204', `Could not find the '${k}' column of '${tabla}'`);
-    for (const k of Object.keys(f)) if (f[k] === null && NOT_NULL[tabla].includes(k)) return errorNotNull(tabla, k);
+    const nn = tabla === 'gestion_tenencia' ? NOT_NULL[tabla].concat('id', 'potreros', 'anulado', 'creado_en') : NOT_NULL[tabla];
+    for (const k of Object.keys(f)) if (f[k] === null && nn.includes(k)) return errorNotNull(tabla, k);
     if (metodo === 'POST') for (const k of NOT_NULL[tabla]) if (!(k in f)) return errorNotNull(tabla, k);
     if (tabla === 'gestion_proy_linea' && metodo === 'POST' && !lineaProyValida(f)) {
       return pgError('23514', 'gestion_proy_linea viola un CHECK');
     }
   }
   return null;
+}
+function tenenciaValida(f){
+  const numero = (n, minimo) => String(n).trim() !== '' && Number.isFinite(Number(n)) && Number(n) >= minimo;
+  const fecha = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) &&
+    new Date(s).toISOString().slice(0, 10) === s && s >= '1900-01-01' && s <= '2100-12-31';
+  return ['la_vuelta', 'maria_laura'].includes(f.establecimiento) && typeof f.nombre === 'string' && !!f.nombre.trim() &&
+    ['propio', 'arrendamiento_toma', 'pastoreo_toma', 'pastoreo_da', 'arrendamiento_da'].includes(f.forma) &&
+    numero(f.ha, 0) && Number(f.ha) > 0 && (f.ha_padron == null || (numero(f.ha_padron, 0) && Number(f.ha_padron) > 0)) &&
+    fecha(f.desde) && (f.hasta == null || (fecha(f.hasta) && f.hasta >= f.desde)) &&
+    ((f.precio == null && f.precio_unidad == null) || (f.precio != null && numero(f.precio, 0) &&
+      ['usd_ha_anio', 'usd_mes', 'usd_anio'].includes(f.precio_unidad)));
+}
+
+function tenencia(id, cambios){
+  return {id, establecimiento: 'la_vuelta', nombre: 'Fracción inventada', forma: 'propio', ha: 100, desde: '2026-07-01',
+    hasta: null, contraparte: null, precio: null, precio_unidad: null, ha_padron: null, padron: null, potreros: [],
+    obs: null, anulado: false, creado_en: '2026-08-01T12:00:00Z', creado_por: null, ...cambios};
 }
 function lineaProyValida(f){
   const {clase, categoria, cabezas, usd_cabeza, monto_usd, grupo, mensual = false} = f;
@@ -128,7 +149,9 @@ function lineaProyValida(f){
 }
 function filtrar(filas, q){
   let out = filas;
-  for (const [k, v] of q) if (!['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) out = out.filter(f => String(f[k]) === v.slice(3));
+  for (const [k, v] of q) if (!['select', 'order', 'on_conflict', 'limit', 'offset'].includes(k)) {
+    out = out.filter(f => v === 'is.null' ? f[k] == null : String(f[k]) === v.slice(3));
+  }
   return out;
 }
 function ordenar(filas, orden){
@@ -221,6 +244,7 @@ function abrir(o = {}){
     stock_potreros: o.stock || [],
     gestion_parametros: (o.params || []).map(p => Object.assign({}, p)),
     gestion_tramo_manual: (o.tramo || []).map(t => Object.assign({}, t)),
+    gestion_tenencia: (o.tenencia || []).map(t => ({...t})),
     gestion_proy_base: (o.proyBase || []).slice(),
     gestion_proy_linea: (o.proyLineas || []).map(f => ({...f})),
     gestion_proy_saldo: (o.proySaldos || []).slice(),
@@ -274,12 +298,21 @@ function abrir(o = {}){
           if (rango) filas = filas.slice(Number(rango[1]), Number(rango[2]) + 1);
           return res(200, proyectar(filas, u.searchParams.get('select')));
         }
-        if (!['gestion_parametros', 'gestion_tramo_manual', 'gestion_proy_linea', 'gestion_proy_saldo'].includes(tabla)) {
+        if (!['gestion_parametros', 'gestion_tramo_manual', 'gestion_tenencia', 'gestion_proy_linea', 'gestion_proy_saldo'].includes(tabla)) {
           return res(403, pgError('42501', 'permission denied for table ' + tabla));
         }
         if (o.prohibidoEscribir) return res(403, pgError('42501', 'permission denied for table ' + tabla));
         const err = revisarQuery(tabla, u.searchParams) || revisarCuerpo(tabla, body, metodo);
         if (err) return res(400, err);
+        if (tabla === 'gestion_tenencia' && (metodo === 'POST' || metodo === 'PATCH')) {
+          const afectados = metodo === 'POST' ? [] : filtrar(base[tabla], u.searchParams);
+          const candidatas = metodo === 'POST' ? [tenencia('ten-' + llamadas.length, body)] : afectados.map(f => ({...f, ...body}));
+          if (!candidatas.every(tenenciaValida)) return res(400, pgError('23514', 'gestion_tenencia viola un CHECK'));
+          if (o.tenenciaVacia) return res(200, []);
+          if (metodo === 'POST') base[tabla].push(...candidatas);
+          else afectados.forEach(f => Object.assign(f, body));
+          return h.Prefer === 'return=representation' ? res(metodo === 'POST' ? 201 : 200, candidatas) : res(204);
+        }
         if (tabla === 'gestion_proy_linea' || tabla === 'gestion_proy_saldo') {
           if (h.Prefer !== 'return=representation') return res(204);
           if (o.proyVacio) return res(200, []);
@@ -1211,6 +1244,171 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
   await esperar(() => visible(rh, 'clave-nueva'));
   chequear('enlace abierto en una pestaña que ya tenía la página: también anda', visible(rh, 'clave-nueva') && !rh.win.location.hash);
   chequear('recuperar contraseña: sin errores de JavaScript', [rc, rm, rn, rv, rh].every(x => x.errores.length === 0), JSON.stringify([rc, rm, rn, rv, rh].map(x => x.errores)));
+
+  // Tenencia: campo y animales inventados, con tres cierres y una entrada a mitad de octubre.
+  {
+    const campoTenencia = {
+      ...CAMPOS.la_vuelta, potreros: [{nombre: 'Prueba', ha: 300}], dobles: [], desgloseHa: null,
+      seed: {Prueba: {animales: {'Vacas||': 60}}}
+    };
+    const datosTenencia = 'window.GESTION_CAMPOS = ' + JSON.stringify({...CAMPOS, la_vuelta: campoTenencia});
+    const opcionesTenencia = {hoy: '2026-12-15', eventos: [], datos: datosTenencia, sesion: sesionOk()};
+    const primero = tenencia('a', {nombre: 'Primera fracción', ha: 300});
+    const segundo = tenencia('b', {nombre: '<img src=x>', contraparte: '<em>Cooperativa Ficticia</em>', ha: '300',
+      forma: 'arrendamiento_toma', desde: '2026-10-15', precio: 10, precio_unidad: 'usd_ha_anio'});
+    const fuera = tenencia('c', {nombre: 'Fracción anterior', hasta: '2026-06-30', desde: '2026-01-01'});
+    const abrirTenencia = async (o) => {
+      const x = abrir({...opcionesTenencia, ...o});
+      abiertas.push(x);
+      await esperar(() => $(x, 'form-tenencia'));
+      clic(x, x.doc.querySelector('[data-tab="tenencia"]'));
+      return x;
+    };
+    const sinTenencia = await abrirTenencia({tenencia: [{...primero, anulado: true}], params: [prm('superficie', 300)]});
+    const conTenencia = await abrirTenencia({tenencia: [primero, segundo, fuera, tenencia('otro-campo', {
+      establecimiento: 'maria_laura', nombre: 'Otra fracción'
+    })], params: [prm('superficie', 999)]});
+    const cierresTenencia = x => [...x.doc.querySelectorAll('#tab-carga tbody tr')].filter(tr => tr.cells[1].textContent === 'con datos')
+      .map(tr => [...tr.cells].slice(2).map(c => c.textContent).join('|')).join(';');
+    const valorTarjeta = (x, titulo) => [...x.doc.querySelectorAll('#tab-resumen .tarjeta')]
+      .find(t => t.querySelector('span').textContent === titulo).querySelector('b').textContent;
+    chequear('sin tenencia vigente en la lista: se mantienen superficie, carga de los cierres y promedio anteriores',
+      cierresTenencia(sinTenencia) === '60,0|0,0|300,0|0,20;60,0|0,0|300,0|0,20;60,0|0,0|300,0|0,20' &&
+      valorTarjeta(sinTenencia, 'Superficie de pastoreo') === '300,0 ha' &&
+      valorTarjeta(sinTenencia, 'Carga promedio del ejercicio') === '0,20 UG/ha', cierresTenencia(sinTenencia));
+    chequear('Tenencia se lee por campo con orden estable y la entrada cambia desde octubre; promedio 180/1500',
+      conTenencia.llamadas.some(l => l.url.includes('gestion_tenencia?select=') && l.url.includes('establecimiento=eq.la_vuelta') &&
+        l.url.includes('order=desde.asc,id.asc') && !l.url.includes('ejercicio=')) &&
+      cierresTenencia(conTenencia) === '60,0|0,0|300,0|0,20;60,0|0,0|600,0|0,10;60,0|0,0|600,0|0,10' &&
+      valorTarjeta(conTenencia, 'Carga promedio del ejercicio') === '0,12 UG/ha' &&
+      valorTarjeta(conTenencia, 'Superficie de pastoreo') === '600,0 ha' &&
+      /Manda la lista de Tenencia/.test(texto(conTenencia, 'tab-datos')), cierresTenencia(conTenencia));
+    const listaTenencia = $(conTenencia, 'tenencia-lista');
+    chequear('Tenencia muestra porcentajes, superficie ponderada, pago y fila fuera del ejercicio',
+      /Fracción anterior.*0,00 %/.test(listaTenencia.tBodies[0].rows[0].textContent) &&
+      /70,96 %212,9pago 2\.128,77/.test(listaTenencia.tBodies[0].rows[2].textContent) &&
+      listaTenencia.tFoot.textContent.includes('512,9') && !listaTenencia.textContent.includes('Otra fracción') &&
+      /al 1\/7: 300,0 ha.*512,9/.test(texto(conTenencia, 'tab-resumen')));
+    chequear('Tenencia escapa nombre y contraparte, abre su pestaña y La Vuelta no muestra reparto',
+      listaTenencia.textContent.includes(segundo.nombre) && listaTenencia.textContent.includes(segundo.contraparte) &&
+      !listaTenencia.querySelector('img, em') && visible(conTenencia, 'tab-tenencia') && !$(conTenencia, 'tenencia-reparto'));
+
+    const tenML = await abrirTenencia({...opcionesDotacion, hoy: '2026-11-15', tenencia: [
+      {...primero, establecimiento: 'maria_laura'}, {...segundo, establecimiento: 'maria_laura'}
+    ]});
+    chequear('Tenencia en María Laura: octubre reparte 600 ha en tercios y el promedio usa 100 + 200 ha por dueño',
+      tenML.doc.querySelector('#dotacion-mes tbody tr').cells[1].textContent === '200,0' &&
+      /^Promedio0,400,300,000,27$/.test(tenML.doc.querySelector('#dotacion-anual .total').textContent) &&
+      /Silvia 171,0 ha.*Mili 171,0 ha.*Perico 171,0 ha/.test(texto(tenML, 'tenencia-reparto')));
+
+    const conAvisos = await abrirTenencia({tenencia: [
+      {...primero, ha: 100, desde: '2026-10-15', hasta: '2026-11-30'},
+      tenencia('dado', {ha: 75, forma: 'arrendamiento_da', desde: '2026-10-20', potreros: ['Prueba']})
+    ]});
+    const advertencias = texto(conAvisos, 'tenencia-avisos');
+    chequear('Tenencia avisa por diferencia con mapa, exceso al día siguiente de una salida, animales y cierres sin ha',
+      conAvisos.doc.querySelectorAll('#tenencia-avisos li').length === 4 &&
+      /0,0 ha propias y tomadas, y 300,0 ha/.test(advertencias) && /supera.*01\/12\/2026/.test(advertencias) &&
+      /Prueba.*60 animales/.test(advertencias) && /meses cerrados sin hectáreas/.test(advertencias) &&
+      /falta superficie/.test(texto(conAvisos, 'tab-carga')) &&
+      valorTarjeta(conAvisos, 'Carga promedio del ejercicio') === '2,40 UG/ha', advertencias);
+    const arriendoNoCuenta = await abrirTenencia({tenencia: [
+      primero, tenencia('dado', {ha: 75, forma: 'arrendamiento_da'})
+    ]});
+    chequear('Tenencia compara con el mapa antes de restar el arrendamiento dado',
+      !$(arriendoNoCuenta, 'tenencia-avisos') && valorTarjeta(arriendoNoCuenta, 'Superficie de pastoreo') === '225,0 ha');
+    // Potreros dobles: arrendar el doble avisa por los animales de una parte, y al revés.
+    const conDobles = 'window.GESTION_CAMPOS = ' + JSON.stringify({...CAMPOS, la_vuelta: {...campoTenencia,
+      potreros: [{nombre: 'A', ha: 100}, {nombre: 'B', ha: 200}, {nombre: 'A+B', ha: 300}],
+      dobles: [{doble: 'A+B', partes: ['A', 'B']}], seed: {B: {animales: {'Vacas||': 7}}, 'A+B': {animales: {'Vacas||': 9}}}}});
+    for (const [dado, espera] of [['A+B', [/potrero B .* 7 animales/, /potrero A\+B .* 9 animales/]], ['A', [/potrero A\+B .* 9 animales/]]]) {
+      const x = await abrirTenencia({datos: conDobles, tenencia: [primero, tenencia('dado', {ha: 75, forma: 'arrendamiento_da', potreros: [dado]})]});
+      const items = [...x.doc.querySelectorAll('#tenencia-avisos li')].map(li => li.textContent);
+      chequear('Tenencia cruza potreros dobles al avisar por animales (' + dado + ')',
+        items.length === espera.length && espera.every(re => items.some(t => re.test(t))), items.join(' | '));
+    }
+    const cabTenencia = {Authorization: 'Bearer tok-1', Prefer: 'return=representation'};
+    const rutaTenencia = SB + '/rest/v1/gestion_tenencia';
+    const rechazos = await Promise.all([
+      {ha: 'NaN'}, {ha_padron: 'Infinity'}, {precio: 'Infinity', precio_unidad: 'usd_mes'},
+      {precio: 50}, {hasta: '2026-06-30'}, {nombre: '  '}
+    ].map(cambios => sinTenencia.win.fetch(rutaTenencia, {
+      method: 'POST', headers: cabTenencia, body: JSON.stringify(tenencia('invalida', cambios))
+    })));
+    chequear('La base falsa de Tenencia rechaza números no finitos, precio sin unidad, fecha invertida y nombre vacío',
+      rechazos.every(r => r.status === 400));
+
+    const llenarTenencia = (x, cambios) => {
+      for (const [k, v] of Object.entries({nombre: 'Lote de prueba', forma: 'pastoreo_toma', ha: '80', desde: '2026-09-15',
+        contraparte: 'Estancia Ficticia', precio: '25', 'precio-unidad': 'usd_mes', ...cambios})) $(x, 'ten-' + k).value = v;
+      $(x, 'ten-forma').dispatchEvent(new x.win.Event('change', {bubbles: true}));
+    };
+    const altaTen = await abrirTenencia({});
+    llenarTenencia(altaTen, {'ha-padron': '0'});
+    enviar(altaTen, $(altaTen, 'form-tenencia'));
+    chequear('Tenencia valida hectáreas de padrón antes del POST',
+      /hectáreas de padrón/.test(texto(altaTen, 'aviso')) && posts(altaTen, 'gestion_tenencia').length === 0);
+    await esperar(() => !altaTen.doc.querySelector('#form-tenencia button').disabled);
+    for (const mala of [{desde: '0026-07-01'}, {hasta: '20261-12-31'}, {hasta: '2126-12-31'}]) {
+      llenarTenencia(altaTen, {'ha-padron': '', ...mala});
+      enviar(altaTen, $(altaTen, 'form-tenencia'));
+      chequear('Tenencia rechaza el año mal tecleado ' + JSON.stringify(mala), posts(altaTen, 'gestion_tenencia').length === 0 &&
+        /fecha de (entrada|salida)/.test(texto(altaTen, 'aviso')), texto(altaTen, 'aviso'));
+      await esperar(() => !altaTen.doc.querySelector('#form-tenencia button').disabled);
+    }
+    llenarTenencia(altaTen, {hasta: '', 'ha-padron': '90', padron: '1234', obs: 'Observación ficticia', 'precio-unidad': ''});
+    enviar(altaTen, $(altaTen, 'form-tenencia'));
+    chequear('Tenencia valida el par precio y unidad', /precio y elegí su unidad/.test(texto(altaTen, 'aviso')));
+    await esperar(() => !altaTen.doc.querySelector('#form-tenencia button').disabled);
+    $(altaTen, 'ten-precio-unidad').value = 'usd_mes';
+    $(altaTen, 'ten-potreros').options[0].selected = true;
+    enviar(altaTen, $(altaTen, 'form-tenencia'));
+    enviar(altaTen, $(altaTen, 'form-tenencia'));
+    await esperar(() => $(altaTen, 'tenencia-lista').tBodies[0].rows.length === 1);
+    const altas = posts(altaTen, 'gestion_tenencia');
+    chequear('Tenencia acepta alta con detalles, devuelve y muestra la fila, y el doble clic hace un POST',
+      altas.length === 1 && altas[0].headers.Prefer === 'return=representation' &&
+      altas[0].body.ha_padron === 90 && altas[0].body.padron === '1234' && altas[0].body.obs === 'Observación ficticia' &&
+      altas[0].body.potreros[0] === 'Prueba' && /Lote de prueba.*25,00 US\$\/mes.*pago/.test(texto(altaTen, 'tenencia-lista')));
+    clic(altaTen, altaTen.doc.querySelector('[data-terminar]'));
+    const formFin = altaTen.doc.querySelector('[data-fin-tenencia]');
+    const parches = () => altaTen.llamadas.filter(l => l.metodo === 'PATCH' && l.url.includes('gestion_tenencia'));
+    formFin.elements.hasta.value = '2026-09-14';
+    enviar(altaTen, formFin);
+    chequear('Tenencia abre Terminar dentro de la fila y valida salida anterior a la entrada',
+      !formFin.hidden && parches().length === 0 && /posterior a la entrada/.test(texto(altaTen, 'aviso')));
+    await esperar(() => !formFin.querySelector('button').disabled);
+    formFin.elements.hasta.value = '2026-10-31';
+    enviar(altaTen, formFin);
+    await esperar(() => !altaTen.doc.querySelector('[data-terminar]'));
+    chequear('Terminar hace PATCH por id y establecimiento; muestra la fecha y saca el botón',
+      parches().length === 1 && parches()[0].body.hasta === '2026-10-31' &&
+      /id=eq\.ten-.*&establecimiento=eq\.la_vuelta/.test(parches()[0].url) && /31\/10\/2026/.test(texto(altaTen, 'tenencia-lista')));
+    clic(altaTen, altaTen.doc.querySelector('[data-anular-tenencia]'));
+    await esperar(() => !altaTen.doc.querySelector('[data-anular-tenencia]'));
+    chequear('Anular guarda anulado=true y quita la fila al volver a leer',
+      parches().length === 2 && parches()[1].body.anulado === true && !texto(altaTen, 'tenencia-lista').includes('Lote de prueba'));
+    llenarTenencia(altaTen, {forma: 'propio'});
+    enviar(altaTen, $(altaTen, 'form-tenencia'));
+    await esperar(() => /Renglón de tenencia agregado/.test(texto(altaTen, 'aviso')));
+    chequear('Tenencia propia omite precio y unidad aunque el formulario tenga valores',
+      !('precio' in posts(altaTen, 'gestion_tenencia')[1].body) && !('precio_unidad' in posts(altaTen, 'gestion_tenencia')[1].body));
+
+    for (const [opciones, mensaje] of [[{prohibidoEscribir: true}, /403/], [{tenenciaVacia: true}, /NO se guardó/]]) {
+      const x = await abrirTenencia({...opciones, tenencia: [primero]});
+      llenarTenencia(x);
+      enviar(x, $(x, 'form-tenencia'));
+      await esperar(() => mensaje.test(texto(x, 'aviso')));
+      chequear('Tenencia avisa por alta fallida ' + mensaje, mensaje.test(texto(x, 'aviso')) &&
+        !texto(x, 'tenencia-lista').includes('Lote de prueba'));
+      await esperar(() => !x.doc.querySelector('[data-anular-tenencia]').disabled);
+      clic(x, x.doc.querySelector('[data-anular-tenencia]'));
+      await esperar(() => /No se anuló/.test(texto(x, 'aviso')));
+      chequear('Tenencia mantiene la fila al fallar el PATCH ' + mensaje, /No se anuló/.test(texto(x, 'aviso')) &&
+        mensaje.test(texto(x, 'aviso')) && texto(x, 'tenencia-lista').includes('Primera fracción'));
+    }
+
+  }
 
   // Errores de JS en cualquier escena.
   const errores = abiertas.reduce((s, x) => s.concat(x.errores), []);

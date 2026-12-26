@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sBzjl2R+KDnGzyBf8VzbsC5Hpl81D6t4ZfCA4DGlvkI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bU4UkhRME1DdZ7jRUjS+TAsGAyVaMnyP1afx6Vl5JKY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -82,6 +82,11 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 .bloque form{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .bloque form .acciones{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bloque input,.bloque select{width:100%}
+#form-tenencia{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#form-tenencia .acciones{grid-column:1/-1}
+#tenencia-avisos{padding-left:32px}
+#tenencia-lista th,#tenencia-lista td{white-space:normal;padding:6px;font-size:13px}
+#tenencia-lista button{padding:4px 8px;font-size:13px;min-height:36px;margin:2px 0}
 .referencia{font-size:13px;color:var(--suave);border-top:1px solid var(--borde);margin-top:14px;padding-top:8px}
 #tab-proyeccion{overflow-wrap:anywhere}
 #usuario{overflow-wrap:anywhere;min-width:0}
@@ -110,7 +115,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio <span id="version">v1.8</span></h1>
+  <h1>Gestión del ejercicio <span id="version">v1.9</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -169,6 +174,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
       <button type="button" role="tab" data-tab="resumen" aria-selected="true">Resumen físico</button>
       <button type="button" role="tab" data-tab="existencias" aria-selected="false">Existencias</button>
       <button type="button" role="tab" data-tab="carga" aria-selected="false">Carga por mes</button>
+      <button type="button" role="tab" data-tab="tenencia" aria-selected="false">Tenencia</button>
       <button type="button" role="tab" data-tab="pendientes" aria-selected="false">Pendientes</button>
       <button type="button" role="tab" data-tab="proyeccion" aria-selected="false">Proyección</button>
       <button type="button" role="tab" data-tab="datos" aria-selected="false">Datos del año</button>
@@ -176,6 +182,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
     <section id="tab-resumen" class="panel"></section>
     <section id="tab-existencias" class="panel" hidden></section>
     <section id="tab-carga" class="panel" hidden></section>
+    <section id="tab-tenencia" class="panel" hidden></section>
     <section id="tab-pendientes" class="panel" hidden></section>
     <section id="tab-proyeccion" class="panel" hidden></section>
     <section id="tab-datos" class="panel" hidden></section>
@@ -257,7 +264,7 @@ var CAMPOS = window.GESTION_CAMPOS;
 var EJERCICIO_INICIAL = 2026;
 
 var st = { sesion: null, campo: 'la_vuelta', ejercicio: null, filas: [], stock: [], params: {}, tramo: [], calc: null, tab: 'resumen',
-  proy: {} };
+  tenencia: [], guardandoTenencia: false, cargaDatos: 0, cargandoDatos: false, proy: {} };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
@@ -401,15 +408,22 @@ async function traerTodo(tabla, select, filtro, orden){
 
 async function cargarDatos(){
   var eq = 'establecimiento=eq.' + st.campo;
-  st.filas = await traerTodo('eventos_sync', 'id,event_id,establecimiento,tipo,potrero,detalle,fecha_cliente,creado_en', eq, 'creado_en.asc,id.asc');
+  var filtroEj = eq + '&ejercicio=eq.' + st.ejercicio, carga = ++st.cargaDatos;
+  var filas = await traerTodo('eventos_sync', 'id,event_id,establecimiento,tipo,potrero,detalle,fecha_cliente,creado_en', eq, 'creado_en.asc,id.asc');
   // La clave única de stock_potreros es (establecimiento, potrero, clave): el orden lleva ese desempate completo.
-  st.stock = await traerTodo('stock_potreros', 'potrero,clave,categoria,especie,dueno,cantidad,ug', eq, 'potrero.asc,clave.asc');
-  var filtroEj = eq + '&ejercicio=eq.' + st.ejercicio;
+  var stock = await traerTodo('stock_potreros', 'potrero,clave,categoria,especie,dueno,cantidad,ug', eq, 'potrero.asc,clave.asc');
   var pars = await traerTodo('gestion_parametros', 'clave,valor', filtroEj, 'clave.asc');
+  var tramo = await traerTodo('gestion_tramo_manual', 'id,clase,categoria,cantidad,kilos,importe_usd,fecha,obs,anulado', filtroEj, 'fecha.asc,id.asc');
+  var tenencia = await traerTodo('gestion_tenencia', 'id,nombre,forma,ha,desde,hasta,contraparte,precio,precio_unidad,potreros,anulado',
+    eq, 'desde.asc,id.asc');
+  if (carga !== st.cargaDatos) return false;
+  st.filas = filas;
+  st.stock = stock;
   st.params = {};
   pars.forEach(function(p){ st.params[p.clave] = valorLeido(p.clave, p.valor); });
-  var tramo = await traerTodo('gestion_tramo_manual', 'id,clase,categoria,cantidad,kilos,importe_usd,fecha,obs,anulado', filtroEj, 'fecha.asc,id.asc');
   st.tramo = tramo.filter(function(t){ return !t.anulado; });
+  st.tenencia = tenencia.filter(function(t){ return !t.anulado; });
+  return true;
 }
 
 // ---------- tramo manual: filas de balance (no están en eventos_sync) ----------
@@ -483,7 +497,8 @@ function calcular(){
   Object.keys(finPorCat).concat(Object.keys(propHoy)).forEach(function(c){ cats[c] = true; });
   var cuadra = Object.keys(cats).every(function(c){ return (finPorCat[c] || 0) === (propHoy[c] || 0); });
 
-  var sup = P.superficie > 0 ? Number(P.superficie) : haPastoreo(C);
+  var tieneTenencia = st.tenencia.length > 0;
+  var sup = tieneTenencia ? G.haVigentes(st.tenencia, hasta) : (P.superficie > 0 ? Number(P.superficie) : haPastoreo(C));
   // La dotación por dueño usa las correcciones de dueño desde el ingreso; la carga del campo, los hechos tal cual.
   var hechosDueno = C.reparto ? G.conDuenosCorregidos(hechos, C.duenosCorregidos) : null;
   var meses = [];
@@ -491,18 +506,21 @@ function calcular(){
     var mm = ((6 + i) % 12) + 1, yy = mm >= 7 ? ej : ej + 1;
     var fm = finDeMes(yy, mm);
     var estado = fm < C.cargaHasta ? 'antes' : (fm > hoy ? 'futuro' : 'dato');
-    var fila = {mes: mm, anio: yy, fin: fm, estado: estado, total: null, ajena: null, ugha: null};
+    var ha = tieneTenencia ? G.haVigentes(st.tenencia, fm) : sup;
+    var fila = {mes: mm, anio: yy, fin: fm, estado: estado, ha: ha, total: null, ajena: null, ugha: null};
     if (estado === 'dato') {
       var u = G.ugDelMes(G.existencias(hechos, C.seed, fm), fm, null, C.duenosPropios);
-      fila.total = u.total; fila.ajena = u.ajena; fila.ugha = sup > 0 ? u.total / sup : null;
+      fila.total = u.total; fila.ajena = u.ajena; fila.ugha = ha > 0 ? u.total / ha : null;
       if (C.reparto) fila.dotacion = G.dotacionPorDueno(
-        G.ugDelMes(G.existencias(hechosDueno, C.seed, fm), fm, null, C.duenosPropios), sup, C.reparto);
+        G.ugDelMes(G.existencias(hechosDueno, C.seed, fm), fm, null, C.duenosPropios), ha, C.reparto);
     }
     meses.push(fila);
   }
   var cerrados = meses.filter(function(m){ return m.estado === 'dato'; });
   var ultimo = cerrados.length ? cerrados[cerrados.length - 1] : null;
-  var promedio = cerrados.length && sup > 0 ? cerrados.reduce(function(s, m){ return s + m.ugha; }, 0) / cerrados.length : null;
+  var conHa = cerrados.filter(function(m){ return m.ha > 0; });
+  var promedio = null;
+  if (conHa.length) promedio = tieneTenencia ? sumaCol(conHa, 'total') / sumaCol(conHa, 'ha') : sumaCol(conHa, 'ugha') / conHa.length;
 
   // Vacas entoradas: solo el parámetro cargado. Las preñadas de la app no son lo mismo: sin el parámetro la marcación
   // queda en "falta" y la app solo aparece como pista.
@@ -526,12 +544,13 @@ function calcular(){
 
   return {
     C: C, ej: ej, desde: desde, fin: fin, hoy: hoy, hasta: hasta, sup: sup, supDetalle: C.desgloseHa,
+    tenencia: tieneTenencia ? G.haEfectivas(st.tenencia, desde, fin) : null, exHasta: exHasta, conHa: conHa,
     inicial: inicial, totIni: totIni, totHoy: totHoy, bal: bal, cuadra: cuadra,
     cuadre: cuadrePotreros(exHasta, st.stock), pend: pend, fechaDeEv: fechaDeEv, meses: meses, cerrados: cerrados, ultimo: ultimo,
     resumen: {
       sup: sup, ini: totIni, hoy: totHoy, lugarHoy: lugarHoy, nac: sumaCol(bal, 'nacimientos'), muertes: muertes,
       mortandad: mort, existenciaPromedio: promProp,
-      ugUltimo: ultimo ? ultimo.ugha : null, ugUltimoAjena: ultimo && sup > 0 ? ultimo.ajena / sup : null,
+      ugUltimo: ultimo ? ultimo.ugha : null, ugUltimoAjena: ultimo && ultimo.ha > 0 ? ultimo.ajena / ultimo.ha : null,
       ultimoMes: ultimo ? ultimo.mes + '/' + ultimo.anio : null,
       ugPromedio: promedio, marcacion: mar, senalada: sen, vacas: vacas, vacasApp: vacasPreniadasApp,
       ovejas: ovejas, ovejasDeApp: ovejasDeApp,
@@ -570,17 +589,20 @@ function renderResumen(c){
   var p = function(x, d){ return fmt(x, d); };
   var detalle = c.supDetalle ? 'propia ' + fmt(c.supDetalle.propia, 0) + ' · en pastoreo ' + fmt(c.supDetalle.pastoreo, 0) + ' ha'
     : 'todo en pastoreo';
+  if (c.tenencia) detalle = notaSuperficie(c);
   var mortTxt = r.mortandad !== null ? 'mortandad ' + p(r.mortandad, 1) + ' % (sobre la existencia promedio ' + p(r.existenciaPromedio, 0) + ')'
     : 'mortandad: ' + falta('existencia promedio (no hay meses cerrados)');
   var html = '<div class="tarjetas">' +
-    tarjeta('Superficie de pastoreo', c.sup > 0 ? p(c.sup, 1) : null, 'ha', esc(detalle), 'superficie') +
+    tarjeta('Superficie de pastoreo', c.tenencia || c.sup > 0 ? p(c.sup, 1) : null, 'ha', esc(detalle), 'superficie') +
     tarjeta('Existencias propias al inicio', p(r.ini, 0), 'cab.', esc(fechaDMY(c.desde))) +
     tarjeta('Existencias propias ' + (c.hasta < c.fin ? 'a hoy' : 'al cierre'), p(r.hoy, 0), 'cab.',
       esc(fechaDMY(c.hasta)) + (notaLugares(r.lugarHoy) ? '<br>' + esc(notaLugares(r.lugarHoy)) : '')) +
     tarjeta('Carga del último mes cerrado', r.ugUltimo !== null ? p(r.ugUltimo, 2) : null, 'UG/ha',
       r.ugUltimo !== null ? 'mes ' + esc(MESES[r.ultimoMes ? Number(r.ultimoMes.split('/')[0]) - 1 : 0]) + ' ' + esc(r.ultimoMes.split('/')[1]) +
-        ' · de ellas ajenas ' + p(r.ugUltimoAjena, 2) + ' UG/ha' : '', 'meses cerrados (no hay)') +
-    tarjeta('Carga promedio del ejercicio', r.ugPromedio !== null ? p(r.ugPromedio, 2) : null, 'UG/ha', 'promedio de los meses cerrados', 'superficie o meses cerrados') +
+        ' · de ellas ajenas ' + p(r.ugUltimoAjena, 2) + ' UG/ha' : '', c.ultimo && c.tenencia ? 'superficie' : 'meses cerrados (no hay)') +
+    tarjeta('Carga promedio del ejercicio', r.ugPromedio !== null ? p(r.ugPromedio, 2) : null, 'UG/ha',
+      c.tenencia ? 'suma de UG dividida por la suma de hectáreas de los meses cerrados con superficie' : 'promedio de los meses cerrados',
+      'superficie o meses cerrados') +
     tarjeta('Nacimientos', p(r.nac, 0), 'cab.', '') +
     tarjeta('Marcación', r.marcacion.porcentaje !== null ? p(r.marcacion.porcentaje, 1) : null, '%',
       r.vacas !== null ? 'nacidos ' + p(r.marcacion.nacidos, 0) + ' − muertos de temporada ' + p(r.marcacion.muertosTemporada, 0) + ' sobre ' + p(r.vacas, 0) + ' vacas entoradas'
@@ -648,15 +670,17 @@ function renderExistencias(c){
 
 function renderCarga(c){
   var sup = c.sup;
-  var html = '<h2>Carga por mes</h2><p class="nota">Superficie de pastoreo: ' + (sup > 0 ? fmt(sup, 1) + ' ha' : falta('superficie')) +
+  var html = '<h2>Carga por mes</h2><p class="nota">' + (c.tenencia ? 'Cada mes usa las hectáreas vigentes al fin de mes' :
+    'Superficie de pastoreo: ' + (sup > 0 ? fmt(sup, 1) + ' ha' : falta('superficie'))) +
     '. Los meses antes del arranque (' + esc(fechaDMY(c.C.cargaHasta)) + ') y los futuros no tienen datos.</p>';
-  html += '<div class="tabla-wrap"><table><thead><tr><th class="txt">Mes</th><th class="txt">Estado</th><th>UG total</th><th>UG ajena</th><th>UG/ha</th></tr></thead><tbody>';
+  html += '<div class="tabla-wrap"><table><thead><tr><th class="txt">Mes</th><th class="txt">Estado</th><th>UG total</th><th>UG ajena</th><th>Hectáreas</th><th>UG/ha</th></tr></thead><tbody>';
   c.meses.forEach(function(m){
     var nombre = MESES[m.mes - 1] + ' ' + m.anio;
     if (m.estado !== 'dato') {
-      html += '<tr><td class="txt">' + esc(nombre) + '</td><td class="txt">' + (m.estado === 'antes' ? 'sin datos (antes del arranque)' : 'futuro') + '</td><td colspan="3"></td></tr>';
+      html += '<tr><td class="txt">' + esc(nombre) + '</td><td class="txt">' + (m.estado === 'antes' ? 'sin datos (antes del arranque)' : 'futuro') +
+        '</td><td colspan="2"></td>' + celda(m.ha, 1) + '<td></td></tr>';
     } else {
-      html += '<tr><td class="txt">' + esc(nombre) + '</td><td class="txt">con datos</td>' + celda(m.total, 1) + celda(m.ajena, 1) +
+      html += '<tr><td class="txt">' + esc(nombre) + '</td><td class="txt">con datos</td>' + celda(m.total, 1) + celda(m.ajena, 1) + celda(m.ha, 1) +
         (m.ugha !== null ? celda(m.ugha, 2) : '<td>' + falta('superficie') + '</td>') + '</tr>';
     }
   });
@@ -695,12 +719,134 @@ function renderDotacion(c){
   });
   html += '<tr class="total"><td class="txt">Promedio</td>';
   dotacion.filas.forEach(function(r, i){
-    var promedio = r.ugHa === null ? null : c.cerrados.reduce(function(s, m){
-      return s + m.dotacion.filas[i].ugHa;
-    }, 0) / c.cerrados.length;
+    var filas = c.conHa.map(function(m){ return m.dotacion.filas[i]; });
+    var ha = sumaCol(filas, 'ha');
+    var promedio = null;
+    if (ha > 0) promedio = c.tenencia ? sumaCol(filas, 'total') / ha : sumaCol(filas, 'ugHa') / filas.length;
     html += celda(promedio, 2, 'superficie');
   });
   return html + celda(c.resumen.ugPromedio, 2, 'superficie') + '</tr></tbody></table></div>';
+}
+
+var FORMAS_TENENCIA = {
+  propio: 'Propio', arrendamiento_toma: 'Arrendamiento tomado', pastoreo_toma: 'Pastoreo tomado',
+  pastoreo_da: 'Pastoreo dado', arrendamiento_da: 'Arrendamiento dado'
+};
+var UNIDADES_TENENCIA = {usd_ha_anio: 'US$/ha/año', usd_mes: 'US$/mes', usd_anio: 'US$/año'};
+
+function vigenteTenencia(r, fecha){
+  return r.desde <= fecha && (!r.hasta || r.hasta >= fecha);
+}
+
+function notaSuperficie(c){
+  var haPorForma = Object.create(null);
+  st.tenencia.filter(function(r){ return vigenteTenencia(r, c.hasta); }).forEach(function(r){
+    haPorForma[r.forma] = (haPorForma[r.forma] || 0) + Number(r.ha);
+  });
+  var formas = Object.keys(FORMAS_TENENCIA).filter(function(forma){ return haPorForma[forma] > 0; }).map(function(forma){
+    return FORMAS_TENENCIA[forma] + ' ' + fmt(haPorForma[forma], 1) + ' ha';
+  });
+  return 'Al ' + fechaDMY(c.hasta) + ' · al 1/7: ' + fmt(G.haVigentes(st.tenencia, c.desde), 1) +
+    ' ha · promedio del ejercicio (por días): ' + fmt(c.tenencia.total, 1) + ' ha' +
+    (formas.length ? ' · ' + formas.join(' · ') : '');
+}
+
+function avisosTenencia(c){
+  if (!c.tenencia) return [];
+  var avisos = [];
+  var suman = st.tenencia.filter(function(r){ return r.forma !== 'arrendamiento_da' && r.forma !== 'pastoreo_da'; });
+  var mapa = haPastoreo(c.C), tenidas = G.haVigentes(suman, c.hasta);
+  if (Math.abs(tenidas - mapa) > 1) {
+    avisos.push('Al ' + fechaDMY(c.hasta) + ' hay ' + fmt(tenidas, 1) + ' ha propias y tomadas, y ' +
+      fmt(mapa, 1) + ' ha en los potreros de la app.');
+  }
+  var fechas = [c.desde];
+  st.tenencia.forEach(function(r){
+    fechas.push(r.desde);
+    if (r.hasta && r.hasta < c.fin) {
+      // La salida es inclusiva. El cambio se ve al día siguiente.
+      var dia = new Date(Date.parse(r.hasta + 'T00:00:00Z') + 86400000);
+      fechas.push(dia.toISOString().slice(0, 10));
+    }
+  });
+  var exceso = fechas.sort().filter(function(f){
+    return f >= c.desde && f <= c.fin && G.haVigentes(st.tenencia, f) < 0;
+  });
+  if (exceso.length) avisos.push('El arrendamiento dado supera las hectáreas propias y tomadas el ' + fechaDMY(exceso[0]) + '.');
+  var dados = Object.create(null);
+  st.tenencia.forEach(function(r){
+    if (r.forma === 'arrendamiento_da' && vigenteTenencia(r, c.hasta)) {
+      (r.potreros || []).forEach(function(p){
+        dados[p] = true;
+        // Un potrero doble y sus partes son el mismo terreno.
+        c.C.dobles.forEach(function(d){
+          if (d.doble === p) d.partes.forEach(function(x){ dados[x] = true; });
+          else if (d.partes.indexOf(p) >= 0) dados[d.doble] = true;
+        });
+      });
+    }
+  });
+  Object.keys(dados).forEach(function(p){
+    var celdas = Object.prototype.hasOwnProperty.call(c.exHasta, p) ? c.exHasta[p] : {};
+    var animales = Object.keys(celdas).reduce(function(s, k){ return s + Math.max(0, celdas[k]); }, 0);
+    if (animales > 0) avisos.push('El potrero ' + p + ' está arrendado a otro y tiene ' + fmt(animales, 0) + ' animales.');
+  });
+  if (c.conHa.length < c.cerrados.length) avisos.push('Hay meses cerrados sin hectáreas disponibles.');
+  return avisos;
+}
+
+function opcionesTenencia(etiquetas){
+  return Object.keys(etiquetas).map(function(k){ return '<option value="' + esc(k) + '">' + esc(etiquetas[k]) + '</option>'; }).join('');
+}
+
+function renderTenencia(c){
+  var ponderadas = c.tenencia || {total: 0, filas: []};
+  var html = '<h2>Tenencia del campo</h2><p class="nota">El precio muestra lo pactado. Los pagos y cobros de Zureo van por separado. ' +
+    'Estos importes todavía no entran en los resultados.</p>';
+  var avisos = avisosTenencia(c);
+  if (avisos.length) html += '<ul id="tenencia-avisos" class="aviso">' + avisos.map(function(a){ return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>';
+  if (!c.tenencia) html += '<p class="nota">Todavía no hay renglones de tenencia para este campo.</p>';
+  html += '<div class="tabla-wrap"><table id="tenencia-lista"><thead><tr><th class="txt">Nombre</th><th class="txt">Forma</th>' +
+    '<th>Hectáreas</th><th>Desde</th><th>Hasta</th><th class="txt">Con quién</th><th>Precio</th><th>% del ejercicio</th>' +
+    '<th>Hectáreas ponderadas</th><th>Pactado en el ejercicio (US$)</th><th>Acciones</th></tr></thead><tbody>';
+  ponderadas.filas.forEach(function(f){
+    var r = f.renglon, id = esc(r.id), renta = G.rentaPactada(r, f.fraccion);
+    var cobra = r.forma === 'arrendamiento_da' || r.forma === 'pastoreo_da';
+    html += '<tr><td class="txt">' + esc(r.nombre) + '</td><td class="txt">' + esc(FORMAS_TENENCIA[r.forma]) + '</td>' +
+      celda(Number(r.ha), 2) + '<td>' + esc(fechaDMY(r.desde)) + '</td><td>' + (r.hasta ? esc(fechaDMY(r.hasta)) : 'sigue') +
+      '</td><td class="txt">' + esc(r.contraparte) + '</td><td>' +
+      (renta === null ? '—' : fmt(Number(r.precio), 2) + ' ' + esc(UNIDADES_TENENCIA[r.precio_unidad])) + '</td><td>' +
+      fmt(f.fraccion * 100, 2) + ' %</td>' + celda(f.ha, 1) + '<td>' +
+      (renta === null ? '—' : (cobra ? 'cobro ' : 'pago ') + fmt(renta, 2)) + '</td><td>' +
+      (r.hasta ? '' : '<button type="button" data-terminar>Terminar</button>' +
+        '<form data-fin-tenencia="' + id + '" hidden novalidate><label>Fecha de salida' +
+        '<input type="date" name="hasta" min="' + esc(r.desde) + '" required></label><button type="submit">Confirmar</button></form> ') +
+      '<button type="button" data-anular-tenencia="' + id + '">Anular</button></td></tr>';
+  });
+  html += '</tbody><tfoot><tr class="total"><td class="txt" colspan="8">Total</td>' +
+    celda(ponderadas.total, 1) + '<td colspan="2"></td></tr></tfoot></table></div>';
+  if (c.tenencia && c.C.reparto) {
+    var partes = sumaCol(c.C.reparto, 'partes');
+    html += '<p id="tenencia-reparto" class="nota">Hectáreas ponderadas por dueño: ' + c.C.reparto.map(function(r){
+      return esc(r.nombre) + ' ' + fmt(ponderadas.total * r.partes / partes, 1) + ' ha';
+    }).join(' · ') + '.</p>';
+  }
+  html += '<h3>Agregar un pedazo de campo</h3><form class="bloque" id="form-tenencia" novalidate>' +
+    '<label>Nombre<input id="ten-nombre" required></label><label>Forma<select id="ten-forma" required>' +
+    opcionesTenencia(FORMAS_TENENCIA) + '</select></label>' +
+    '<label>Hectáreas<input id="ten-ha" type="number" step="any" required></label>' +
+    '<label>Desde<input id="ten-desde" type="date" required></label><label>Hasta<input id="ten-hasta" type="date"></label>' +
+    '<label>Con quién<input id="ten-contraparte"></label>' +
+    '<label>Precio<input id="ten-precio" type="number" step="any" min="0" disabled></label>' +
+    '<label>Unidad del precio<select id="ten-precio-unidad" disabled><option value="">Elegí una unidad</option>' +
+    opcionesTenencia(UNIDADES_TENENCIA) + '</select></label>' +
+    '<label>Potreros<select id="ten-potreros" multiple>' + c.C.potreros.map(function(p){
+      return '<option value="' + esc(p.nombre) + '">' + esc(p.nombre) + '</option>';
+    }).join('') + '</select></label><label>Padrón<input id="ten-padron"></label>' +
+    '<label>Hectáreas de padrón<input id="ten-ha-padron" type="number" step="any"></label>' +
+    '<label>Observación<input id="ten-obs"></label>' +
+    '<div class="acciones"><button type="submit" class="primario">Agregar renglón</button></div></form>';
+  $('tab-tenencia').innerHTML = html;
 }
 
 var MOTIVOS = {
@@ -738,6 +884,7 @@ function renderDatos(c){
   var html = '<h2>Parámetros del ejercicio</h2>';
   html += '<form class="bloque" id="form-params" data-form="params">' +
     '<label>Superficie de pastoreo (ha)<input id="p-superficie" type="number" step="0.01" min="0" value="' + esc(P.superficie != null ? P.superficie : '') + '" placeholder="' + esc(fmt(haPastoreo(c.C), 2)) + '"></label>' +
+    (c.tenencia ? '<p class="nota">Manda la lista de Tenencia. Este número no se usa mientras haya renglones.</p>' : '') +
     '<label>Vacas entoradas del entore anterior<input id="p-vacas" type="number" step="1" min="0" value="' + esc(P.vacas_entoradas != null ? P.vacas_entoradas : '') + '"></label>' +
     '<label>Ovejas encarneradas<input id="p-ovejas" type="number" step="1" min="0" value="' + esc(P.ovejas_encarneradas != null ? P.ovejas_encarneradas : '') + '" placeholder="' + esc(c.C.ovejasEncarneradasTemporada || '') + '"></label>' +
     '<label>Factor de la lana<input id="p-lana" type="number" step="0.01" min="0" value="' + esc(P.factor_lana != null ? P.factor_lana : G.FACTOR_LANA_DEFAULT) + '"></label>' +
@@ -1088,6 +1235,7 @@ function renderTodo(){
   renderResumen(st.calc);
   renderExistencias(st.calc);
   renderCarga(st.calc);
+  renderTenencia(st.calc);
   renderPendientes(st.calc);
   renderDatos(st.calc);
 }
@@ -1146,19 +1294,26 @@ function llenarEjercicios(){
   sel.value = String(st.ejercicio);
 }
 
+function mostrarDatos(){
+  renderTodo();
+  setEstado('Datos al ' + fechaDMY(hoyISO()) + ' · ' + st.filas.length + ' eventos · ' + st.stock.length + ' filas de stock');
+}
+
 async function recargar(){
+  var carga = st.cargaDatos + 1;
+  st.cargandoDatos = carga;
   setEstado('Cargando…');
   try {
-    await cargarDatos();
+    if (!(await cargarDatos())) return;
     // Lecturas vacías no quieren decir "sin permiso": un campo puede no tener datos. El permiso lo mira iniciar().
     aviso('');
-    renderTodo();
-    setEstado('Datos al ' + fechaDMY(hoyISO()) + ' · ' + st.filas.length + ' eventos · ' + st.stock.length + ' filas de stock');
+    mostrarDatos();
   } catch (e) {
+    if (carga !== st.cargaDatos) return;
     if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
     if (e && e.sinPermiso) return setEstado('No tenés permiso para leer estos datos (403).', true);
     setEstado('No se pudieron leer los datos' + (e && e.status ? ' (error ' + e.status + ')' : ' (sin conexión)') + '.', true);
-  }
+  } finally { if (carga === st.cargandoDatos) st.cargandoDatos = false; }
 }
 
 // ¿El usuario de la sesión está en gestion_usuarios? La función devuelve true o false. Un 401/403 es sesión vencida
@@ -1245,8 +1400,7 @@ async function guardarParametros(){
   if (!cambios.length) { aviso('No cambió ningún parámetro: no había nada que guardar.'); return; }
   for (var i = 0; i < cambios.length; i++) await upsertParametro(cambios[i], nuevos[cambios[i]]);
   aviso('Parámetros guardados.');
-  await cargarDatos();
-  renderTodo();
+  if (await cargarDatos()) mostrarDatos();
 }
 
 async function agregarTramo(){
@@ -1263,8 +1417,7 @@ async function agregarTramo(){
   var filas = await r.json();
   if (!filas || !filas.length) { throw new Error('no-guardado'); }
   aviso('Renglón agregado.');
-  await cargarDatos();
-  renderTodo();
+  if (await cargarDatos()) mostrarDatos();
 }
 
 async function anularTramo(id){
@@ -1273,8 +1426,100 @@ async function anularTramo(id){
   var filas = await r.json();
   if (!filas || !filas.length) { throw new Error('no-guardado'); }
   aviso('Renglón anulado.');
-  await cargarDatos();
-  renderTodo();
+  if (await cargarDatos()) mostrarDatos();
+}
+
+function habilitarPrecioTenencia(){
+  var propio = $('ten-forma').value === 'propio';
+  $('ten-precio').disabled = propio;
+  $('ten-precio-unidad').disabled = propio;
+}
+
+function fechaTenenciaValida(fecha){
+  // Año de 4 cifras entre 1900 y 2100, igual que el SQL: las fechas se comparan como texto.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+  var partes = fecha.split('-').map(Number);
+  if (partes[0] < 1900 || partes[0] > 2100) return false;
+  var dia = new Date(0);
+  dia.setUTCFullYear(partes[0], partes[1] - 1, partes[2]);
+  return dia.getUTCFullYear() === partes[0] && dia.getUTCMonth() + 1 === partes[1] && dia.getUTCDate() === partes[2];
+}
+
+async function escribirTenencia(ruta, metodo, cuerpo, mensaje, alGuardar){
+  var r = await api(ruta, {method: metodo, prefer: 'return=representation', body: cuerpo});
+  var filas = await r.json();
+  if (!filas || !filas.length) throw new Error('no-guardado');
+  if (alGuardar) alGuardar();
+  aviso(mensaje);
+  try {
+    if (await cargarDatos()) mostrarDatos();
+  } catch (e) {
+    errorDe(e, mensaje + ' No se pudieron actualizar los datos.');
+  }
+}
+
+async function agregarTenencia(form){
+  var nombre = $('ten-nombre').value.trim(), forma = $('ten-forma').value;
+  var ha = Number($('ten-ha').value), haPadron = numOVacio($('ten-ha-padron').value);
+  var desde = $('ten-desde').value, hasta = $('ten-hasta').value;
+  var precio = forma === 'propio' ? null : numOVacio($('ten-precio').value);
+  var unidad = forma === 'propio' ? null : $('ten-precio-unidad').value || null;
+  if (!nombre) return aviso('Escribí un nombre para el renglón.', true);
+  if (!Object.prototype.hasOwnProperty.call(FORMAS_TENENCIA, forma)) return aviso('Elegí la forma de tenencia.', true);
+  if (!isFinite(ha) || ha <= 0) return aviso('Las hectáreas tienen que ser un número mayor que cero.', true);
+  if ($('ten-ha-padron').validity.badInput || (haPadron !== null && (!isFinite(haPadron) || haPadron <= 0))) {
+    return aviso('Las hectáreas de padrón tienen que ser un número mayor que cero.', true);
+  }
+  if (!fechaTenenciaValida(desde)) return aviso('Ingresá una fecha de entrada válida.', true);
+  if ($('ten-hasta').validity.badInput || (hasta && (!fechaTenenciaValida(hasta) || Date.parse(hasta) < Date.parse(desde)))) {
+    return aviso('La fecha de salida tiene que ser válida e igual o posterior a la entrada.', true);
+  }
+  if (forma !== 'propio' && ($('ten-precio').validity.badInput || (precio !== null && (!isFinite(precio) || precio < 0)))) {
+    return aviso('El precio tiene que ser un número igual o mayor que cero.', true);
+  }
+  if ((precio === null) !== (unidad === null) || (unidad && !Object.prototype.hasOwnProperty.call(UNIDADES_TENENCIA, unidad))) {
+    return aviso('Cargá el precio y elegí su unidad, o dejá los dos vacíos.', true);
+  }
+  var fila = {establecimiento: st.campo, nombre: nombre, forma: forma, ha: ha, desde: desde, hasta: hasta || null,
+    contraparte: $('ten-contraparte').value.trim() || null, potreros: Array.prototype.map.call($('ten-potreros').selectedOptions, function(p){ return p.value; }),
+    padron: $('ten-padron').value.trim() || null, ha_padron: haPadron, obs: $('ten-obs').value.trim() || null};
+  if (forma !== 'propio') {
+    fila.precio = precio;
+    fila.precio_unidad = unidad;
+  }
+  await escribirTenencia('gestion_tenencia', 'POST', fila, 'Renglón de tenencia agregado.', function(){
+    form.reset();
+    habilitarPrecioTenencia();
+  });
+}
+
+function cambiarTenencia(id, cuerpo, mensaje, filtro){
+  return escribirTenencia('gestion_tenencia?id=eq.' + encodeURIComponent(id) + '&establecimiento=eq.' + st.campo +
+    '&anulado=eq.false' + (filtro || ''), 'PATCH', cuerpo, mensaje);
+}
+
+async function terminarTenencia(id, fecha){
+  var r = st.tenencia.filter(function(t){ return String(t.id) === id; })[0];
+  if (!r || r.hasta) return;
+  if (!fechaTenenciaValida(fecha) || Date.parse(fecha) < Date.parse(r.desde)) {
+    return aviso('La fecha de salida tiene que ser válida e igual o posterior a la entrada.', true);
+  }
+  await cambiarTenencia(id, {hasta: fecha}, 'Fecha de salida guardada.', '&hasta=is.null');
+}
+
+async function accionTenencia(fn, msg){
+  if (st.guardandoTenencia) return;
+  if (st.cargandoDatos || st.calc.C !== CAMPOS[st.campo] || st.calc.ej !== st.ejercicio) {
+    return aviso('Esperá a que se carguen los datos del campo y del ejercicio.', true);
+  }
+  st.guardandoTenencia = true;
+  var controles = document.querySelectorAll('#tab-tenencia button, .campo-btn, #ejercicio, #salir');
+  Array.prototype.forEach.call(controles, function(b){ b.disabled = true; });
+  try { await accion(fn, msg); }
+  finally {
+    st.guardandoTenencia = false;
+    Array.prototype.forEach.call(controles, function(b){ b.disabled = false; });
+  }
 }
 
 // ---------- eventos ----------
@@ -1370,6 +1615,31 @@ function eventos(){
       }
     });
   });
+  $('tab-tenencia').addEventListener('change', function(ev){
+    if (ev.target.id === 'ten-forma') habilitarPrecioTenencia();
+  });
+  $('tab-tenencia').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var form = ev.target, id = form.getAttribute('data-fin-tenencia');
+    if (form.id === 'form-tenencia') {
+      accionTenencia(function(){ return agregarTenencia(form); }, 'No se agregó el renglón de tenencia.');
+    } else if (id !== null) {
+      accionTenencia(function(){ return terminarTenencia(id, form.elements.hasta.value); }, 'No se guardó la fecha de salida.');
+    }
+  });
+  $('tab-tenencia').addEventListener('click', function(ev){
+    var b = ev.target.closest('button');
+    if (!b || st.guardandoTenencia) return;
+    if (b.hasAttribute('data-terminar')) {
+      b.hidden = true;
+      b.nextElementSibling.hidden = false;
+      b.nextElementSibling.elements.hasta.focus();
+    } else if (b.hasAttribute('data-anular-tenencia')) {
+      accionTenencia(function(){
+        return cambiarTenencia(b.getAttribute('data-anular-tenencia'), {anulado: true}, 'Renglón de tenencia anulado.');
+      }, 'No se anuló el renglón de tenencia.');
+    }
+  });
   $('tab-datos').addEventListener('submit', async function(ev){
     ev.preventDefault();
     var f = ev.target.getAttribute('data-form');
@@ -1388,8 +1658,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.8). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.8';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.9). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.9';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {

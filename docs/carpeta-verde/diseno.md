@@ -137,15 +137,17 @@ Regla:
 
 ## 5. Tablas nuevas en Supabase (borrador)
 
-Todo en un único `scripts/gestion/gestion_tablas.sql`, idempotente y aditivo, con su `_deshacer.sql`, como
-`fase4_clave_campo.sql`. Se corre **antes** del código (regla 11). Cada tabla lleva `revoke all … from anon` y los
-`grant` explícitos. Al terminar se actualiza la tabla de RLS de la guía 11.
+Las tablas iniciales están en `scripts/gestion/gestion_tablas.sql`. Tenencia se agrega con
+`scripts/gestion/tenencia_tablas.sql`, que depende de la función `es_usuario_gestion()` del SQL inicial.
+Las migraciones son aditivas e idempotentes, con su archivo `_deshacer.sql`. Se corren **antes** del código
+(regla 11). Cada tabla lleva permisos explícitos.
 
 | Tabla | Contenido | Quién escribe |
 |---|---|---|
 | `gestion_existencias` | Foto oficial: establecimiento, ejercicio, momento (`arranque`/`cierre`), especie, categoría, cabezas, kg promedio, US$/kg | La página ("Cerrar ejercicio") como Pedro autenticado |
 | `gestion_tramo_manual` | Movimientos del 1/jul al arranque de 2026-27 (§3) | La página, como Pedro |
 | `gestion_parametros` | Por establecimiento y ejercicio: superficie de pastoreo, peso por categoría (inicio y cierre), US$/kg por categoría, factor de la lana | La página, como Pedro |
+| `gestion_tenencia` | Por establecimiento: fracción, forma, hectáreas, fechas inclusive, potreros, padrón y hectáreas de padrón, contraparte, precio y unidad pactados, observación y anulación. Puede cruzar ejercicios | Gestión v1.9. Los usuarios habilitados pueden agregar, terminar y anular por PATCH. RLS con `es_usuario_gestion()`. |
 | `gestion_caja` | Establecimiento, ejercicio, mes, código de la Carpeta, monto US$, lote, archivo de origen, fecha | **Solo el script de la PC con la clave privada** (reemplaza el lote anterior: es DELETE + INSERT, nunca desde la página) |
 | `gestion_rubros` | Código → clase (producción, renta, intereses, inversión, familia/retiros, impuestos) | Script o SQL; la página solo lee |
 

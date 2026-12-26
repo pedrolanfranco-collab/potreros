@@ -268,6 +268,23 @@ Además existen `fecha_invalida`, `cantidad_invalida`, `movimiento_sin_destino`,
   - Devuelve los hechos con los eventos de `corregidos.eventos` pasados a la fecha `corregidos.desde`, si era posterior.
     No modifica los originales. Lo usa solo la dotación por dueño. Sin `corregidos` devuelve los mismos hechos.
 
+## 7 bis. Tenencia (formulas.md §4)
+
+Las funciones puras reciben renglones de `gestion_tenencia`, con fechas ISO:
+
+- `haVigentes(renglones, fecha)` suma las hectáreas con el signo de la forma en esa fecha y excluye los anulados.
+- `diasDeUso(renglon, desde, hasta)` cruza los dos intervalos en UTC, incluyendo ambos extremos.
+- `haEfectivas(renglones, desde, hasta)` devuelve el total ponderado, los días del período y, por cada renglón sin
+  anular, el renglón original, sus días, su fracción del período y sus hectáreas ponderadas con signo. Incluye las
+  filas con cero días.
+- `rentaPactada(renglon, fraccion)` prorratea el precio anual. Convierte de US$/ha/año con las hectáreas del
+  renglón y de US$/mes multiplicando por 12. Devuelve `null` sin precio o para campo propio. Un cobro y un pago
+  se expresan ambos con importe positivo o cero.
+
+Gestión usa `haVigentes` al cierre de cada mes para la carga. El promedio divide la suma de UG por la suma de
+hectáreas de los cierres con superficie positiva. `haEfectivas` se calcula del 1/jul al 30/jun para el resumen y
+la pestaña Tenencia.
+
 ## 8. Reproductivos (formulas.md §5)
 
 - **`marcacion(hechos, ejercicio, vacasEntoradas)`**

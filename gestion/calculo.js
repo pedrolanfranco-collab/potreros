@@ -999,7 +999,50 @@ function inicialPropios(hechos, seed, duenosPropios, ejercicio, cargaHasta, tram
   return propiosPorCategoria(existencias(hechos, seed, diaAntes(desde)), duenosPropios);
 }
 
+function haConSigno(r){
+  if (r.forma === 'pastoreo_da') return 0;
+  return Number(r.ha) * (r.forma === 'arrendamiento_da' ? -1 : 1);
+}
+
+function haVigentes(renglones, fecha){
+  var ha = renglones.reduce(function(total, r){
+    return total + (!r.anulado && r.desde <= fecha && (!r.hasta || r.hasta >= fecha) ? haConSigno(r) : 0);
+  }, 0);
+  // Sin el resto de los decimales binarios: 0,1 + 0,2 - 0,3 tiene que dar 0 (si no, hay UG/ha disparatada o aviso falso).
+  return Math.round(ha * 1e6) / 1e6 || 0;
+}
+
+function diasInclusivos(desde, hasta){
+  if (hasta < desde) return 0;
+  return (Date.parse(hasta + 'T00:00:00Z') - Date.parse(desde + 'T00:00:00Z')) / 86400000 + 1;
+}
+
+function diasDeUso(renglon, desde, hasta){
+  return diasInclusivos(renglon.desde > desde ? renglon.desde : desde,
+    renglon.hasta && renglon.hasta < hasta ? renglon.hasta : hasta);
+}
+
+function haEfectivas(renglones, desde, hasta){
+  var dias = diasInclusivos(desde, hasta);
+  var filas = renglones.filter(function(r){ return !r.anulado; }).map(function(r){
+    var uso = diasDeUso(r, desde, hasta);
+    var fraccion = dias > 0 ? uso / dias : 0;
+    return {renglon: r, dias: uso, fraccion: fraccion, ha: fraccion ? haConSigno(r) * fraccion : 0};
+  });
+  return {total: filas.reduce(function(total, f){ return total + f.ha; }, 0), dias: dias, filas: filas};
+}
+
+function rentaPactada(renglon, fraccion){
+  if (renglon.forma === 'propio' || renglon.precio == null) return null;
+  var anual = Number(renglon.precio);
+  if (renglon.precio_unidad === 'usd_ha_anio') anual *= Number(renglon.ha);
+  else if (renglon.precio_unidad === 'usd_mes') anual *= 12;
+  else if (renglon.precio_unidad !== 'usd_anio') return null;
+  return anual * fraccion;
+}
+
 const API = {
+  haVigentes: haVigentes, diasDeUso: diasDeUso, haEfectivas: haEfectivas, rentaPactada: rentaPactada,
   ESPECIES: ESPECIES, UG_MESES_SIN: UG_MESES_SIN, UG_DEFAULT: UG_DEFAULT, UG_VACA_CON_TERNERO: UG_VACA_CON_TERNERO,
   FACTOR_LANA_DEFAULT: FACTOR_LANA_DEFAULT,
   parsearFecha: parsearFecha, ejercicioDe: ejercicioDe, armarHechos: armarHechos, existencias: existencias,

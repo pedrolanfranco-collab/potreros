@@ -41,7 +41,9 @@ real con **login** (ver `diseno.md` §5 y `docs/guia/11-seguridad-supabase.md`, 
   - `order=creado_en.asc,id.asc` y encabezado `Range` de a 1000, hasta que venga menos de 1000.
   - En `eventos_sync`, `select=id,event_id,establecimiento,tipo,potrero,detalle,fecha_cliente,creado_en`
     (incluye `potrero`, regla 9 de CLAUDE.md).
-- **Escrituras** (`gestion_parametros`, `gestion_tramo_manual`):
+  - Tenencia se pagina por establecimiento con `desde.asc,id.asc`. Se leen renglones de todos los ejercicios
+    y se guardan en memoria los que siguen sin anular.
+- **Escrituras** (`gestion_parametros`, `gestion_tramo_manual`, `gestion_tenencia`):
   - Van con `Prefer: return=representation` y se dan por hechas **solo si vuelve la fila** (regla 12).
   - Parámetros con upsert: `Prefer: resolution=merge-duplicates`.
   - Tramo: insert; para "borrar", `PATCH` con `anulado=true`.
@@ -61,6 +63,8 @@ real con **login** (ver `diseno.md` §5 y `docs/guia/11-seguridad-supabase.md`, 
 
 1. **Resumen físico.** Tarjetas con:
    - superficie de pastoreo (ha);
+     con Tenencia cargada muestra el valor al corte y, debajo, la superficie de inicio, la ponderada por días
+     de todo el ejercicio y el desglose de lo vigente por forma;
    - existencias propias al inicio y a hoy (o al cierre);
    - **carga UG/ha del último mes y el promedio del ejercicio**, con la parte ajena aparte;
    - nacimientos;
@@ -77,14 +81,21 @@ real con **login** (ver `diseno.md` §5 y `docs/guia/11-seguridad-supabase.md`, 
    - La tabla de `balance()` por categoría, con todas las columnas, agrupada por especie y con total.
    - Debajo, el **cuadre** por potrero contra `stock_potreros`: solo las diferencias, y "sin diferencias" si no hay.
    - Las celdas negativas, que son lo que faltaba en la app, en rojo.
-3. **Carga por mes.** Tabla de los 12 meses: UG total, UG ajena, UG/ha. Los meses sin datos (antes del arranque, o
-   futuros) se marcan.
-4. **Pendientes.** Todo `pendientes` de `armarHechos` + `pendientesDelPeriodo`, agrupado por motivo, con fecha,
+3. **Carga por mes.** Tabla de los 12 meses: UG total, UG ajena, hectáreas y UG/ha. Con tenencia se usan las
+   hectáreas de fin de mes. Los meses sin datos de hacienda (antes del arranque o futuros) se marcan.
+4. **Tenencia.** Lista las fracciones sin anular, incluso fuera del período elegido, con días expresados como
+   porcentaje del ejercicio, superficie ponderada y pago o cobro pactado. El formulario permite cargar una
+   fracción. **Terminar** pide la fecha dentro de la fila. **Anular** marca el renglón. Los PATCH llevan id y
+   establecimiento. María Laura muestra el reparto ponderado por dueño.
+   La pestaña avisa por diferencias de superficie con el mapa, exceso de arrendamiento dado, animales en potreros
+   arrendados a otro o cierres sin superficie positiva. Los avisos permiten seguir cargando.
+5. **Pendientes.** Todo `pendientes` de `armarHechos` + `pendientesDelPeriodo`, agrupado por motivo, con fecha,
    potrero, categoría y cantidad. Sin nombres de terceros más allá de lo que ya muestra la app.
-5. **Datos del año** (formularios de escritura):
+6. **Proyección.** Caja de la empresa.
+7. **Datos del año** (formularios de escritura):
    - **Parámetros:**
-     - superficie de pastoreo (por defecto, la de los potreros), con un desglose de propia y en pastoreo (La Vuelta 654
-       / 156; María Laura todo en pastoreo);
+     - superficie de pastoreo (por defecto, la de los potreros). La lista de Tenencia tiene prioridad si hay
+       renglones sin anular;
      - vacas entoradas del entore anterior;
      - ovejas encarneradas;
      - factor de la lana (2,48);
