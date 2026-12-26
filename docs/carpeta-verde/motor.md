@@ -183,7 +183,7 @@ Un potrero eliminado en o antes de `hastaISO` se descarta (ver `perdidasPorPotre
 Funciones exportadas (`module.exports` o `window.Gestion`): `ESPECIES`, `UG_MESES_SIN`, `UG_DEFAULT`,
 `UG_VACA_CON_TERNERO`, `FACTOR_LANA_DEFAULT`, `parsearFecha`, `ejercicioDe`, `armarHechos`, `existencias`, `balance`,
 `pendientesDelPeriodo`, `perdidasPorPotrero`, `propiosPorCategoria`, `especieDe`, `kilosProducidos`,
-`carneEquivalente`, `valorInventario`, `lanaDelEjercicio`, `resultado`, `ugDelMes`, `marcacion`, `senalada`.
+`carneEquivalente`, `valorInventario`, `lanaDelEjercicio`, `resultado`, `ugDelMes`, `dotacionPorDueno`, `conDuenosCorregidos`, `marcacion`, `senalada`.
 
 ## 5. `balance(hechos, opciones, desdeISO, hastaISO, inicial)` → filas por categoría (solo propios)
 
@@ -256,7 +256,17 @@ Además existen `fecha_invalida`, `cantidad_invalida`, `movimiento_sin_destino`,
     El dueño `''` no cuenta como ajeno.
   - Usa la regla de la app: `UG_MESES_SIN`, vaca con ternero 1,2 de octubre a marzo, calculada **por potrero** con
     `min(Vacas, Terneros)`.
-  - Devuelve `{total, ajena, porEspecie}`.
+  - Devuelve `{total, ajena, porEspecie, porDueno}`. Cada firma en `porDueno` tiene `{total, porEspecie}`
+    e incluye su parte del extra de vaca con ternero, proporcional a sus vacas en el potrero.
+- **`dotacionPorDueno(ug, ha, reparto)`**
+  - Con el resultado de `ugDelMes` y el reparto configurado, devuelve `{filas, aparte, total}`. Sin reparto devuelve `null`.
+  - Cada fila suma las firmas del dueño, aunque no tenga animales, y recibe `ha × partes / suma de partes`.
+    Si no hay una superficie mayor que cero, las hectáreas y la dotación quedan en `null`.
+  - `aparte` lista en orden alfabético a los demás dueños con UG distintas de cero, sin hectáreas ni dotación.
+    La firma vacía se muestra como «Sin asignar». El total usa las UG y hectáreas de todo el campo.
+- **`conDuenosCorregidos(hechos, corregidos)`**
+  - Devuelve los hechos con los eventos de `corregidos.eventos` pasados a la fecha `corregidos.desde`, si era posterior.
+    No modifica los originales. Lo usa solo la dotación por dueño. Sin `corregidos` devuelve los mismos hechos.
 
 ## 8. Reproductivos (formulas.md §5)
 

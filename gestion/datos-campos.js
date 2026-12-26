@@ -236,6 +236,8 @@ window.GESTION_CAMPOS = {
    "propia": 654,
    "pastoreo": 156
   },
+  "reparto": null,
+  "duenosCorregidos": null,
   "vacasPrenadasTemporada": 224,
   "ovejasEncarneradasTemporada": 0
  },
@@ -292,6 +294,40 @@ window.GESTION_CAMPOS = {
   ],
   "cargaHasta": "2026-09-30",
   "desgloseHa": null,
+  "reparto": [
+   {
+    "nombre": "Silvia",
+    "duenos": [
+     "Silvia",
+     "Silvia Dutra"
+    ],
+    "partes": 1
+   },
+   {
+    "nombre": "Mili",
+    "duenos": [
+     "Mili"
+    ],
+    "partes": 1
+   },
+   {
+    "nombre": "Perico",
+    "duenos": [
+     "Perico"
+    ],
+    "partes": 1
+   }
+  ],
+  "duenosCorregidos": {
+   "desde": "2026-09-11",
+   "eventos": [
+    "e219fda0-6a26-4bcb-a4ee-0dcd1ae871ae",
+    "a8644c33-3f4a-4c17-9337-02d879812dc3",
+    "d61cd220-d6d9-43fc-842d-a99218802288",
+    "7c62bd5b-5643-4d32-b461-fa96cdd342b4",
+    "233fd50e-9c69-427a-807b-891fbc9d76bd"
+   ]
+  },
   "vacasPrenadasTemporada": 0,
   "ovejasEncarneradasTemporada": 0
  }

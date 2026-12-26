@@ -110,6 +110,22 @@ Dotación = promedio de UG_m de los meses con datos ÷ SP
 - **Meses antes del arranque** (2026-27: julio y agosto) se calculan por campo, no por potrero, con la existencia al
   1/jul más el tramo manual. Los ajenos de esos meses se toman iguales a los del arranque, marcados como estimados.
 
+### Dotación por dueño en María Laura
+
+La superficie de pastoreo se reparte en tercios entre Silvia, Mili y Perico. Para cada mes cerrado se dividen
+las UG de cada uno por las hectáreas de su tercio. Las firmas Silvia y Silvia Dutra se suman en el mismo tercio.
+El extra de vaca con ternero sigue el reparto proporcional a las vacas de cada dueño en el potrero.
+Los demás dueños figuran aparte con sus UG y se incluyen en el total del campo. El promedio es el de las
+dotaciones de los meses cerrados con datos.
+Los movimientos que solo corrigieron el dueño (`duenosCorregidos` en `gestion/generar.js`) cuentan acá desde el
+ingreso de los animales, el 11/9/2026 (decisión de Pedro, 25/12/2026). El balance, la UG ajena y las existencias
+siguen con la fecha real de la corrección.
+
+Ejemplo inventado con 300 ha y 100 ha por tercio. Con 60 UG de Silvia, 30 de Mili, 0 de Perico y 15 UG aparte,
+las dotaciones son 0,60, 0,30 y 0,00 UG/ha. El total del campo es 105 UG / 300 ha = 0,35 UG/ha.
+Cuando se calculen resultados por hectárea de María Laura, los de Silvia se dividen por su tercio de la
+superficie de pastoreo.
+
 ## 5. Indicadores reproductivos y de mortandad
 
 | Indicador | Fórmula |
