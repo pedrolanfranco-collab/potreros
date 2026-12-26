@@ -1035,7 +1035,8 @@ function haEfectivas(renglones, desde, hasta){
 function rentaPactada(renglon, fraccion){
   if (renglon.forma === 'propio' || renglon.precio == null) return null;
   var anual = Number(renglon.precio);
-  if (renglon.precio_unidad === 'usd_ha_anio') anual *= Number(renglon.ha);
+  if (renglon.precio_unidad === 'usd_ha_mes') anual *= Number(renglon.ha) * 12;
+  else if (renglon.precio_unidad === 'usd_ha_anio') anual *= Number(renglon.ha);
   else if (renglon.precio_unidad === 'usd_mes') anual *= 12;
   else if (renglon.precio_unidad !== 'usd_anio') return null;
   return anual * fraccion;

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bU4UkhRME1DdZ7jRUjS+TAsGAyVaMnyP1afx6Vl5JKY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-k4SwcxOqgc53BNUtt9MnpDkVk2W7gGwkbz/vv6csErQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b3a24">
 <link rel="manifest" href="manifest.json">
@@ -83,7 +83,8 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 .bloque form .acciones{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bloque input,.bloque select{width:100%}
 #form-tenencia{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-#form-tenencia .acciones{grid-column:1/-1}
+#form-tenencia .acciones,#ten-mensaje{grid-column:1/-1}
+#aviso,#ten-nombre{scroll-margin-top:160px}
 #tenencia-avisos{padding-left:32px}
 #tenencia-lista th,#tenencia-lista td{white-space:normal;padding:6px;font-size:13px}
 #tenencia-lista button{padding:4px 8px;font-size:13px;min-height:36px;margin:2px 0}
@@ -115,7 +116,7 @@ td.neg,b.neg{color:var(--rojo);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>Gestión del ejercicio <span id="version">v1.9</span></h1>
+  <h1>Gestión del ejercicio <span id="version">v1.10</span></h1>
   <div id="barra" class="fila entre" hidden>
     <div class="campos" role="group" aria-label="Campo">
       <button type="button" class="campo-btn" data-campo="la_vuelta" aria-pressed="true">La Vuelta</button>
@@ -414,7 +415,7 @@ async function cargarDatos(){
   var stock = await traerTodo('stock_potreros', 'potrero,clave,categoria,especie,dueno,cantidad,ug', eq, 'potrero.asc,clave.asc');
   var pars = await traerTodo('gestion_parametros', 'clave,valor', filtroEj, 'clave.asc');
   var tramo = await traerTodo('gestion_tramo_manual', 'id,clase,categoria,cantidad,kilos,importe_usd,fecha,obs,anulado', filtroEj, 'fecha.asc,id.asc');
-  var tenencia = await traerTodo('gestion_tenencia', 'id,nombre,forma,ha,desde,hasta,contraparte,precio,precio_unidad,potreros,anulado',
+  var tenencia = await traerTodo('gestion_tenencia', 'id,nombre,forma,ha,desde,hasta,contraparte,precio,precio_unidad,potreros,padron,ha_padron,obs,anulado',
     eq, 'desde.asc,id.asc');
   if (carga !== st.cargaDatos) return false;
   st.filas = filas;
@@ -732,7 +733,7 @@ var FORMAS_TENENCIA = {
   propio: 'Propio', arrendamiento_toma: 'Arrendamiento tomado', pastoreo_toma: 'Pastoreo tomado',
   pastoreo_da: 'Pastoreo dado', arrendamiento_da: 'Arrendamiento dado'
 };
-var UNIDADES_TENENCIA = {usd_ha_anio: 'US$/ha/año', usd_mes: 'US$/mes', usd_anio: 'US$/año'};
+var UNIDADES_TENENCIA = {usd_ha_mes: 'US$/ha/mes', usd_ha_anio: 'US$/ha/año', usd_mes: 'US$/mes', usd_anio: 'US$/año'};
 
 function vigenteTenencia(r, fecha){
   return r.desde <= fecha && (!r.hasta || r.hasta >= fecha);
@@ -821,6 +822,7 @@ function renderTenencia(c){
       (r.hasta ? '' : '<button type="button" data-terminar>Terminar</button>' +
         '<form data-fin-tenencia="' + id + '" hidden novalidate><label>Fecha de salida' +
         '<input type="date" name="hasta" min="' + esc(r.desde) + '" required></label><button type="submit">Confirmar</button></form> ') +
+      '<button type="button" data-editar-tenencia="' + id + '">Editar</button> ' +
       '<button type="button" data-anular-tenencia="' + id + '">Anular</button></td></tr>';
   });
   html += '</tbody><tfoot><tr class="total"><td class="txt" colspan="8">Total</td>' +
@@ -831,21 +833,23 @@ function renderTenencia(c){
       return esc(r.nombre) + ' ' + fmt(ponderadas.total * r.partes / partes, 1) + ' ha';
     }).join(' · ') + '.</p>';
   }
-  html += '<h3>Agregar un pedazo de campo</h3><form class="bloque" id="form-tenencia" novalidate>' +
+  html += '<h3 id="ten-titulo">Agregar un pedazo de campo</h3><form class="bloque" id="form-tenencia" novalidate>' +
     '<label>Nombre<input id="ten-nombre" required></label><label>Forma<select id="ten-forma" required>' +
     opcionesTenencia(FORMAS_TENENCIA) + '</select></label>' +
-    '<label>Hectáreas<input id="ten-ha" type="number" step="any" required></label>' +
+    '<label>Hectáreas<input id="ten-ha" type="text" inputmode="decimal" required></label>' +
     '<label>Desde<input id="ten-desde" type="date" required></label><label>Hasta<input id="ten-hasta" type="date"></label>' +
     '<label>Con quién<input id="ten-contraparte"></label>' +
-    '<label>Precio<input id="ten-precio" type="number" step="any" min="0" disabled></label>' +
+    '<label>Precio<input id="ten-precio" type="text" inputmode="decimal" disabled></label>' +
     '<label>Unidad del precio<select id="ten-precio-unidad" disabled><option value="">Elegí una unidad</option>' +
     opcionesTenencia(UNIDADES_TENENCIA) + '</select></label>' +
     '<label>Potreros<select id="ten-potreros" multiple>' + c.C.potreros.map(function(p){
       return '<option value="' + esc(p.nombre) + '">' + esc(p.nombre) + '</option>';
     }).join('') + '</select></label><label>Padrón<input id="ten-padron"></label>' +
-    '<label>Hectáreas de padrón<input id="ten-ha-padron" type="number" step="any"></label>' +
+    '<label>Hectáreas de padrón<input id="ten-ha-padron" type="text" inputmode="decimal"></label>' +
     '<label>Observación<input id="ten-obs"></label>' +
-    '<div class="acciones"><button type="submit" class="primario">Agregar renglón</button></div></form>';
+    '<div id="ten-mensaje" role="status" hidden></div>' +
+    '<div class="acciones"><button id="ten-guardar" type="submit" class="primario">Agregar renglón</button> ' +
+    '<button id="ten-cancelar" type="button" hidden>Cancelar</button></div></form>';
   $('tab-tenencia').innerHTML = html;
 }
 
@@ -1269,11 +1273,12 @@ function volverLogin(msg, malo){
   if (st.tab === 'proyeccion') st.tab = 'resumen';
   mostrarLogin(msg, malo);
 }
-function errorDe(e, prefijo){
+function errorDe(e, prefijo, mostrar){
+  mostrar = mostrar || aviso;
   if (e && e.sesion) return volverLogin('Tu sesión venció. Volvé a entrar.');
-  if (e && e.sinPermiso) return aviso(prefijo + ' No tenés permiso para eso (403).', true);
+  if (e && e.sinPermiso) return mostrar(prefijo + ' No tenés permiso para eso (403).', true);
   var no = e && e.message === 'no-guardado' ? ' La base no devolvió la fila: NO se guardó.' : '';
-  aviso(prefijo + no + (e && e.status ? ' (error ' + e.status + ')' : ''), true);
+  mostrar(prefijo + no + (e && e.status ? ' (error ' + e.status + ')' : ''), true);
 }
 
 function pintarTabs(){
@@ -1445,57 +1450,134 @@ function fechaTenenciaValida(fecha){
   return dia.getUTCFullYear() === partes[0] && dia.getUTCMonth() + 1 === partes[1] && dia.getUTCDate() === partes[2];
 }
 
-async function escribirTenencia(ruta, metodo, cuerpo, mensaje, alGuardar){
+function avisoTenencia(texto, malo){
+  aviso(texto, malo);
+  var mensaje = $('ten-mensaje');
+  mensaje.textContent = texto;
+  mensaje.className = 'aviso' + (malo ? ' mal' : '');
+  mensaje.hidden = !texto;
+}
+
+function cerrarEdicionTenencia(){
+  var form = $('form-tenencia');
+  if (!form) return;
+  form.removeAttribute('data-edicion');
+  Array.prototype.forEach.call(form.querySelectorAll('[data-potrero-guardado]'), function(o){
+    o.parentNode.removeChild(o);
+  });
+  form.reset();
+  habilitarPrecioTenencia();
+  $('ten-titulo').textContent = 'Agregar un pedazo de campo';
+  $('ten-guardar').textContent = 'Agregar renglón';
+  $('ten-cancelar').hidden = true;
+  avisoTenencia('');
+}
+
+function editarTenencia(id){
+  var r = st.tenencia.filter(function(t){ return String(t.id) === id; })[0];
+  if (!r) return;
+  cerrarEdicionTenencia();
+  $('form-tenencia').setAttribute('data-edicion', id);
+  ['nombre', 'forma', 'desde', 'hasta', 'contraparte', 'padron', 'obs', 'precio_unidad', 'ha', 'ha_padron', 'precio']
+    .forEach(function(campo){
+      var valor = r[campo] == null ? '' : String(r[campo]);
+      if (campo === 'ha' || campo === 'ha_padron' || campo === 'precio') valor = valor.replace('.', ',');
+      $('ten-' + campo.replace('_', '-')).value = valor;
+    });
+  var select = $('ten-potreros');
+  (r.potreros || []).forEach(function(nombre){
+    var opcion = Array.prototype.filter.call(select.options, function(o){ return o.value === nombre; })[0];
+    if (!opcion) {
+      opcion = document.createElement('option');
+      opcion.value = nombre;
+      opcion.textContent = nombre;
+      opcion.setAttribute('data-potrero-guardado', '');
+      select.appendChild(opcion);
+    }
+    opcion.selected = true;
+  });
+  habilitarPrecioTenencia();
+  $('ten-titulo').textContent = 'Editar: ' + r.nombre;
+  $('ten-guardar').textContent = 'Guardar cambios';
+  $('ten-cancelar').hidden = false;
+  var nombre = $('ten-nombre');
+  nombre.focus();
+  if (nombre.scrollIntoView) nombre.scrollIntoView();
+}
+
+async function escribirTenencia(ruta, metodo, cuerpo, mensaje, alGuardar, desdeFormulario){
   var r = await api(ruta, {method: metodo, prefer: 'return=representation', body: cuerpo});
   var filas = await r.json();
   if (!filas || !filas.length) throw new Error('no-guardado');
+  // La fila guardada pasa ya a la memoria: si falla la relectura, no se puede editar sobre datos viejos.
+  var guardada = filas[0];
+  st.tenencia = st.tenencia.filter(function(t){ return String(t.id) !== String(guardada.id); });
+  if (!guardada.anulado) st.tenencia.push(guardada);
   if (alGuardar) alGuardar();
   aviso(mensaje);
   try {
     if (await cargarDatos()) mostrarDatos();
+    if (desdeFormulario) avisoTenencia(mensaje);
   } catch (e) {
-    errorDe(e, mensaje + ' No se pudieron actualizar los datos.');
+    if (!(e && e.sesion)) mostrarDatos();
+    errorDe(e, mensaje + ' No se pudieron actualizar los datos.', desdeFormulario ? avisoTenencia : aviso);
+    if (e && e.sesion) return;
   }
+  // #aviso queda justo arriba de la lista: se ven el mensaje y el renglón.
+  if (desdeFormulario && $('aviso').scrollIntoView) $('aviso').scrollIntoView();
 }
 
-async function agregarTenencia(form){
+function decimalTenencia(texto){
+  texto = texto.trim();
+  if (!texto) return null;
+  return /^-?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(texto) ? Number(texto.replace(',', '.')) : NaN;
+}
+
+function leerTenencia(){
   var nombre = $('ten-nombre').value.trim(), forma = $('ten-forma').value;
-  var ha = Number($('ten-ha').value), haPadron = numOVacio($('ten-ha-padron').value);
+  var ha = decimalTenencia($('ten-ha').value), haPadron = decimalTenencia($('ten-ha-padron').value);
   var desde = $('ten-desde').value, hasta = $('ten-hasta').value;
-  var precio = forma === 'propio' ? null : numOVacio($('ten-precio').value);
+  var precio = forma === 'propio' ? null : decimalTenencia($('ten-precio').value);
   var unidad = forma === 'propio' ? null : $('ten-precio-unidad').value || null;
-  if (!nombre) return aviso('Escribí un nombre para el renglón.', true);
-  if (!Object.prototype.hasOwnProperty.call(FORMAS_TENENCIA, forma)) return aviso('Elegí la forma de tenencia.', true);
-  if (!isFinite(ha) || ha <= 0) return aviso('Las hectáreas tienen que ser un número mayor que cero.', true);
-  if ($('ten-ha-padron').validity.badInput || (haPadron !== null && (!isFinite(haPadron) || haPadron <= 0))) {
-    return aviso('Las hectáreas de padrón tienen que ser un número mayor que cero.', true);
+  if (!nombre) return avisoTenencia('Escribí un nombre para el renglón.', true);
+  if (!Object.prototype.hasOwnProperty.call(FORMAS_TENENCIA, forma)) return avisoTenencia('Elegí la forma de tenencia.', true);
+  if (!isFinite(ha) || ha <= 0) return avisoTenencia('Las hectáreas tienen que ser un número mayor que cero.', true);
+  if (haPadron !== null && (!isFinite(haPadron) || haPadron <= 0)) {
+    return avisoTenencia('Las hectáreas de padrón tienen que ser un número mayor que cero.', true);
   }
-  if (!fechaTenenciaValida(desde)) return aviso('Ingresá una fecha de entrada válida.', true);
+  if (!fechaTenenciaValida(desde)) return avisoTenencia('Ingresá una fecha de entrada válida.', true);
   if ($('ten-hasta').validity.badInput || (hasta && (!fechaTenenciaValida(hasta) || Date.parse(hasta) < Date.parse(desde)))) {
-    return aviso('La fecha de salida tiene que ser válida e igual o posterior a la entrada.', true);
+    return avisoTenencia('La fecha de salida tiene que ser válida e igual o posterior a la entrada.', true);
   }
-  if (forma !== 'propio' && ($('ten-precio').validity.badInput || (precio !== null && (!isFinite(precio) || precio < 0)))) {
-    return aviso('El precio tiene que ser un número igual o mayor que cero.', true);
+  if (precio !== null && (!isFinite(precio) || precio < 0)) {
+    return avisoTenencia('El precio tiene que ser un número igual o mayor que cero.', true);
   }
   if ((precio === null) !== (unidad === null) || (unidad && !Object.prototype.hasOwnProperty.call(UNIDADES_TENENCIA, unidad))) {
-    return aviso('Cargá el precio y elegí su unidad, o dejá los dos vacíos.', true);
+    return avisoTenencia('Cargá el precio y elegí su unidad, o dejá los dos vacíos.', true);
   }
-  var fila = {establecimiento: st.campo, nombre: nombre, forma: forma, ha: ha, desde: desde, hasta: hasta || null,
+  return {nombre: nombre, forma: forma, ha: ha, desde: desde, hasta: hasta || null, precio: precio, precio_unidad: unidad,
     contraparte: $('ten-contraparte').value.trim() || null, potreros: Array.prototype.map.call($('ten-potreros').selectedOptions, function(p){ return p.value; }),
     padron: $('ten-padron').value.trim() || null, ha_padron: haPadron, obs: $('ten-obs').value.trim() || null};
-  if (forma !== 'propio') {
-    fila.precio = precio;
-    fila.precio_unidad = unidad;
-  }
-  await escribirTenencia('gestion_tenencia', 'POST', fila, 'Renglón de tenencia agregado.', function(){
-    form.reset();
-    habilitarPrecioTenencia();
-  });
 }
 
-function cambiarTenencia(id, cuerpo, mensaje, filtro){
+async function guardarTenencia(form, id){
+  if (form !== $('form-tenencia')) return;
+  var fila = leerTenencia();
+  if (!fila) return;
+  if (id !== null) {
+    return cambiarTenencia(id, fila, 'Cambios de tenencia guardados.', '', cerrarEdicionTenencia, true);
+  }
+  fila.establecimiento = st.campo;
+  if (fila.forma === 'propio') {
+    delete fila.precio;
+    delete fila.precio_unidad;
+  }
+  await escribirTenencia('gestion_tenencia', 'POST', fila, 'Renglón de tenencia agregado.', cerrarEdicionTenencia, true);
+}
+
+function cambiarTenencia(id, cuerpo, mensaje, filtro, alGuardar, desdeFormulario){
   return escribirTenencia('gestion_tenencia?id=eq.' + encodeURIComponent(id) + '&establecimiento=eq.' + st.campo +
-    '&anulado=eq.false' + (filtro || ''), 'PATCH', cuerpo, mensaje);
+    '&anulado=eq.false' + (filtro || ''), 'PATCH', cuerpo, mensaje, alGuardar, desdeFormulario);
 }
 
 async function terminarTenencia(id, fecha){
@@ -1507,15 +1589,18 @@ async function terminarTenencia(id, fecha){
   await cambiarTenencia(id, {hasta: fecha}, 'Fecha de salida guardada.', '&hasta=is.null');
 }
 
-async function accionTenencia(fn, msg){
+async function accionTenencia(fn, msg, desdeFormulario){
   if (st.guardandoTenencia) return;
-  if (st.cargandoDatos || st.calc.C !== CAMPOS[st.campo] || st.calc.ej !== st.ejercicio) {
-    return aviso('Esperá a que se carguen los datos del campo y del ejercicio.', true);
+  var mostrar = desdeFormulario ? avisoTenencia : aviso;
+  if (st.cargandoDatos || !st.calc || st.calc.C !== CAMPOS[st.campo] || st.calc.ej !== st.ejercicio) {
+    return mostrar('Esperá a que se carguen los datos del campo y del ejercicio.', true);
   }
+  if (!desdeFormulario) avisoTenencia('');
   st.guardandoTenencia = true;
   var controles = document.querySelectorAll('#tab-tenencia button, .campo-btn, #ejercicio, #salir');
   Array.prototype.forEach.call(controles, function(b){ b.disabled = true; });
-  try { await accion(fn, msg); }
+  try { await fn(); }
+  catch (e) { errorDe(e, msg, mostrar); }
   finally {
     st.guardandoTenencia = false;
     Array.prototype.forEach.call(controles, function(b){ b.disabled = false; });
@@ -1586,6 +1671,7 @@ function eventos(){
   window.addEventListener('hashchange', abrirDesdeEnlace);
   document.querySelectorAll('.campo-btn').forEach(function(b){
     b.addEventListener('click', async function(){
+      cerrarEdicionTenencia();
       st.campo = b.getAttribute('data-campo');
       document.querySelectorAll('.campo-btn').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       aviso('');
@@ -1593,6 +1679,7 @@ function eventos(){
     });
   });
   $('ejercicio').addEventListener('change', async function(){
+    cerrarEdicionTenencia();
     st.ejercicio = Number($('ejercicio').value);
     aviso('');
     await recargar();
@@ -1622,21 +1709,39 @@ function eventos(){
     ev.preventDefault();
     var form = ev.target, id = form.getAttribute('data-fin-tenencia');
     if (form.id === 'form-tenencia') {
-      accionTenencia(function(){ return agregarTenencia(form); }, 'No se agregó el renglón de tenencia.');
+      var edicion = form.getAttribute('data-edicion');
+      accionTenencia(function(){ return guardarTenencia(form, edicion); },
+        edicion === null ? 'No se agregó el renglón de tenencia.' : 'No se guardaron los cambios de tenencia.', true);
     } else if (id !== null) {
+      if ($('form-tenencia').getAttribute('data-edicion') !== null) {
+        return avisoTenencia('Guardá o cancelá la edición antes de tocar otro botón de la lista.', true);
+      }
       accionTenencia(function(){ return terminarTenencia(id, form.elements.hasta.value); }, 'No se guardó la fecha de salida.');
     }
   });
   $('tab-tenencia').addEventListener('click', function(ev){
     var b = ev.target.closest('button');
     if (!b || st.guardandoTenencia) return;
+    var enEdicion = $('form-tenencia').getAttribute('data-edicion'), anula = b.getAttribute('data-anular-tenencia');
+    if (enEdicion !== null && (b.hasAttribute('data-terminar') || (anula !== null && anula !== enEdicion))) {
+      return avisoTenencia('Guardá o cancelá la edición antes de tocar otro botón de la lista.', true);
+    }
     if (b.hasAttribute('data-terminar')) {
       b.hidden = true;
       b.nextElementSibling.hidden = false;
       b.nextElementSibling.elements.hasta.focus();
+    } else if (b.id === 'ten-cancelar') {
+      cerrarEdicionTenencia();
+    } else if (b.hasAttribute('data-editar-tenencia')) {
+      if (!st.cargandoDatos && st.calc && st.calc.C === CAMPOS[st.campo] && st.calc.ej === st.ejercicio) {
+        editarTenencia(b.getAttribute('data-editar-tenencia'));
+      }
     } else if (b.hasAttribute('data-anular-tenencia')) {
       accionTenencia(function(){
-        return cambiarTenencia(b.getAttribute('data-anular-tenencia'), {anulado: true}, 'Renglón de tenencia anulado.');
+        var id = b.getAttribute('data-anular-tenencia');
+        return cambiarTenencia(id, {anulado: true}, 'Renglón de tenencia anulado.', '', function(){
+          if ($('form-tenencia').getAttribute('data-edicion') === id) cerrarEdicionTenencia();
+        });
       }, 'No se anuló el renglón de tenencia.');
     }
   });
@@ -1658,8 +1763,8 @@ async function accion(fn, msg){
 }
 
 eventos();
-// Versión de la página: igual al CACHE de sw.js (gestion-v1.9). Subirla en cada cambio (LEEME.md).
-var VERSION_PAGINA = 'v1.9';
+// Versión de la página: igual al CACHE de sw.js (gestion-v1.10). Subirla en cada cambio (LEEME.md).
+var VERSION_PAGINA = 'v1.10';
 document.getElementById('version').textContent = VERSION_PAGINA;
 // Instalable como app (manifest.json) y app shell sin señal (sw.js). Sin onclick: listener.
 if ('serviceWorker' in navigator) {

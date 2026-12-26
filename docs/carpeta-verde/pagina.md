@@ -85,8 +85,10 @@ real con **login** (ver `diseno.md` §5 y `docs/guia/11-seguridad-supabase.md`, 
    hectáreas de fin de mes. Los meses sin datos de hacienda (antes del arranque o futuros) se marcan.
 4. **Tenencia.** Lista las fracciones sin anular, incluso fuera del período elegido, con días expresados como
    porcentaje del ejercicio, superficie ponderada y pago o cobro pactado. El formulario permite cargar una
-   fracción. **Terminar** pide la fecha dentro de la fila. **Anular** marca el renglón. Los PATCH llevan id y
-   establecimiento. María Laura muestra el reparto ponderado por dueño.
+   fracción o **Editar** cualquiera de la lista. Se puede borrar la salida para reabrirla y usar coma o punto
+   para los decimales. Los mensajes aparecen junto al formulario y al guardar la vista vuelve a la lista.
+   **Terminar** pide la fecha dentro de la fila. **Anular** marca el renglón. Los PATCH filtran por id,
+   establecimiento y renglón sin anular. María Laura muestra el reparto ponderado por dueño.
    La pestaña avisa por diferencias de superficie con el mapa, exceso de arrendamiento dado, animales en potreros
    arrendados a otro o cierres sin superficie positiva. Los avisos permiten seguir cargando.
 5. **Pendientes.** Todo `pendientes` de `armarHechos` + `pendientesDelPeriodo`, agrupado por motivo, con fecha,

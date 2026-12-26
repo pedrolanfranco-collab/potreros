@@ -127,7 +127,7 @@ function tenenciaValida(f){
     numero(f.ha, 0) && Number(f.ha) > 0 && (f.ha_padron == null || (numero(f.ha_padron, 0) && Number(f.ha_padron) > 0)) &&
     fecha(f.desde) && (f.hasta == null || (fecha(f.hasta) && f.hasta >= f.desde)) &&
     ((f.precio == null && f.precio_unidad == null) || (f.precio != null && numero(f.precio, 0) &&
-      ['usd_ha_anio', 'usd_mes', 'usd_anio'].includes(f.precio_unidad)));
+      ['usd_ha_mes', 'usd_ha_anio', 'usd_mes', 'usd_anio'].includes(f.precio_unidad)));
 }
 
 function tenencia(id, cambios){
@@ -1394,6 +1394,129 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
     chequear('Tenencia propia omite precio y unidad aunque el formulario tenga valores',
       !('precio' in posts(altaTen, 'gestion_tenencia')[1].body) && !('precio_unidad' in posts(altaTen, 'gestion_tenencia')[1].body));
 
+    const editable = tenencia('edicion', {nombre: 'Fracción ficticia', forma: 'arrendamiento_toma', ha: 100,
+      desde: '2026-07-01', hasta: '2027-06-30', contraparte: 'Persona ficticia', precio: 2,
+      precio_unidad: 'usd_ha_mes', potreros: ['Prueba', 'Potrero anterior'], padron: 'F-1',
+      ha_padron: 99.5, obs: 'Nota ficticia'});
+    const editar = x => clic(x, x.doc.querySelector('[data-editar-tenencia="edicion"]'));
+    const parchesEdicion = x => x.llamadas.filter(l => l.metodo === 'PATCH' && l.url.includes('gestion_tenencia'));
+    const valorTen = (x, campo) => $(x, 'ten-' + campo).value;
+    const seleccionTen = x => [...$(x, 'ten-potreros').selectedOptions].map(o => o.value).join('|');
+    const ed = await abrirTenencia({tenencia: [editable]});
+    const scroll = [];
+    ed.win.HTMLElement.prototype.scrollIntoView = function(){ scroll.push(this.id); };
+    editar(ed);
+    chequear('Editar Tenencia llena todos los campos de una fila terminada y enfoca el nombre',
+      ['nombre', 'forma', 'ha', 'desde', 'hasta', 'contraparte', 'precio', 'precio-unidad', 'padron', 'ha-padron', 'obs']
+        .map(c => valorTen(ed, c)).join('|') ===
+        'Fracción ficticia|arrendamiento_toma|100|2026-07-01|2027-06-30|Persona ficticia|2|usd_ha_mes|F-1|99,5|Nota ficticia' &&
+      seleccionTen(ed) === 'Prueba|Potrero anterior' && texto(ed, 'ten-titulo') === 'Editar: Fracción ficticia' &&
+      texto(ed, 'ten-guardar') === 'Guardar cambios' && visible(ed, 'ten-cancelar') &&
+      ed.doc.activeElement === $(ed, 'ten-nombre') && scroll[0] === 'ten-nombre');
+    chequear('La pantalla muestra US$/ha/mes como primera unidad y calcula el pago del ejercicio',
+      $(ed, 'ten-precio-unidad').options[1].value === 'usd_ha_mes' &&
+      /2,00 US\$\/ha\/mes.*pago 2\.400,00/.test(texto(ed, 'tenencia-lista')));
+    for (const [campo, invalido, mensaje] of [
+      ['ha', '1.234,5', /Las hectáreas/], ['ha', '12abc', /Las hectáreas/],
+      ['ha-padron', '1,2,3', /hectáreas de padrón/], ['precio', 'Infinity', /El precio/], ['precio', '1e3', /El precio/]
+    ]) {
+      const input = $(ed, 'ten-' + campo), anterior = input.value;
+      input.value = invalido;
+      enviar(ed, $(ed, 'form-tenencia'));
+      chequear('Tenencia rechaza ' + invalido + ' junto al formulario', parchesEdicion(ed).length === 0 &&
+        mensaje.test(texto(ed, 'ten-mensaje')) && texto(ed, 'ten-mensaje') === texto(ed, 'aviso'));
+      input.value = anterior;
+      await esperar(() => !$(ed, 'ten-guardar').disabled);
+    }
+    $(ed, 'ten-ha').value = '409,7';
+    $(ed, 'ten-precio').value = '2.5';
+    $(ed, 'ten-hasta').value = '';
+    enviar(ed, $(ed, 'form-tenencia'));
+    enviar(ed, $(ed, 'form-tenencia'));
+    await esperar(() => scroll.includes('aviso'));
+    const cambios = parchesEdicion(ed);
+    const esperado = {nombre: editable.nombre, forma: editable.forma, ha: 409.7, desde: editable.desde,
+      hasta: null, contraparte: editable.contraparte, precio: 2.5, precio_unidad: 'usd_ha_mes',
+      potreros: editable.potreros, padron: editable.padron, ha_padron: editable.ha_padron, obs: editable.obs};
+    chequear('Editar envía un solo PATCH acotado, conserva detalles, acepta coma y punto, y reabre',
+      cambios.length === 1 && cambios[0].url.endsWith('?id=eq.edicion&establecimiento=eq.la_vuelta&anulado=eq.false') &&
+      Object.keys(cambios[0].body).length === Object.keys(esperado).length &&
+      Object.keys(esperado).every(k => JSON.stringify(cambios[0].body[k]) === JSON.stringify(esperado[k])) &&
+      /sigue/.test(texto(ed, 'tenencia-lista')) && /Cambios.*guardados/.test(texto(ed, 'ten-mensaje')) &&
+      texto(ed, 'ten-mensaje') === texto(ed, 'aviso') && !visible(ed, 'ten-cancelar'), cambios[0].body);
+    editar(ed);
+    llenarTenencia(ed, {forma: 'propio'});
+    enviar(ed, $(ed, 'form-tenencia'));
+    await esperar(() => /Cambios.*guardados/.test(texto(ed, 'ten-mensaje')));
+    chequear('Pasar a propio borra precio y unidad', parchesEdicion(ed)[1].body.precio === null &&
+      parchesEdicion(ed)[1].body.precio_unidad === null);
+    editar(ed);
+    $(ed, 'ten-nombre').value = '';
+    enviar(ed, $(ed, 'form-tenencia'));
+    await esperar(() => !$(ed, 'ten-guardar').disabled);
+    clic(ed, $(ed, 'ten-cancelar'));
+    chequear('Cancelar limpia el aviso y las opciones adicionales', !texto(ed, 'ten-mensaje') &&
+      !texto(ed, 'aviso') && !$(ed, 'ten-potreros').querySelector('[data-potrero-guardado]'));
+    llenarTenencia(ed, {precio: '2,5', 'precio-unidad': 'usd_ha_mes'});
+    enviar(ed, $(ed, 'form-tenencia'));
+    await esperar(() => /agregado/.test(texto(ed, 'ten-mensaje')));
+    chequear('Después de cancelar, el alta mensual hace POST y avisa junto al formulario',
+      posts(ed, 'gestion_tenencia').length === 1 && posts(ed, 'gestion_tenencia')[0].body.precio === 2.5 &&
+      posts(ed, 'gestion_tenencia')[0].body.precio_unidad === 'usd_ha_mes' && parchesEdicion(ed).length === 2);
+    editar(ed);
+    clic(ed, ed.doc.querySelector('.campo-btn[data-campo="maria_laura"]'));
+    await esperar(() => !ed.doc.querySelector('[data-editar-tenencia="edicion"]'));
+    llenarTenencia(ed);
+    enviar(ed, $(ed, 'form-tenencia'));
+    await esperar(() => /agregado/.test(texto(ed, 'ten-mensaje')));
+    chequear('Cambiar de campo descarta la edición y el siguiente guardado es un alta del otro campo',
+      posts(ed, 'gestion_tenencia')[1].body.establecimiento === 'maria_laura' && parchesEdicion(ed).length === 2);
+
+    const contexto = await abrirTenencia({hoy: '2027-12-15', tenencia: [editable]});
+    editar(contexto);
+    const ejercicioTen = $(contexto, 'ejercicio');
+    const anteriorTen = ejercicioTen.value;
+    ejercicioTen.value = [...ejercicioTen.options].find(o => o.value !== anteriorTen).value;
+    const formAnterior = $(contexto, 'form-tenencia');
+    ejercicioTen.dispatchEvent(new contexto.win.Event('change', {bubbles: true}));
+    await esperar(() => $(contexto, 'form-tenencia') !== formAnterior);
+    chequear('Cambiar de ejercicio vuelve al formulario de alta', !visible(contexto, 'ten-cancelar') &&
+      texto(contexto, 'ten-guardar') === 'Agregar renglón' && parchesEdicion(contexto).length === 0);
+    editar(contexto);
+    clic(contexto, contexto.doc.querySelector('[data-anular-tenencia="edicion"]'));
+    await esperar(() => !contexto.doc.querySelector('[data-editar-tenencia="edicion"]'));
+    chequear('Anular la fila en edición cierra el formulario de edición',
+      !visible(contexto, 'ten-cancelar') && texto(contexto, 'ten-guardar') === 'Agregar renglón');
+
+    // Se guarda, pero la relectura se corta: la memoria queda con lo guardado, no con lo viejo.
+    const corte = await abrirTenencia({tenencia: [{...editable, hasta: null}, tenencia('otra', {nombre: 'Otra ficticia'})]});
+    const fetchSano = corte.win.fetch;
+    corte.win.fetch = (u, op) => (!op || !op.method || op.method === 'GET') && String(u).includes('/rest/v1/')
+      ? Promise.reject(new TypeError('sin red')) : fetchSano(u, op);
+    const finCorte = corte.doc.querySelector('[data-fin-tenencia="edicion"]');
+    clic(corte, finCorte.previousElementSibling);
+    editar(corte);
+    finCorte.elements.hasta.value = '2026-09-30';
+    enviar(corte, finCorte);
+    chequear('Con una edición abierta no se termina ni se anula otro renglón', parchesEdicion(corte).length === 0 &&
+      /Guardá o cancelá/.test(texto(corte, 'ten-mensaje')));
+    $(corte, 'ten-obs').value = 'Escrito ficticio';
+    clic(corte, corte.doc.querySelector('[data-anular-tenencia="otra"]'));
+    chequear('Anular otro renglón no pierde lo escrito en la edición', parchesEdicion(corte).length === 0 &&
+      valorTen(corte, 'obs') === 'Escrito ficticio');
+    clic(corte, $(corte, 'ten-cancelar'));
+    enviar(corte, finCorte);
+    await esperar(() => /No se pudieron actualizar/.test(texto(corte, 'aviso')));
+    await esperar(() => !$(corte, 'ten-guardar').disabled);
+    editar(corte);
+    chequear('Si falla la relectura, Editar muestra la salida recién guardada', valorTen(corte, 'hasta') === '2026-09-30' &&
+      parchesEdicion(corte).length === 1);
+    $(corte, 'ten-obs').value = 'Nota nueva';
+    enviar(corte, $(corte, 'form-tenencia'));
+    await esperar(() => parchesEdicion(corte).length === 2 && !visible(corte, 'ten-cancelar'));
+    chequear('Y guardar no borra esa salida; la edición se cierra y avisa', parchesEdicion(corte)[1].body.hasta === '2026-09-30' &&
+      /guardados.*No se pudieron actualizar/.test(texto(corte, 'ten-mensaje')));
+
     for (const [opciones, mensaje] of [[{prohibidoEscribir: true}, /403/], [{tenenciaVacia: true}, /NO se guardó/]]) {
       const x = await abrirTenencia({...opciones, tenencia: [primero]});
       llenarTenencia(x);
@@ -1406,6 +1529,15 @@ const sesionTokenDe = a => JSON.parse(a.win.sessionStorage.getItem('gestion_sesi
       await esperar(() => /No se anuló/.test(texto(x, 'aviso')));
       chequear('Tenencia mantiene la fila al fallar el PATCH ' + mensaje, /No se anuló/.test(texto(x, 'aviso')) &&
         mensaje.test(texto(x, 'aviso')) && texto(x, 'tenencia-lista').includes('Primera fracción'));
+      const e = await abrirTenencia({...opciones, tenencia: [editable]});
+      editar(e);
+      $(e, 'ten-obs').value = 'Cambio ficticio sin guardar';
+      enviar(e, $(e, 'form-tenencia'));
+      await esperar(() => mensaje.test(texto(e, 'ten-mensaje')));
+      chequear('Editar conserva lo escrito y el modo edición ante ' + mensaje, parchesEdicion(e).length === 1 &&
+        valorTen(e, 'obs') === 'Cambio ficticio sin guardar' && seleccionTen(e) === 'Prueba|Potrero anterior' &&
+        visible(e, 'ten-cancelar') && /Editar:/.test(texto(e, 'ten-titulo')) &&
+        texto(e, 'ten-mensaje') === texto(e, 'aviso'));
     }
 
   }

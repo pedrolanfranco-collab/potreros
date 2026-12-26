@@ -1,4 +1,4 @@
--- Tenencia del campo en Gestión v1.9. Correr después de gestion_tablas.sql y antes de publicar v1.9.
+-- Instalación nueva de Tenencia en Gestión v1.10. Correr después de gestion_tablas.sql.
 -- Aditivo, transaccional e idempotente. Se deshace con tenencia_tablas_deshacer.sql.
 begin;
 
@@ -16,7 +16,7 @@ create table if not exists public.gestion_tenencia (
   hasta date check (hasta between '1900-01-01' and '2100-12-31'),
   contraparte text,
   precio numeric check (precio >= 0 and precio < 'Infinity'::numeric),
-  precio_unidad text check (precio_unidad in ('usd_ha_anio', 'usd_mes', 'usd_anio')),
+  precio_unidad text check (precio_unidad in ('usd_ha_mes', 'usd_ha_anio', 'usd_mes', 'usd_anio')),
   obs text,
   anulado boolean not null default false,
   creado_en timestamptz not null default now(),

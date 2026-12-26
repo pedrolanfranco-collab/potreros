@@ -945,7 +945,10 @@ console.log('Dotación por dueño');
     G.haVigentes([{...base, ha: '0.1'}, {...base, ha: '0.2'}, {...base, forma: 'arrendamiento_da', ha: '0.3'}], DESDE) === 0 &&
     G.haVigentes([{...base, ha: '0.3'}, {...base, forma: 'arrendamiento_da', ha: '0.1'}, {...base, forma: 'arrendamiento_da', ha: '0.2'}], DESDE) === 0);
   const toma = {...base, forma: 'arrendamiento_toma', precio: '20'};
-  chequear('Precio pactado en las tres unidades, cobrando o pagando con importe positivo',
+  chequear('Precio pactado en US$/ha/mes por ejercicio completo o medio ejercicio',
+    G.rentaPactada({...toma, precio: 2, precio_unidad: 'usd_ha_mes'}, 1) === 2400 &&
+    G.rentaPactada({...toma, precio: 2, precio_unidad: 'usd_ha_mes'}, 0.5) === 1200);
+  chequear('Precio pactado en las otras unidades, cobrando o pagando con importe positivo',
     G.rentaPactada({...toma, precio_unidad: 'usd_ha_anio'}, 0.5) === 1000 &&
     G.rentaPactada({...toma, precio_unidad: 'usd_mes'}, 0.5) === 120 &&
     G.rentaPactada({...dado, precio: 20, precio_unidad: 'usd_anio'}, 0.5) === 10 &&

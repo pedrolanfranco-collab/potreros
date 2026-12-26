@@ -278,7 +278,8 @@ Las funciones puras reciben renglones de `gestion_tenencia`, con fechas ISO:
   anular, el renglón original, sus días, su fracción del período y sus hectáreas ponderadas con signo. Incluye las
   filas con cero días.
 - `rentaPactada(renglon, fraccion)` prorratea el precio anual. Convierte de US$/ha/año con las hectáreas del
-  renglón y de US$/mes multiplicando por 12. Devuelve `null` sin precio o para campo propio. Un cobro y un pago
+  renglón, de US$/mes multiplicando por 12 y de US$/ha/mes multiplicando por hectáreas y por 12.
+  Devuelve `null` sin precio o para campo propio. Un cobro y un pago
   se expresan ambos con importe positivo o cero.
 
 Gestión usa `haVigentes` al cierre de cada mes para la carga. El promedio divide la suma de UG por la suma de
