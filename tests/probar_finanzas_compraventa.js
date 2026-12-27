@@ -509,6 +509,7 @@ async function probarPC(archivoPC, archivoMovil){
     E(M, 'btn-guias').click();
     poner(M, 'cv-tipo', 'Compra', 'change'); poner(M, 'cv-potrero', pM, 'change'); poner(M, 'cv-cat', 'Terneros', 'change'); poner(M, 'cv-dueno', dueno, 'change');
     poner(M, 'cv-cant', 12); poner(M, 'cv-fecha', M.fechaISOHoy(), 'change'); poner(M, 'cv-precio', 300); poner(M, 'cv-contraparte', 'Nebio Domingez'); poner(M, 'cv-guia', 'r400004');
+    await sincronizarYa(M);                                    // primero se pone al día: la sincronización del arranque (a los 1,5 s) podía caer entre leer el stock y registrar
     const stM0 = M.__est().potreros[pM].animales[kM] || 0;
     const evM0 = servidor.filas.eventos_sync.length;
     E(M, 'cv-guardar').click();
