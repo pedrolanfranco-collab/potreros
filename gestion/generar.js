@@ -12,7 +12,14 @@ const salida = path.join(__dirname, 'datos-campos.js');
 const CAMPOS = [
   { clave: 'la_vuelta', config: 'la-vuelta', duenosPropios: ['Pedro Lanfranco', 'Silvia Dutra', 'Fideicomiso', ''],
     // Superficie: 654 ha propias y 156 ha en pastoreo (dato de Pedro, Plan Agropecuario). Solo informativo en la página.
-    desgloseHa: { propia: 654, pastoreo: 156 }, reparto: null, duenosCorregidos: null },
+    desgloseHa: { propia: 654, pastoreo: 156 }, reparto: null, duenosCorregidos: null,
+    // Filas de eventos_sync (columna id) hacia Piquete anteriores a su potrero_creado (14/9/2026). La app las descartó
+    // porque no conocía el potrero, y los mismos animales se cargaron de nuevo el 14/9 y el 18/9. Pedro confirmó las
+    // cantidades de la app el 26/12/2026.
+    eventosDescartados: [
+      '6ded9bae-b1de-45d5-895d-956c21a07d1e',   // ingreso del 11/9, repetido el 18/9
+      '66a91339-9b83-4363-b273-b23aac8ab55b',   // pase OMBU -> Piquete del 13/9, repetido el 14/9
+    ] },
   { clave: 'maria_laura', config: 'maria-laura', duenosPropios: ['Silvia', 'Silvia Dutra'],
     desgloseHa: null,   // todo en pastoreo
     reparto: [
@@ -72,6 +79,7 @@ function campoDatos(c){
     desgloseHa: c.desgloseHa,
     reparto: c.reparto,
     duenosCorregidos: c.duenosCorregidos,
+    eventosDescartados: c.eventosDescartados || [],
     vacasPrenadasTemporada: cfg.vacasPrenadasTemporada || 0,
     ovejasEncarneradasTemporada: cfg.ovejasEncarneradasTemporada || 0,
   };

@@ -956,6 +956,21 @@ console.log('Dotación por dueño');
     G.rentaPactada(dado, 1) === null);
 }
 
+// Filas que la app descartó por potrero desconocido y que se cargaron de nuevo: no se cuentan dos veces.
+{
+  const mov = (id, fecha) => ({...ev('movimiento_multi', 'Viejo', fecha, {destino: 'Nuevo',
+    items: [{categoria: 'Yeguas', dueno: PROPIO, cantidad: 5}]}), id: id});
+  const filas = [mov('fila-descartada', '13/09/2026'), mov('fila-buena', '14/09/2026')];
+  const semilla = {Viejo: {animales: {['Yeguas||' + PROPIO]: 5}}};
+  const exist = descartados => G.existencias(G.armarHechos(filas, {seed: semilla, duenosPropios: PROPIOS,
+    eventosDescartados: descartados}).hechos, semilla, '2026-10-01');
+  const con = exist(['fila-descartada']), sin = exist(undefined);
+  chequear('Un evento descartado por la app no se cuenta dos veces',
+    celda(con, 'Viejo', 'Yeguas', PROPIO) === 0 && celda(con, 'Nuevo', 'Yeguas', PROPIO) === 5, JSON.stringify(con));
+  chequear('Sin la lista de descartados el motor cuenta todas las filas',
+    celda(sin, 'Viejo', 'Yeguas', PROPIO) === -5 && celda(sin, 'Nuevo', 'Yeguas', PROPIO) === 10, JSON.stringify(sin));
+}
+
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }
 console.log('Gestión: todo OK.');
