@@ -107,6 +107,11 @@ ese rango; también en las categorías extra; una venta vieja sin destare se edi
 "Kilos neto en pie" (`#cv-kneto-v`). En una venta 1ª el precio va sobre el neto: `calcVenta()` arma `kilosNeto = kilosPie − destare·kilosPie`,
 `kilos` = ese neto, y el rendimiento es res / neto en pie (sin destare da lo mismo que antes). `detalle.fin` de la venta suma `destare`,
 `kilosNeto` y `pesoPromNeto`; `kilosPie` sigue siendo el bruto. Test: `tests/probar_finanzas_compraventa.js`.
+
+Una venta completa puede agrupar lotes con distintos precios en una categoría. Hay una salida por categoría
+y el evento guarda el desglose opcional en `detalle.fin.lotes` junto a los totales habituales. El bruto suma
+los importes redondeados por lote y sirve para repartir los descuentos de la guía. La corrección
+`completar_datos` admite el mismo desglose sin mover stock. El formato cabe en el JSON existente de `eventos_sync`.
 *Scripts de la PC (revisados el 21/10/2026, carpeta `Ganaderia\Macros & phyton`):* `pasar_traslados_a_excel.py` no necesitó cambios
 (al Excel de DICOSE pasa solo cantidades, sin kilos ni importes). `dicose_supabase.py` (`fila_compraventa()`) ya copiaba `importeBruto`,
 `neto` y `rendimiento` de `fin` sin recalcular; se le agregó en la rama de venta `"destare"` y `"kilos_neto"` (antes solo en la compra), y

@@ -70,6 +70,15 @@ Stock de un potrero (la app los aplica sumando o restando en `potreros[potrero].
 | `perdida` | origen | `{categoria, dueno, cantidad, casoId}` | cierra el caso sin devolver stock |
 | `muerte_desaparecido` | origen | `{categoria, dueno, cantidad, caravana, casoId, lat?, lon?}` | cierra el caso como muerte |
 
+En una `venta` con varios precios para una categoría, `fin.lotes` es un campo opcional con 1 a 50 objetos
+`{cant, kilosPie, kilosRes, precioKg, kilos, importe, rendimiento}`. Todos los valores son números finitos.
+`kilosPie` (bruto), `kilosRes` y `rendimiento` pueden ser `null`. `kilos` es el peso pagado, neto del destare
+en 1ª o peso de res en 2ª. `importe` se redondea a centavos por lote y `rendimiento` es res / neto en pie.
+Las cabezas de los lotes suman `detalle.cantidad` y hay un solo evento y una sola salida por categoría.
+Los kilos y los importes de `fin` llevan los totales, `precioKg` es importe total / kilos pagados y los
+promedios y el rendimiento se calculan sobre los totales. En 2ª, si ningún lote trae kilos en pie,
+`fin.kilosPie` puede traer el total de la categoría. Las ventas sin lotes omiten la clave.
+
 Potrero virtual "Vecino" (29/10/2026, a pedido de Pedro): animales nuestros que están en el campo de un vecino. NO es un
 potrero: no está en el mapa, no cuenta en dotación/UG ni en `stock_potreros`. `detalle.vecino` es el nombre del vecino
 (texto libre, máx. 40 caracteres; se compara sin mayúsculas ni tildes, así "fulano" y "Fulano" son el mismo vecino).
@@ -216,7 +225,7 @@ Un `correccion` anula, edita o completa un evento anterior. El evento original *
 | `editar` | igual que `eliminar` | deshace `reversar` y el evento corregido llega como un evento nuevo aparte |
 | `agregar_guia` | `{tipoOriginal, categoria, cantidad, dueno, guia, fechaOriginal, eventIdOriginal?}` | pone o borra la guía de una compra/venta |
 | `agregar_caravana` | `{tipoOriginal, casoId, categoria, cantidad, dueno, caravana, fechaOriginal, eventIdOriginal?}` | pone la caravana de una muerte |
-| `completar_datos` | `{tipoOriginal, categoria, cantidad, dueno, fin, precio, contraparte, fechaOriginal, eventIdOriginal?}` | agrega el detalle financiero a una compra/venta cargada rápido |
+| `completar_datos` | `{tipoOriginal, categoria, cantidad, dueno, fin, precio, contraparte, fechaOriginal, eventIdOriginal?}` | agrega el detalle financiero a una compra/venta cargada rápido. Para una venta puede incluir `fin.lotes` con el mismo formato que `venta`. El stock queda igual |
 | `vecino_eliminar` | `{tipoOriginal, historialId, fechaOriginal, reversar, eventIdOriginal?, casoId?, cantidad?}` | borra un evento de vecino (`vecino_paso`, `vecino_retorno`, `vecino_aparecido`, `vecino_perdida`, `vecino_muerte`): deshace el efecto de `reversar` (un `vecino_ajuste`, ver abajo) y tacha el renglón del potrero y el del vecino. Es **una acción nueva** (29/10/2026): las versiones que no la conocen la guardan en `estado.eventosDesconocidos` y la aplican cuando se actualizan, en vez de aplicar mal un `eliminar` antes de conocer el evento original. Para `vecino_perdida` y `vecino_muerte` el `potrero` del evento es el nombre del establecimiento (no hay potrero real). En `vecino_muerte` `tipoOriginal` cuenta en `calcularEstadisticasMuertes()` como un `eliminar` |
 | `anular_traslado` | `{tipoOriginal:'traslado_entrada', trasladoId, guia, fechaOriginal, origenEstablecimiento}` | **stream del destino**: anula la entrada de un traslado cuando se borra su salida. `origenEstablecimiento` (desde la Fase 4, 13/10/2026) es el id del campo que anula (`la_vuelta`, `maria_laura`, `pone_chico`; el mismo que `ESTABLECIMIENTO` en la app de origen): la política del cierre deja pasar este evento si el pedido trae la clave de ese campo. Los eventos anteriores no lo traen |
 

@@ -663,6 +663,216 @@ async function probarPC(archivoPC, archivoMovil){
     detalle: {categoria: 'Toros', dueno, cantidad: 1, precio: 100, contraparte: '<img src=x onerror=alert(1)>', guia: 'S500007', fin: {op: 'compra', origen: '<script>x</script>', importe: 100, comprador: 'Pedro'}}, fecha_cliente: '09/10/2026'}, new Set());
   const hx = W2.__est().potreros[pX].historial.find(h => h.origDatos && h.origDatos.guia === 'S500007');
   chequear(`${etiqueta}: el texto hostil dentro de fin llega sin < ni >`, !!hx && !/[<>]/.test(JSON.stringify(hx.origDatos)) && !/[<>]/.test(hx.detalle), hx && hx.detalle);
+
+  // ---- Venta con lotes: formulario, eventos y recepción en otros equipos ----
+  const vacas = kA('Vacas'), toros = kA('Toros');
+  aW[vacas] = 60; aW[toros] = 20;
+  const destinoLotes = 'Frigorífico de Prueba';
+  const abrirVentaLotes = (cant, guia) => {
+    abrirCV(W, 'Venta');
+    poner(W, 'cv-potrero', potrero, 'change'); poner(W, 'cv-cat', 'Vacas', 'change'); poner(W, 'cv-dueno', dueno, 'change');
+    poner(W, 'cv-cant', cant); poner(W, 'cv-guia', guia);
+    E(W, 'cv-destino').add(new W.Option(destinoLotes, destinoLotes));
+    poner(W, 'cv-destino', destinoLotes, 'change');
+  };
+  const zona = E(W, 'cv-lotes');
+  const accion = (z, a) => z.querySelector(`[data-lotes-accion="${a}"]`).click();
+  const lote = (z, i, campo) => z.querySelectorAll('tbody tr')[i].querySelector(`[data-lote-campo="${campo}"]`);
+  const ponerCampo = (el, valor, evento = 'input') => {
+    el.value = valor;
+    el.dispatchEvent(new W.Event(evento, {bubbles: true}));
+  };
+  const cargarLote = (z, i, cant, kilosPie, kilosRes, precioKg) => {
+    for(const [campo, valor] of Object.entries({cant, kilosPie, kilosRes, precioKg})) ponerCampo(lote(z, i, campo), valor);
+  };
+  const nuevosDesde = i => servidor.filas.eventos_sync.slice(i);
+  const guardar = () => E(W, 'cv-guardar').click();
+  const lotes0 = servidor.filas.eventos_sync.length;
+  abrirVentaLotes(29, 'L200029');
+  poner(W, 'cv-ptipo', '2ª', 'change'); poner(W, 'cv-pkg', 5.1); poner(W, 'cv-kpie', 2000); poner(W, 'cv-kres', 1000.1);
+  accion(zona, 'dividir');
+  chequear(etiqueta + ': dividir en 2ª conserva el total en pie fuera del primer lote',
+    ['cant', 'kilosPie', 'kilosRes', 'precioKg'].map(k => lote(zona, 0, k).value).join('|') === '29||1000.1|5.1' &&
+    E(W, 'cv-kpie').value === '2000' && !E(W, 'cv-kpie').disabled);
+  accion(zona, 'agregar');
+  cargarLote(zona, 0, 10, 2000, 1000.1, 5.1);
+  cargarLote(zona, 1, 18, 3700, 1800.03, 5.2);
+  cargarLote(zona, 2, 1, 200, 100.002, 4);
+  const inputPrecio = lote(zona, 2, 'precioKg');
+  inputPrecio.focus();
+  ponerCampo(inputPrecio, 4);
+  chequear(etiqueta + ': el cálculo en vivo conserva el foco y actualiza el importe', W.document.activeElement === inputPrecio &&
+    zona.querySelectorAll('.cvl-importe')[2].textContent === '400,01');
+  E(W, 'cv-agregar-linea-venta').click();
+  const extra = E(W, 'cv-extra-venta').querySelector('.cv-linea');
+  for(const [cls, v] of Object.entries({cat: 'Toros', cant: 9, ptipo: '2ª'}))
+    ponerCampo(extra.querySelector('.cvl-' + cls), v, 'change');
+  const extraLotes = extra.querySelector('.cv-lotes');
+  accion(extraLotes, 'dividir');
+  cargarLote(extraLotes, 0, 4, 800, 400, 5);
+  cargarLote(extraLotes, 1, 5, 1000, 500, 5);
+  poner(W, 'cv-imeba', 193.61); poner(W, 'cv-pcom-v', 2);
+  for(const [campo, malo, bien, aviso] of [
+    ['cant', 17, 18, /28 de 29/], ['precioKg', '', 5.2, /precio/],
+    ['kilosRes', '', 1800.03, /kilos de res/], ['kilosPie', '', 3700, /todos los lotes/]
+  ]){
+    ponerCampo(lote(zona, 1, campo), malo);
+    guardar();
+    chequear(etiqueta + ': lote inválido conserva el formulario y no registra (' + campo + ')',
+      /Vacas/.test(ultimoToast(W)) && aviso.test(ultimoToast(W)) &&
+      aW[vacas] === 60 && aW[toros] === 20 && !nuevosDesde(lotes0).length &&
+      zona.querySelectorAll('tbody tr').length === 3, ultimoToast(W));
+    ponerCampo(lote(zona, 1, campo), bien);
+  }
+  const vistaLotes = E(W, 'cv-resumen-venta').textContent;
+  chequear(etiqueta + ': vista previa con los lotes de ambas categorías y el total de la guía',
+    (vistaLotes.match(/ Lote:/g) || []).length === 5 && !/lotes:/.test(vistaLotes) &&
+    /1\.3 Lote: 1 cabeza · 100 kg pagados · USD 4,00\/kg · importe USD 400,01/.test(vistaLotes) &&
+    /2\.1 Lote: 4 cabezas · 400 kg pagados · USD 5,00\/kg · importe USD 2\.000,00/.test(vistaLotes) &&
+    /peso promedio en pie: 203,4 kg\/cab · rendimiento: 49,2 %/.test(vistaLotes) &&
+    /peso promedio en pie: 200 kg\/cab · rendimiento: 50 %/.test(vistaLotes) && /38 cabezas/.test(vistaLotes), vistaLotes);
+  guardar();
+  await esperarHasta(() => hayNuevo(servidor, lotes0, 'venta', 2));
+  const ventasLotes = nuevosDesde(lotes0).filter(e => e.tipo === 'venta');
+  const [ventaLotes, ventaExtra] = ventasLotes;
+  const fL = ventaLotes?.detalle.fin, fExtra = ventaExtra?.detalle.fin;
+  chequear(etiqueta + ': dos eventos para 38 cabezas, con sumas, promedio ponderado y redondeo por lote',
+    ventasLotes.length === 2 && aW[vacas] === 31 && aW[toros] === 11 && fL?.lotes.length === 3 &&
+    fL.kilosPie === 5900 && fL.kilosRes === 2900.132 && fL.kilos === 2900.132 && fL.kilosNeto === 5900 &&
+    fL.importe === 14860.68 && fL.importeBruto === 14860.68 &&
+    fL.lotes.map(l => l.importe).join('|') === '5100.51|9360.16|400.01' &&
+    cerca(fL.precioKg, 14860.68 / 2900.132) && cerca(fL.rendimiento, 2900.132 / 5900) && cerca(fL.pesoProm, 5900 / 29), JSON.stringify(fL));
+  chequear(etiqueta + ': los descuentos y la comisión se calculan sobre el bruto por categoría',
+    fL?.imeba === 148.61 && fExtra?.imeba === 45 && fExtra.importeBruto === 4500 &&
+    cerca(fL.neto, 14860.68 * 0.98 - 148.61) && cerca(fExtra.neto, 4365));
+  chequear(etiqueta + ': guardar con éxito limpia los lotes principales y las categorías extra',
+    !zona.querySelector('tbody') && !E(W, 'cv-extra-venta').children.length);
+  for(const receptor of [W2, mv?.win].filter(Boolean)){
+    if(!ventaLotes) continue;
+    await receptor.sincronizar();
+    const hs = receptor.__est().potreros[potrero].historial;
+    const h = hs.find(h => h.eventId === ventaLotes.event_id);
+    chequear(etiqueta + ': otro equipo ve las cantidades y precios de los lotes en su historial',
+      /3 lotes: 10 a 5,10 · 18 a 5,20 · 1 a 4,00/.test(h?.detalle || ''));
+    const invalidos = [null, {}, [], Array(51).fill(fL.lotes[0]), [{...fL.lotes[0], precioKg: '5'}],
+      [{...fL.lotes[0], importe: Infinity}], [{...fL.lotes[0], kilos: null}]];
+    invalidos.forEach((lotes, i) => receptor.aplicarEventoRemoto({...ventaLotes, event_id: 'lote-invalido-' + i,
+      detalle: {...ventaLotes.detalle, fin: {...fL, lotes}}}, new Set()));
+    chequear(etiqueta + ': el receptor descarta los eventos con lotes inválidos',
+      !hs.some(h => h.eventId?.startsWith('lote-invalido-')));
+  }
+  const hL = W.__est().potreros[potrero].historial.find(h => h.eventId === ventaLotes?.event_id);
+  if(hL) W.editarHistorial(hL.id);
+  chequear(etiqueta + ': Editar precarga todos los datos de los lotes',
+    zona.querySelectorAll('tbody tr').length === 3 && fL.lotes.every((l, i) =>
+      ['cant', 'kilosPie', 'kilosRes', 'precioKg'].every(k => Number(lote(zona, i, k).value) === l[k])));
+  const editar0 = servidor.filas.eventos_sync.length;
+  if(hL){
+    guardar();
+    await esperarHasta(() => hayNuevo(servidor, editar0, 'venta'));
+  }
+  const editada = nuevosDesde(editar0).find(e => e.tipo === 'venta');
+  chequear(etiqueta + ': guardar la edición conserva el fin y el stock',
+    !!editada && JSON.stringify(editada.detalle.fin) === JSON.stringify(fL) && aW[vacas] === 31);
+  abrirVentaLotes(3, 'L200003');
+  poner(W, 'cv-pkg', 2.5); poner(W, 'cv-kpie', 600); poner(W, 'cv-destare-v', 5);
+  accion(zona, 'dividir');
+  chequear(etiqueta + ': dividir en 1ª lleva los kilos en pie al primer lote', lote(zona, 0, 'kilosPie').value === '600');
+  accion(zona, 'cerrar');
+  chequear(etiqueta + ': quitar los lotes vuelve a los campos únicos con los kilos y el precio',
+    !zona.querySelector('tbody') && !E(W, 'cv-pkg').closest('.form-row').hidden &&
+    E(W, 'cv-pkg').value === '2.5' && E(W, 'cv-kpie').value === '600');
+  accion(zona, 'dividir');
+  W.reiniciarFormularioCompraVenta();
+  chequear(etiqueta + ': reiniciar limpia el editor de lotes', !zona.querySelector('tbody'));
+
+  for(const tipo of ['1ª', '2ª']){
+    abrirVentaLotes(3, 'L200003');
+    poner(W, 'cv-ptipo', tipo, 'change'); poner(W, 'cv-pkg', 5.12346);
+    accion(zona, 'dividir'); accion(zona, 'cerrar');
+    chequear(etiqueta + ': quitar lotes en ' + tipo + ' recupera el precio cargado solo y lo redondea',
+      E(W, 'cv-pkg').value === '5.1235');
+  }
+  poner(W, 'cv-kpie', 2100); poner(W, 'cv-pkg', '');
+  accion(zona, 'dividir'); accion(zona, 'cerrar');
+  chequear(etiqueta + ': quitar lotes conserva el total en pie de 2ª cargado solo', E(W, 'cv-kpie').value === '2100');
+  accion(zona, 'dividir'); cargarLote(zona, 0, 1, 700, 350, 5); cargarLote(zona, 1, 2, '', 700, 5); accion(zona, 'cerrar');
+  chequear(etiqueta + ': quitar lotes con kilos en pie parciales conserva el total en pie de 2ª', E(W, 'cv-kpie').value === '2100');
+  const sumaLotes = i => zona.querySelectorAll('tfoot td')[i].textContent;
+  for(const [pie, res, precio, kgPie, kgRes, precioUnico, promedio] of [
+    [1000, 1000, '', '2000', '2000', '5', '—'],
+    ['', '', 6, '', '', '', '—'],
+    [1000, 2000, 6, '2000', '3000', '5.6667', '5,67']
+  ]){
+    poner(W, 'cv-kpie', '');
+    accion(zona, 'dividir');
+    cargarLote(zona, 0, 1, 1000, 1000, 5); cargarLote(zona, 1, 2, pie, res, precio);
+    chequear(etiqueta + ': Suma muestra el promedio solo con precios y kilos pagados completos', sumaLotes(3) === promedio);
+    accion(zona, 'cerrar');
+    chequear(etiqueta + ': quitar lotes recupera kilos completos y precio ponderado o único',
+      E(W, 'cv-kpie').value === kgPie && E(W, 'cv-kres').value === kgRes && E(W, 'cv-pkg').value === precioUnico);
+  }
+
+  abrirVentaLotes(3, 'L200003');
+  poner(W, 'cv-destare-v', 5);
+  accion(zona, 'dividir'); cargarLote(zona, 0, 1, 400.1, 200, 2.4); cargarLote(zona, 1, 2, 800.2, 401, 2.5);
+  const primera0 = servidor.filas.eventos_sync.length;
+  const stockPrimera = aW[vacas];
+  for(const [campo, aviso, valor] of [['kilosRes', /kilos de res en todos/, 401], ['kilosPie', /kilos en pie en todos/, 800.2]]){
+    ponerCampo(lote(zona, 1, campo), '');
+    chequear(etiqueta + ': rendimiento incompleto de 1ª aparece como raya (' + campo + ')',
+      sumaLotes(4) === '—' && /rendimiento: —/.test(E(W, 'cv-resumen-venta').textContent));
+    guardar();
+    chequear(etiqueta + ': kilos parciales de 1ª bloquean el registro (' + campo + ')',
+      aviso.test(ultimoToast(W)) && !nuevosDesde(primera0).length && aW[vacas] === stockPrimera, ultimoToast(W));
+    ponerCampo(lote(zona, 1, campo), valor);
+  }
+  guardar();
+  await esperarHasta(() => hayNuevo(servidor, primera0, 'venta'));
+  const primera = nuevosDesde(primera0).find(e => e.tipo === 'venta')?.detalle.fin;
+  chequear(etiqueta + ': lotes de 1ª descuentan el destare del peso pagado',
+    primera?.kilosPie === 1200.3 && primera.kilosNeto === 1140.285 && primera.kilos === 1140.285 &&
+    primera.lotes[0].kilos === 380.095 && primera.importeBruto === 2812.71 &&
+    cerca(primera.lotes[1].rendimiento, 401 / 760.19), JSON.stringify(primera));
+
+  abrirVentaLotes(4, 'L200004');
+  accion(zona, 'dividir');
+  poner(W, 'cv-tipo', 'Compra', 'change');
+  chequear(etiqueta + ': pasar a Compra limpia los lotes', !zona.querySelector('tbody'));
+  poner(W, 'cv-tipo', 'Venta', 'change');
+  accion(zona, 'dividir');
+  E(W, 'cv-rapido').click();
+  chequear(etiqueta + ': pasar a carga rápida limpia los lotes', !zona.querySelector('tbody'));
+  const rapida0 = servidor.filas.eventos_sync.length;
+  guardar();
+  await esperarHasta(() => hayNuevo(servidor, rapida0, 'venta'));
+  const rapida = nuevosDesde(rapida0).find(e => e.tipo === 'venta');
+  const hRapida = W.__est().potreros[potrero].historial.find(h => h.eventId === rapida?.event_id);
+  if(hRapida) W.entrarModoCompletarCV(hRapida.id);
+  E(W, 'cv-destino').add(new W.Option(destinoLotes, destinoLotes));
+  poner(W, 'cv-destino', destinoLotes, 'change'); poner(W, 'cv-ptipo', '2ª', 'change');
+  accion(zona, 'dividir');
+  cargarLote(zona, 0, 1, '', 200, 5); cargarLote(zona, 1, 3, '', 600, 4.5);
+  poner(W, 'cv-kpie', 1600);
+  const stockCompletar = aW[vacas], completar0 = servidor.filas.eventos_sync.length;
+  chequear(etiqueta + ': Completar datos mantiene la cantidad bloqueada', E(W, 'cv-cant').disabled);
+  guardar();
+  await esperarHasta(() => hayNuevo(servidor, completar0, 'correccion'));
+  const correccion = nuevosDesde(completar0).find(e => e.tipo === 'correccion')?.detalle;
+  chequear(etiqueta + ': completar datos con total en pie de 2ª deja el stock igual',
+    correccion?.accion === 'completar_datos' && correccion.fin.lotes.length === 2 &&
+    correccion.fin.lotes.every(l => l.kilosPie === null && l.rendimiento === null) &&
+    correccion.fin.kilosPie === 1600 && correccion.fin.kilos === 800 && correccion.fin.rendimiento === 0.5 &&
+    correccion.fin.importe === 3700 && aW[vacas] === stockCompletar);
+  chequear(etiqueta + ': venta sin lotes conserva el fin original completo y la precisión del bruto',
+    fv && !Object.hasOwn(fv, 'lotes') && fv.importe === 4.56 * 4232.2 &&
+    JSON.stringify(fv) === JSON.stringify({v: 1, op: 'venta', catExcel: 'Vacas Inv', destino: fv.destino,
+      precioTipo: '2ª', precioKg: 4.56, kilosPie: 8000, destare: null, kilosNeto: 8000, kilosRes: 4232.2,
+      kilos: 4232.2, importe: 4.56 * 4232.2, importeBruto: 4.56 * 4232.2, plazo: 30, imeba: 377.29, inia: 75.46,
+      mevir: 37.73, inac: 20, mgap: 76, sepb: 40, gastos: 2.71, descuentos: [377.29, 75.46, 37.73, 20, 76, 40, 2.71].reduce((s, n) => s + n, 0),
+      comisionista: 'Directo', pctCom: 0, importeCom: 0, conBoleta: false, ivaCom: 0,
+      neto: 4.56 * 4232.2 - [377.29, 75.46, 37.73, 20, 76, 40, 2.71].reduce((s, n) => s + n, 0),
+      pesoProm: 400, pesoPromNeto: 400, rendimiento: 4232.2 / 8000}));
 }
 
 async function probarMLySinFormulario(archivo){

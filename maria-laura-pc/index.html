@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-9LCkZFe7vmoPdoX2Slhk8HFHn+nNq50v41xJ6nFCtIg=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-tkeATvXeEoeSD/mOJ76rI6KuHWWn8WGVxDAjqzBzX4Y=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -352,6 +352,11 @@
   .hist-acciones{float:right;display:inline-flex;gap:6px;}
   .hist-btn{border:none;background:none;cursor:pointer;font-size:12px;padding:0 2px;line-height:1;opacity:0.65;}
   .hist-btn:hover{opacity:1;}
+  .cvl-tabla{width:350px;table-layout:fixed;border-spacing:0;font-size:11px;white-space:nowrap;}
+  .cvl-tabla th,.cvl-tabla td{padding:2px;text-align:right;font-variant-numeric:tabular-nums;}
+  .cvl-tabla input{width:100%;padding:2px;font:inherit;text-align:right;appearance:textfield;}
+  .cvl-tabla input::-webkit-inner-spin-button,.cvl-tabla input::-webkit-outer-spin-button{appearance:none;margin:0;}
+  .cvl-tabla .hist-btn{font-size:11px;padding:0 2px;}
   .hist-vacio{font-size:12px;color:var(--texto-suave);font-style:italic;}
   /* el historial del potrero va plegado detrás de un botón (todas las apps) */
   .historial-det summary{list-style:none;cursor:pointer;display:block;text-align:center;background:#e7e0c9;color:var(--texto);border:1px solid var(--linea);border-radius:6px;padding:12px 10px;min-height:44px;font-weight:600;font-size:14px;}
@@ -756,14 +761,14 @@
   <button data-pc-seccion="exportar" title="Exportar y respaldo"><span aria-hidden="true">⬇</span> <span class="pr-txt">Exportar y respaldo</span></button>
   <button data-pc-seccion="gestion" title="Gestión del ejercicio"><span aria-hidden="true">📈</span> <span class="pr-txt">Gestión del ejercicio</span></button>
   <button data-pc-seccion="dispositivo" title="Este dispositivo"><span aria-hidden="true">⚙</span> <span class="pr-txt">Este dispositivo</span></button>
-  <div class="pr-pie">v5.11 (completa) · 23/12/2026</div>
+  <div class="pr-pie">v5.12 (completa) · 27/12/2026</div>
 </nav>
 <div id="app">
   <header>
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v5.11 (completa) · 23/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v5.12 (completa) · 27/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -1458,6 +1463,7 @@
           <div class="form-row"><label for="cv-destare-v">Destare (%) — habitual 4 a 7</label><input type="number" id="cv-destare-v" min="0" max="100" step="0.1" placeholder="4 a 7"></div>
           <div class="form-row"><label for="cv-kneto-v">Kilos neto en pie (bruto − destare)</label><input type="text" id="cv-kneto-v" readonly tabindex="-1" placeholder="se calcula solo" style="background:var(--crema);font-weight:600;"></div>
           <div class="form-row"><label for="cv-kres">Kilos 2ª — res (en gancho)</label><input type="number" id="cv-kres" min="0" step="0.1"></div>
+          <div id="cv-lotes"></div>
           <div id="cv-extra-venta"></div>
           <button type="button" class="btn btn-secundario cv-agregar-linea" id="cv-agregar-linea-venta" style="margin:4px 0 10px;">➕ Agregar otra categoría de esta guía</button>
           <label style="display:block;font-size:11px;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px;">Comisión del intermediario</label>
@@ -2130,7 +2136,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js" integrity="sha384-A77YsHWitrPuAj8E0AuB033EXzymUxIajnWKPzrrzqFoYYSCEpFennDUjMG2R1L3" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.11","fechaVersionPc":"23/12/2026","versionMovil":"5.8","fechaVersionMovil":"23/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.8","fechaVersionMovilSimple":"23/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"verdeSatelite":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.12","fechaVersionPc":"27/12/2026","versionMovil":"5.9","fechaVersionMovil":"27/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.9","fechaVersionMovilSimple":"27/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"verdeSatelite":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2488,6 +2494,13 @@ function detalleNumericoValido(d){
     const campos = ['kilosBrutos','destare','kilosNeto','precio','importe','pctCom','importeCom','flete','km','costoTotal','precioKg','kilosPie','kilosRes',
       'kilos','plazo','imeba','inia','mevir','inac','mgap','sepb','gastos','descuentos','neto','importeBruto','rendimiento','pesoProm','pesoPromNeto','ivaCom'];
     if(!campos.every(k => numOk(d.fin[k], 1e10))) return false;
+    if(Object.hasOwn(d.fin, 'lotes')){
+      const lotes = d.fin.lotes;
+      if(!Array.isArray(lotes) || !lotes.length || lotes.length > 50) return false;
+      if(!lotes.every(l => l && typeof l === 'object' && !Array.isArray(l) &&
+        ['cant','precioKg','kilos','importe'].every(k => l[k] != null && numOk(l[k], 1e10)) &&
+        ['kilosPie','kilosRes','rendimiento'].every(k => l[k] !== undefined && numOk(l[k], 1e10)))) return false;
+    }
   }
   if(!numOk(d.precioLata, 1e9) || !numOk(d.latas, 1e6) || !numOk(d.total, 1e12)) return false;
   if(d.lana != null){
@@ -2939,7 +2952,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'pc-5.11';
+const VERSION_APP = 'pc-5.12';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = false;
@@ -9133,18 +9146,47 @@ function calcCompra(f){
    22/10/2026: la comisión del intermediario (%Com·bruto, + IVA 22 % con boleta) también se descuenta del neto.
    21/10/2026: kilos en pie = los brutos de la balanza; Kilos neto en pie = bruto − destare·bruto (sin destare, igual que antes).
    Rendimiento = kilos res / kilos neto en pie; Peso promedio en pie = kilos en pie (brutos) / cabezas, y el neto aparte. */
+function loteConDatosCV(lote){
+  return Object.values(lote).some(valor => valor !== null);
+}
 function calcVenta(f){
-  const cant = numONull(f.cantidad), pk = numONull(f.precioKg), kpie = numONull(f.kilosPie), kres = numONull(f.kilosRes);
+  const cant = numONull(f.cantidad);
+  let kpie = numONull(f.kilosPie), kres = numONull(f.kilosRes);
   const d = numONull(f.destare) || 0;
-  const kilosNeto = kpie !== null ? kpie - d * kpie : null;
-  const kilos = f.precioTipo === '1ª' ? kilosNeto : kres;
-  const importeBruto = (pk !== null && kilos !== null) ? pk * kilos : null;
+  const netoPie = pie => pie === null ? null : pie - d * pie;
+  let kilosNeto = netoPie(kpie);
+  let kilos = f.precioTipo === '1ª' ? kilosNeto : kres;
+  const pk = numONull(f.precioKg);
+  let importeBruto = pk !== null && kilos !== null ? pk * kilos : null;
+  let totalesLotes = {};
+  if(f.lotes){
+    const limpiar = n => +n.toPrecision(15);
+    const lotes = f.lotes.map(l => {
+      const neto = netoPie(l.kilosPie);
+      const kg = f.precioTipo === '1ª' ? neto : l.kilosRes;
+      const importe = kg === null || l.precioKg === null ? null : Math.round(limpiar(l.precioKg * kg * 100)) / 100;
+      return {...l, kilos: kg === null ? null : limpiar(kg), importe,
+        rendimiento: neto && l.kilosRes !== null ? l.kilosRes / neto : null};
+    });
+    const activos = lotes.filter((l, i) => loteConDatosCV(f.lotes[i]));
+    const sumar = campo => activos.length && activos.every(l => l[campo] !== null)
+      ? limpiar(activos.reduce((s, l) => s + l[campo], 0)) : null;
+    const usaTotalPie = f.precioTipo === '2ª' && activos.every(l => l.kilosPie === null);
+    kpie = usaTotalPie ? kpie : sumar('kilosPie');
+    kres = sumar('kilosRes');
+    kilosNeto = kpie === null ? null : limpiar(netoPie(kpie));
+    kilos = sumar('kilos');
+    importeBruto = lotes.some(l => l.importe !== null)
+      ? lotes.reduce((s, l) => s + Math.round((l.importe || 0) * 100), 0) / 100 : null;
+    const precioKg = kilos && activos.every(l => l.importe !== null) ? importeBruto / kilos : null;
+    totalesLotes = {lotes, kilosPie: kpie, kilosRes: kres, precioKg};
+  }
   const descs = ['imeba','inia','mevir','inac','mgap','sepb','gastos'].map(k => numONull(f[k]));
   const hayDesc = descs.some(x => x !== null);
   const descuentos = hayDesc ? descs.reduce((s, x) => s + (x || 0), 0) : null;
   const importeCom = importeBruto !== null ? (numONull(f.pctCom) || 0) * importeBruto : null;
   const ivaCom = ivaComision(importeCom, f.conBoleta);
-  return {kilos, kilosNeto, importeBruto, descuentos, importeCom, ivaCom,
+  return {...totalesLotes, kilos, kilosNeto, importeBruto, descuentos, importeCom, ivaCom,
     neto: importeBruto !== null ? importeBruto - (descuentos || 0) - (importeCom || 0) - (ivaCom || 0) : null,
     pesoProm: (kpie !== null && cant) ? kpie / cant : null,
     pesoPromNeto: (kilosNeto !== null && cant) ? kilosNeto / cant : null,
@@ -9160,11 +9202,19 @@ function fmtNum(n, dec){
   if(n === null || n === undefined || !Number.isFinite(n)) return '—';
   return n.toLocaleString('es-UY', {minimumFractionDigits: 0, maximumFractionDigits: dec === undefined ? 2 : dec});
 }
+function precioDosDecimales(n){
+  return Number.isFinite(n) ? n.toLocaleString('es-UY', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
+}
+function resumenLotes(fin){
+  const lotes = Array.isArray(fin.lotes) ? fin.lotes.filter(l => l && Number.isFinite(l.cant) && Number.isFinite(l.precioKg)) : [];
+  return lotes.length ? ' · ' + lotes.length + ' lotes: ' + lotes.map(l => `${fmtNum(l.cant, 0)} a ${precioDosDecimales(l.precioKg)}`).join(' · ') : '';
+}
 /* Resumen de una línea para el historial y la lista */
 function resumenFin(fin){
   if(!fin) return '';
   if(fin.op === 'venta'){
-    return `${fmtNum(fin.kilos, 1)} kg ${fin.precioTipo === '1ª' && fin.destare ? 'neto (destare ' + fmtNum(fin.destare * 100, 1) + ' %) ' : ''}${fin.precioTipo || ''} a USD ${fmtNum(fin.precioKg)}/kg · bruto ${fmtNum(fin.importeBruto, 0)}${fin.importeCom ? ' · comisión ' + fmtNum(fin.importeCom, 0) + (fin.ivaCom ? ' + IVA ' + fmtNum(fin.ivaCom, 0) : '') : ''} · neto ${fmtNum(fin.neto, 0)}`;
+    const lotes = resumenLotes(fin);
+    return `${fmtNum(fin.kilos, 1)} kg ${fin.precioTipo === '1ª' && fin.destare ? 'neto (destare ' + fmtNum(fin.destare * 100, 1) + ' %) ' : ''}${fin.precioTipo || ''} a USD ${lotes ? precioDosDecimales(fin.precioKg) : fmtNum(fin.precioKg)}/kg · bruto ${fmtNum(fin.importeBruto, lotes ? 2 : 0)}${fin.importeCom ? ' · comisión ' + fmtNum(fin.importeCom, 0) + (fin.ivaCom ? ' + IVA ' + fmtNum(fin.ivaCom, 0) : '') : ''} · neto ${fmtNum(fin.neto, lotes ? 2 : 0)}${lotes}`;
   }
   if(fin.pieza && fin.pieza.rol === 'cria') return 'cría al pie de una Pieza';
   return `${fin.kilosNeto != null ? fmtNum(fin.kilosNeto, 1) + ' kg neto · ' : ''}USD ${fmtNum(fin.precio)}/${fin.tipoPrecio === 'Kg' ? 'kg' : 'pieza'} · importe ${fmtNum(fin.importe, 0)}${fin.importeCom ? ' + comisión ' + fmtNum(fin.importeCom, 0) : ''}${fin.ivaCom ? ' + IVA comisión ' + fmtNum(fin.ivaCom, 0) : ''}${fin.flete ? ' + flete ' + fmtNum(fin.flete, 0) : ''}`;
@@ -18416,7 +18466,6 @@ function mostrarBloquesCV(){
   document.getElementById('cv-label-kbrutos').textContent = document.getElementById('cv-tprecio').value === 'Kg' ? 'Kilos brutos' : 'Kilos brutos (opcional con precio por pieza)';
   // varias categorías: solo al cargar una operación nueva (✍ completa un renglón que ya existe)
   document.querySelectorAll('.cv-agregar-linea').forEach(b => { b.style.display = cvCompletarId ? 'none' : ''; });
-  if(cvCompletarId) limpiarLineasCV();
   actualizarResumenCV();
 }
 /* Lee los campos de PC. null = no se cargó nada del detalle completo (queda como una carga rápida);
@@ -18445,6 +18494,10 @@ function leerFinCV(){
       pagado: texto('cv-pago') !== 'Pendiente', km: cvVal('cv-km'), costoTotal: c.costoTotal};
     if(variante) fin.variante = variante;
     return {fin, contraparte: origen};
+  }
+  if(document.querySelector('#cv-lotes tbody')){
+    const r = armarOperacionesCV(true);
+    return r.error ? r : {fin: r.ops[0].fin, contraparte: r.ops[0].contraparte};
   }
   const f = {cantidad: cant, precioTipo: texto('cv-ptipo'), precioKg: cvVal('cv-pkg'), kilosPie: cvVal('cv-kpie'), destare: destareCV(cvVal('cv-destare-v')),
     kilosRes: cvVal('cv-kres'), imeba: cvVal('cv-imeba'), inia: cvVal('cv-inia'), mevir: cvVal('cv-mevir'), inac: cvVal('cv-inac'), mgap: cvVal('cv-mgap'),
@@ -18487,7 +18540,12 @@ function actualizarResumenCV(){
   document.getElementById('cv-kneto').value = kb === null ? '' : fmtNum(kb - (cvVal('cv-destare') || 0) / 100 * kb, 1) + ' kg';
   document.getElementById('cv-kneto-v').value = kp === null ? '' : fmtNum(kp - (cvVal('cv-destare-v') || 0) / 100 * kp, 1) + ' kg';
   if(document.getElementById('cv-rapido').checked) return;           // la carga rápida no tiene importes que mostrar
-  if(hayLineasExtraCV()){
+  if(venta){
+    const c = actualizarLotesCV(document.getElementById('cv-lotes'));
+    if(c) document.getElementById('cv-kneto-v').value = c.kilosNeto === null ? '' : fmtNum(c.kilosNeto, 1) + ' kg';
+    document.querySelectorAll('#cv-extra-venta .cv-lotes').forEach(actualizarLotesCV);
+  }
+  if(hayLineasExtraCV() || (venta && document.querySelector('#cv-lotes tbody'))){
     document.getElementById(venta ? 'cv-resumen-venta' : 'cv-resumen-compra').textContent = resumenVariasCV();
     return;
   }
@@ -18527,6 +18585,115 @@ function contenedorLineasCV(){
 function hayLineasExtraCV(){ return contenedorLineasCV().querySelectorAll('.cv-linea').length > 0; }
 function limpiarLineasCV(){
   ['cv-extra-compra', 'cv-extra-venta', 'cv-extra-rapido'].forEach(id => { const e = document.getElementById(id); if(e) e.innerHTML = ''; });
+  cerrarLotesCV(document.getElementById('cv-lotes'), false);
+}
+function campoLotesCV(zona, principal, extra){
+  const linea = zona.closest('.cv-linea');
+  return linea ? linea.querySelector(extra) : document.getElementById(principal);
+}
+function leerVentaLineaCV(zona, cat, cant){
+  const v = (principal, extra) => campoLotesCV(zona, principal, extra).value;
+  const conLotes = !!zona.querySelector('tbody');
+  cant = conLotes ? numONull(cant) : parseInt(cant, 10);
+  const f = {cat, cant, cantidad: cant, precioTipo: v('cv-ptipo', '.cvl-ptipo'),
+    precioKg: numONull(v('cv-pkg', '.cvl-pkg')), kilosPie: numONull(v('cv-kpie', '.cvl-kpie')),
+    kilosRes: numONull(v('cv-kres', '.cvl-kres')), destare: destareCV(numONull(v('cv-destare-v', '.cvl-dest')))};
+  if(conLotes){
+    f.lotes = Array.from(zona.querySelectorAll('tbody tr'), fila => {
+      const valor = k => numONull(fila.querySelector('[data-lote-campo="' + k + '"]').value);
+      return {cant: valor('cant'), kilosPie: valor('kilosPie'), kilosRes: valor('kilosRes'), precioKg: valor('precioKg')};
+    });
+  }
+  return f;
+}
+function htmlDividirLotesCV(){
+  return '<button type="button" class="btn btn-secundario" data-lotes-accion="dividir">➕ Dividir en lotes (varios precios)</button>';
+}
+function agregarFilaLoteCV(zona, lote = {}){
+  const cuerpo = zona.querySelector('tbody');
+  if(cuerpo.rows.length >= 50) return;
+  const input = (campo, rotulo, step) => `<td><input type="number" min="0" step="${step}"
+    data-lote-campo="${campo}" aria-label="${rotulo}" value="${Number.isFinite(lote[campo]) ? lote[campo] : ''}"></td>`;
+  cuerpo.insertAdjacentHTML('beforeend', `<tr><th scope="row"></th>${input('cant', 'Cantidad', 1)}
+    ${input('kilosPie', 'Kg en pie', 'any')}${input('kilosRes', 'Kg 2ª (res)', 'any')}${input('precioKg', 'USD por kg', 'any')}
+    <td class="cvl-rend"></td><td class="cvl-importe"></td>
+    <td><button type="button" class="hist-btn" data-lotes-accion="quitar-fila" title="Quitar lote" aria-label="Quitar lote">✕</button></td></tr>`);
+}
+function abrirLotesCV(zona, lotes){
+  zona.innerHTML = `<div style="overflow-x:auto;max-width:100%;margin:6px 0;">
+    <table class="cvl-tabla">
+    <colgroup><col style="width:32px"><col style="width:33px"><col span="2" style="width:52px"><col style="width:47px"><col style="width:48px"><col style="width:66px"><col style="width:20px"></colgroup>
+    <thead><tr><th>Lote</th><th>Cant</th><th>Kg pie</th><th>Kg res</th><th>$/kg</th><th>Rend.</th><th>Importe</th><th aria-label="Quitar lote"></th></tr></thead>
+    <tbody></tbody><tfoot><tr><th scope="row">Suma</th>${'<td></td>'.repeat(7)}</tr></tfoot></table></div>
+    <button type="button" class="btn btn-secundario" data-lotes-accion="agregar">➕ Otro lote</button>
+    <button type="button" class="btn btn-secundario" data-lotes-accion="cerrar">Quitar los lotes</button>
+    <div class="cvl-control" role="status"></div>`;
+  lotes.forEach(l => agregarFilaLoteCV(zona, l));
+}
+function cerrarLotesCV(zona, recuperar){
+  if(zona.querySelector('tbody')){
+    const f = recuperar ? leerVentaLineaCV(zona, '', null) : null;
+    const c = f ? calcVenta(f) : {};
+    const precios = new Set(f?.lotes.map(l => l.precioKg).filter(p => p !== null));
+    const precio = c.precioKg ?? (precios.size === 1 ? precios.values().next().value : null);
+    campoLotesCV(zona, 'cv-pkg', '.cvl-pkg').value = precio === null ? '' : +precio.toFixed(4);
+    // en 2ª el campo guarda el total en pie de la categoría: si los lotes no dan una suma completa, queda como estaba
+    const campoPie = campoLotesCV(zona, 'cv-kpie', '.cvl-kpie');
+    if(!f || f.precioTipo !== '2ª' || c.kilosPie !== null) campoPie.value = c.kilosPie ?? '';
+    campoLotesCV(zona, 'cv-kres', '.cvl-kres').value = c.kilosRes ?? '';
+  }
+  zona.innerHTML = htmlDividirLotesCV();
+  actualizarLotesCV(zona);
+}
+function errorLotesCV(f, c){
+  if(f.precioTipo === '1ª' && f.destare === null) return 'Ingresá el destare (%)';
+  if(f.lotes.some(l => l.kilosPie !== null) && f.lotes.some(l => l.kilosPie === null))
+    return 'Cargá kilos en pie en todos los lotes o, en 2ª, solo el total de la categoría';
+  if(f.precioTipo === '1ª' && f.lotes.some(l => l.kilosRes !== null) && f.lotes.some(l => l.kilosRes === null))
+    return 'Cargá kilos de res en todos los lotes o en ninguno';
+  for(const [i, l] of c.lotes.entries()){
+    if(!Number.isInteger(l.cant) || l.cant < 1) return `Lote ${i + 1}: ingresá una cantidad entera mayor que cero`;
+    if(!(l.precioKg > 0)) return `Lote ${i + 1}: ingresá un precio por kg mayor que cero`;
+    if(!(l.kilos > 0) || (f.precioTipo === '1ª' && !(l.kilosPie > 0)))
+      return `Lote ${i + 1}: ingresá kilos ${f.precioTipo === '1ª' ? 'en pie con neto' : 'de res'} mayores que cero`;
+  }
+  const cant = f.lotes.reduce((s, l) => s + l.cant, 0);
+  if(cant !== f.cant) return `Los lotes suman ${cant} de ${f.cant || 0} cabezas de la categoría`;
+  if(!detalleNumericoValido({cantidad: cant, fin: c})) return 'Hay un número demasiado grande en los lotes';
+  return '';
+}
+function actualizarLotesCV(zona){
+  const activo = !!zona.querySelector('tbody');
+  const campo = (p, e) => campoLotesCV(zona, p, e);
+  const enPie = campo('cv-ptipo', '.cvl-ptipo').value === '1ª';
+  campo('cv-pkg', '.cvl-pkg').closest('.form-row').hidden = activo;
+  campo('cv-kres', '.cvl-kres').closest('.form-row').hidden = activo;
+  const filaPie = campo('cv-kpie', '.cvl-kpie').closest('.form-row');
+  filaPie.hidden = activo && enPie;
+  filaPie.querySelector('input').disabled = false;
+  const labelPie = filaPie.querySelector('label');
+  if(!labelPie.dataset.rotulo) labelPie.dataset.rotulo = labelPie.textContent;
+  labelPie.textContent = activo ? 'Total en pie de la categoría (si ningún lote trae kilos en pie)' : labelPie.dataset.rotulo;
+  if(!activo) return null;
+  const objetivo = numONull(campo('cv-cant', '.cvl-cant').value);
+  const f = leerVentaLineaCV(zona, '', objetivo), c = calcVenta(f);
+  const cantidad = c.lotes.reduce((s, l) => s + (l.cant || 0), 0);
+  const rend = n => n === null ? '—' : fmtNum(n * 100, 1) + ' %';
+  zona.querySelectorAll('tbody tr').forEach((fila, i) => {
+    fila.cells[0].textContent = i + 1;
+    fila.querySelector('.cvl-rend').textContent = rend(c.lotes[i].rendimiento);
+    fila.querySelector('.cvl-importe').textContent = precioDosDecimales(c.lotes[i].importe);
+    fila.querySelector('[data-lotes-accion="quitar-fila"]').disabled = c.lotes.length === 1;
+  });
+  const suma = [cantidad, fmtNum(c.kilosPie, 2), fmtNum(c.kilosRes, 2), precioDosDecimales(c.precioKg), rend(c.rendimiento), precioDosDecimales(c.importeBruto)];
+  zona.querySelectorAll('tfoot td').forEach((td, i) => { td.textContent = suma[i] ?? ''; });
+  const error = errorLotesCV(f, c);
+  filaPie.querySelector('input').disabled = activo && f.lotes.some(l => l.kilosPie !== null);
+  const control = `${cantidad === objetivo ? '✔' : '⚠'} ${cantidad} de ${objetivo || 0} cabezas` + (error ? ' · ' + error : '');
+  const estadoLotes = zona.querySelector('.cvl-control');
+  if(estadoLotes.textContent !== control) estadoLotes.textContent = control;
+  zona.querySelector('[data-lotes-accion="agregar"]').disabled = c.lotes.length >= 50;
+  return c;
 }
 function htmlLineaCV(venta, rapido){
   const num = (cls, rotulo, attrs) => `<div class="form-row"><label>${rotulo}</label><input type="number" class="${cls}" ${attrs}></div>`;
@@ -18543,7 +18710,8 @@ function htmlLineaCV(venta, rapido){
        ${num('cvl-cant', 'Cantidad', 'min="1" value="1"')}${num('cvl-kb', '<span class="cvl-lbl-kb">Kilos brutos</span>', 'min="0" step="0.1"')}${num('cvl-dest', 'Destare (%)', 'min="0" max="100" step="0.1" value="' + (document.getElementById('cv-destare').value || 5) + '"')}
        <div class="form-row"><label>Tipo de precio</label><select class="cvl-tp"><option value="Kg">Por kg</option><option value="Pieza">Por pieza (cabeza)</option></select></div>
        ${num('cvl-pr', 'Precio U$S (por kg o por pieza)', 'min="0" step="0.01"')}`;
-  return `<div class="cv-linea" style="border-left:3px solid var(--borde,#cdbf9b);padding-left:8px;margin:8px 0;">${comunes}${cuerpo}</div>`;
+  const lotes = venta && !rapido ? `<div class="cv-lotes">${htmlDividirLotesCV()}</div>` : '';
+  return `<div class="cv-linea" style="border-left:3px solid var(--borde,#cdbf9b);padding-left:8px;margin:8px 0;">${comunes}${cuerpo}${lotes}</div>`;
 }
 function numerarLineasCV(){
   Array.from(contenedorLineasCV().querySelectorAll('.cv-linea')).forEach((el, i) => { el.querySelector('.cvl-titulo').textContent = 'Categoría ' + (i + 2); });
@@ -18558,14 +18726,12 @@ function lineasCV(){
   const venta = document.getElementById('cv-tipo').value === 'Venta';
   const v = id => document.getElementById(id).value;
   const l0 = venta
-    ? {cat: v('cv-cat'), cant: parseInt(v('cv-cant'), 10), precioTipo: v('cv-ptipo'), precioKg: cvVal('cv-pkg'), kilosPie: cvVal('cv-kpie'),
-       destare: destareCV(cvVal('cv-destare-v')), kilosRes: cvVal('cv-kres')}
+    ? leerVentaLineaCV(document.getElementById('cv-lotes'), v('cv-cat'), numONull(v('cv-cant')))
     : {cat: v('cv-cat'), cant: parseInt(v('cv-cant'), 10), variante: v('cv-variante'), tipoPrecio: v('cv-tprecio'), kilosBrutos: cvVal('cv-kbrutos'),
        destare: (cvVal('cv-destare') || 0) / 100, precio: cvVal('cv-pcompra')};
   const q = (el, s) => el.querySelector(s).value;
   const extras = Array.from(contenedorLineasCV().querySelectorAll('.cv-linea')).map(el => venta
-    ? {cat: q(el, '.cvl-cat'), cant: parseInt(q(el, '.cvl-cant'), 10), precioTipo: q(el, '.cvl-ptipo'), precioKg: numONull(q(el, '.cvl-pkg')),
-       kilosPie: numONull(q(el, '.cvl-kpie')), destare: destareCV(numONull(q(el, '.cvl-dest'))), kilosRes: numONull(q(el, '.cvl-kres'))}
+    ? leerVentaLineaCV(el.querySelector('.cv-lotes'), q(el, '.cvl-cat'), numONull(q(el, '.cvl-cant')))
     : {cat: q(el, '.cvl-cat'), cant: parseInt(q(el, '.cvl-cant'), 10), variante: q(el, '.cvl-var'), tipoPrecio: q(el, '.cvl-tp'),
        kilosBrutos: numONull(q(el, '.cvl-kb')), destare: (numONull(q(el, '.cvl-dest')) || 0) / 100, precio: numONull(q(el, '.cvl-pr'))});
   return [l0].concat(extras);
@@ -18615,9 +18781,15 @@ function armarOperacionesCV(estricto){
   }
   const destino = texto('cv-destino');
   if(!destino) faltan.push('Destino');
+  const calculos = lineas.map(calcVenta);
   lineas.forEach((l, i) => {
     if(!l.cat) faltan.push('Categoría' + n(i));
     if(!(l.cant >= 1)) faltan.push('Cantidad' + n(i));
+    if(l.lotes){
+      const error = errorLotesCV(l, calculos[i]);
+      if(error) faltan.push(`${l.cat || 'Categoría' + n(i)}: ${error}`);
+      return;
+    }
     if(l.precioKg === null) faltan.push('$/Kg' + n(i));
     if(l.precioTipo === '1ª' && l.kilosPie === null) faltan.push('Kilos 1ª en pie' + n(i));
     if(l.precioTipo === '1ª' && l.destare === null) faltan.push('Destare (%)' + n(i));          // en pie el precio va sobre el neto
@@ -18625,20 +18797,20 @@ function armarOperacionesCV(estricto){
   });
   if(estricto && faltan.length) return {error: 'Faltan datos de la venta: ' + faltan.join(', ')};
   // los descuentos son de toda la operación: se reparten en proporción al importe bruto de cada línea
-  const brutos = lineas.map(l => calcVenta({cantidad: l.cant, precioTipo: l.precioTipo, precioKg: l.precioKg, kilosPie: l.kilosPie, destare: l.destare, kilosRes: l.kilosRes}).importeBruto);
+  const brutos = calculos.map(c => c.importeBruto);
   const partes = {};
   DESCUENTOS_CV.forEach(([k, id]) => { const tot = cvVal(id); partes[k] = tot === null ? lineas.map(() => null) : repartirCV(tot, brutos.some(x => x) ? brutos : lineas.map(l => l.cant)); });
   // la comisión del intermediario es un % del bruto de cada línea (con el mismo % y la misma boleta para toda la guía)
   const pctComV = (cvVal('cv-pcom-v') || 0) / 100, conBoletaV = document.getElementById('cv-boleta-v').checked, comisionistaV = texto('cv-comisionista-v') || 'Directo';
   const ops = lineas.map((l, i) => {
     const d = {}; DESCUENTOS_CV.forEach(([k]) => { d[k] = partes[k][i]; });
-    const c = calcVenta(Object.assign({cantidad: l.cant, precioTipo: l.precioTipo, precioKg: l.precioKg, kilosPie: l.kilosPie, destare: l.destare, kilosRes: l.kilosRes,
-      pctCom: pctComV, conBoleta: conBoletaV}, d));
+    const c = calcVenta({...l, pctCom: pctComV, conBoleta: conBoletaV, ...d});
     const fin = {v: 1, op: 'venta', catExcel: catExcelVenta(l.cat), destino, precioTipo: l.precioTipo, precioKg: l.precioKg,
       kilosPie: l.kilosPie, destare: l.destare, kilosNeto: c.kilosNeto, kilosRes: l.kilosRes, kilos: c.kilos, importe: c.importeBruto, importeBruto: c.importeBruto,
       plazo: cvVal('cv-plazo'), imeba: d.imeba, inia: d.inia, mevir: d.mevir, inac: d.inac, mgap: d.mgap, sepb: d.sepb, gastos: d.gastos,
       descuentos: c.descuentos, comisionista: comisionistaV, pctCom: pctComV, importeCom: c.importeCom, conBoleta: conBoletaV, ivaCom: c.ivaCom,
       neto: c.neto, pesoProm: c.pesoProm, pesoPromNeto: c.pesoPromNeto, rendimiento: c.rendimiento};
+    if(c.lotes) Object.assign(fin, {lotes: c.lotes, precioKg: c.precioKg, kilosPie: c.kilosPie, kilosRes: c.kilosRes});
     return {cat: l.cat, cant: l.cant, fin, contraparte: destino, calc: c};
   });
   return {ops};
@@ -18649,9 +18821,24 @@ function resumenVariasCV(){
   const r = armarOperacionesCV(false);
   const suma = (k) => r.ops.reduce((s, o) => s + (o.calc[k] || 0), 0);
   const cab = r.ops.reduce((s, o) => s + (o.cant || 0), 0);
-  const lineas = r.ops.map((o, i) => venta
-    ? `${i + 1}. ${o.cat || '—'} × ${o.cant || 0}: ${fmtNum(o.calc.kilosNeto, 1)} kg neto en pie · bruto USD ${fmtNum(o.calc.importeBruto)}`
-    : `${i + 1}. ${o.cat || '—'} × ${o.cant || 0}: ${fmtNum(o.calc.kilosNeto, 1)} kg neto · importe USD ${fmtNum(o.calc.importe)} · costo USD ${fmtNum(o.calc.costoTotal)}`);
+  const lineas = r.ops.flatMap((o, i) => {
+    const encabezado = `${i + 1}. ${o.cat || '—'} × ${o.cant || 0}: ${fmtNum(o.calc.kilosNeto, 1)} kg neto`;
+    if(!venta) return `${encabezado} · importe USD ${fmtNum(o.calc.importe)} · costo USD ${fmtNum(o.calc.costoTotal)}`;
+    const bruto = `bruto USD ${fmtNum(o.calc.importeBruto)}`;
+    if(!o.fin.lotes) return `${encabezado} en pie · ${bruto}`;
+    const rendimiento = o.fin.rendimiento === null ? '—' : fmtNum(o.fin.rendimiento * 100, 1) + ' %';
+    return [
+      `${encabezado} en pie · ${fmtNum(o.fin.kilos, 2)} kg pagados · promedio USD ${precioDosDecimales(o.fin.precioKg)}/kg · ${bruto} · peso promedio en pie: ${fmtNum(o.fin.pesoProm, 1)} kg/cab · rendimiento: ${rendimiento}`,
+      ...o.fin.lotes.map((l, j) =>
+        `   ${i + 1}.${j + 1} Lote: ${l.cant || 0} ${l.cant === 1 ? 'cabeza' : 'cabezas'} · ${fmtNum(l.kilos, 2)} kg pagados · USD ${precioDosDecimales(l.precioKg)}/kg · importe USD ${precioDosDecimales(l.importe)}`)
+    ];
+  });
+  if(venta && r.ops.some(o => o.fin.lotes)){
+    lineas.unshift(...r.ops.filter(o => o.fin.lotes && o.fin.destare != null)
+      .map(o => avisoDestareCV(o.fin.destare * 100).trim()).filter(Boolean));
+    const aviso = avisoComisionCV(cvVal('cv-pcom-v')).trim();
+    if(aviso) lineas.unshift(aviso);
+  }
   lineas.push(venta
     ? `TOTAL DE LA GUÍA (${cab} cabezas): bruto USD ${fmtNum(suma('importeBruto'))} · descuentos ${fmtNum(suma('descuentos'))} · comisión ${fmtNum(suma('importeCom'))}${suma('ivaCom') ? ' + IVA ' + fmtNum(suma('ivaCom')) : ''} · VALOR NETO ${fmtNum(suma('neto'))}`
     : `TOTAL DE LA GUÍA (${cab} cabezas): importe USD ${fmtNum(suma('importe'))} · comisión ${fmtNum(suma('importeCom'))}${suma('ivaCom') ? ' + IVA ' + fmtNum(suma('ivaCom')) : ''} · COSTO TOTAL USD ${fmtNum(suma('costoTotal'))}`);
@@ -18744,6 +18931,10 @@ function cargarFinEnCV(fin){
     document.getElementById('cv-comisionista-v').innerHTML = opcionesCatalogo('comisionista', null, fin.comisionista || 'Directo');
     set('cv-pcom-v', fin.pctCom != null ? +(fin.pctCom * 100).toFixed(2) : 0); document.getElementById('cv-boleta-v').checked = !!fin.conBoleta;
     set('cv-imeba', fin.imeba); set('cv-inia', fin.inia); set('cv-mevir', fin.mevir); set('cv-inac', fin.inac); set('cv-mgap', fin.mgap); set('cv-sepb', fin.sepb); set('cv-gastos', fin.gastos);
+    if(Array.isArray(fin.lotes) && fin.lotes.length && detalleNumericoValido({fin})){
+      set('cv-destare-v', fin.destare == null ? '' : +(fin.destare * 100).toPrecision(15));
+      abrirLotesCV(document.getElementById('cv-lotes'), fin.lotes);
+    }
   } else {
     document.getElementById('cv-comprador').innerHTML = opcionesCatalogo('comprador', null, fin.comprador);
     document.getElementById('cv-origen').innerHTML = opcionesCatalogo('contraparte', ['Cliente', 'Productor'], fin.origen);
@@ -18919,7 +19110,7 @@ if(CONFIG.guiasHabilitado && document.getElementById('btn-guias')){
   document.getElementById('cv-agregar-linea-venta').addEventListener('click', agregarLineaCV);
   document.getElementById('cv-agregar-linea-rapido').addEventListener('click', agregarLineaCV);
   const zonaLineasCV = document.getElementById('compraventa-seccion');
-  zonaLineasCV.addEventListener('input', (e)=>{ if(e.target.closest('.cv-linea')) actualizarResumenCV(); });
+  zonaLineasCV.addEventListener('input', (e)=>{ if(e.target.closest('.cv-linea, #cv-lotes')) actualizarResumenCV(); });
   zonaLineasCV.addEventListener('change', (e)=>{
     const l = e.target.closest('.cv-linea');
     if(!l) return;
@@ -18934,6 +19125,25 @@ if(CONFIG.guiasHabilitado && document.getElementById('btn-guias')){
     actualizarResumenCV();
   });
   zonaLineasCV.addEventListener('click', (e)=>{
+    const botonLote = e.target.closest('[data-lotes-accion]');
+    if(botonLote){
+      const zona = botonLote.closest('#cv-lotes, .cv-lotes');
+      switch(botonLote.dataset.lotesAccion){
+        case 'dividir': {
+          const cant = numONull(campoLotesCV(zona, 'cv-cant', '.cvl-cant').value);
+          const f = leerVentaLineaCV(zona, '', cant);
+          const cargado = [f.precioKg, f.kilosPie, f.kilosRes].some(x => x !== null);
+          abrirLotesCV(zona, [{cant: cargado ? cant : null, precioKg: f.precioKg,
+            kilosPie: f.precioTipo === '1ª' ? f.kilosPie : null, kilosRes: f.kilosRes}, {}]);
+          break;
+        }
+        case 'agregar': agregarFilaLoteCV(zona); break;
+        case 'cerrar': cerrarLotesCV(zona, true); break;
+        case 'quitar-fila': botonLote.closest('tr').remove(); break;
+      }
+      actualizarResumenCV();
+      return;
+    }
     const q = e.target.closest('.cvl-quitar');
     if(!q) return;
     q.closest('.cv-linea').remove();
@@ -19000,6 +19210,7 @@ if(CONFIG.guiasHabilitado && document.getElementById('btn-guias')){
     ['cv-precio','cv-contraparte','cv-guia','cv-obs'].forEach(id=>{ document.getElementById(id).value = ''; });
     ['cv-kbrutos','cv-pcompra','cv-km','cv-pkg','cv-kpie','cv-kres','cv-plazo','cv-imeba','cv-inia','cv-mevir','cv-inac','cv-mgap','cv-sepb','cv-gastos']
       .forEach(id => { document.getElementById(id).value = ''; });
+    limpiarLineasCV();
     actualizarResumenCV();
     renderGuiasLista();
   });
