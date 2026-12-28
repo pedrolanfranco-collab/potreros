@@ -38,7 +38,7 @@ porque la app tampoco los traduce. Las filas de entrada no se modifican (se trab
 | `duenosPropios` | Por ejemplo `['Pedro Lanfranco', 'Silvia Dutra', 'Fideicomiso', '']` |
 | `cargaHasta` | ISO. Los `ingreso` y los cambios de dueño con `fecha_cliente` ≤ esta fecha son carga inicial |
 | `nombresViejos` | `CONFIG.nombresViejosPotrero` del campo, ej. `{Cerro: 'Rincon'}` (María Laura). Cada nombre viejo se traduce al nuevo **antes** de armar los hechos. Sin la opción (o `{}`) los nombres no se tocan |
-| `eventosDescartados` | Lista de `id` de filas de `eventos_sync` que no hay que contar. La Vuelta: 2 filas hacia Piquete (11 y 13/9/2026) que la app descartó porque el potrero no existía y se cargaron de nuevo; 2 correcciones (8 y 12/9/2026, potreros 10 y 11) de nacimientos que nunca llegaron a la base; y 5 nacimientos del 11/9 cargados otra vez el 12/9 (potrero 11). El motor no las cuenta. Se fijan en `gestion/generar.js` |
+| `eventosDescartados` | Lista de `id` de filas de `eventos_sync` que no hay que contar. La Vuelta: 2 filas hacia Piquete (11 y 13/9/2026) que la app descartó porque el potrero no existía y se cargaron de nuevo; 2 correcciones (8 y 12/9/2026, potreros 10 y 11) de nacimientos que nunca llegaron a la base; 5 nacimientos del 11/9 cargados otra vez el 12/9 (potrero 11); y 1 ajuste del 28/12/2026 (−1 en el potrero 10) que solo precisa la app: compensa la vuelta de una vaquillona de un vecino que la app ya contaba, porque recorta en 0 y el motor no. El motor no las cuenta. Se fijan en `gestion/generar.js` |
 | (no es opción) | La especie sale de `ESPECIES` (`especieDe(cat)`). `kilosProducidos` recibe `especie` aparte |
 
 ## 1. `parsearFecha(texto)` → `'AAAA-MM-DD'` o `null`

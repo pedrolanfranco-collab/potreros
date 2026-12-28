@@ -243,7 +243,8 @@ window.GESTION_CAMPOS = {
    "66a91339-9b83-4363-b273-b23aac8ab55b",
    "9e915b0f-7e91-4959-bd5b-2dc1940b4692",
    "62f2d852-fbe5-461a-a5d4-d36a0a6ed16e",
-   "8f9c2073-84a5-4a69-9123-31b8125db5f1"
+   "8f9c2073-84a5-4a69-9123-31b8125db5f1",
+   "26126ea3-5225-4523-b926-24c56d8a81aa"
   ],
   "vacasPrenadasTemporada": 224,
   "ovejasEncarneradasTemporada": 0
