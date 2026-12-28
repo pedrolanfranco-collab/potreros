@@ -114,9 +114,9 @@
 <div class="caja">
   <h2>Actualizado para</h2>
   <ul class="versiones">
-    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.14</span></li>
-    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.11</span></li>
-    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.8</span></li>
+    <li><b>La Vuelta</b>: PC <span class="ver" data-version="la-vuelta">5.15</span></li>
+    <li><b>María Laura</b>: PC <span class="ver" data-version="maria-laura">5.12</span></li>
+    <li><b>Pone Chico</b>: PC <span class="ver" data-version="pone-chico">4.9</span></li>
   </ul>
   <p class="nota">La versión de tu PC está arriba, al final de la línea que hay debajo del nombre del campo (por ejemplo <b>v3.81 (completa)</b>). Si tu número es más viejo, abrí la app con conexión y esperá un momento: se actualiza sola.</p>
 </div>
@@ -124,14 +124,9 @@
 <div class="caja novedades" id="novedades">
   <h2>Novedades de esta versión</h2>
   <ul>
-    <li><b>🚰 Red</b> <span class="campo">(La Vuelta)</span>: los caños, llaves y tanques del Monitor Hidráulico en el mapa, al día en el Panel de gestión. Ver <a href="#mapa-red">🚰 Red de agua</a>.</li>
-    <li><b>⬇ PDF: Planilla sanitaria</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo en <span class="b">⬇ Exportar ›</span>. Arma los tratamientos con las columnas de la planilla del MGAP, para copiarlos a la oficial. Ver <a href="#exportar">⬇ Exportar</a>.</li>
-    <li><b>✅ Tareas con responsable</b> <span class="campo">(La Vuelta y María Laura)</span>: elegís quién hace cada tarea y filtrás por persona. El empleado la ve en su app Campo y la marca hecha, con foto si quiere. Además, los días que faltan ahora se cuentan bien: antes una tarea aparecía vencida casi un mes antes. Ver <a href="#tareas">✅ Tareas</a>.</li>
-    <li><b>🛰 Verde (satélite)</b> <span class="campo">(La Vuelta y María Laura)</span>: opción nueva en <b>Pintar por</b>. Pone en el mapa una foto de satélite que muestra qué partes de cada potrero están más verdes y cuáles menos. Se puede elegir la fecha de la foto. Ver <a href="#mapa-verde">🛰 Verde (satélite)</a>.</li>
-    <li><b>🏷️ Caravanas disponibles</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🏷️ Caravanas disponibles</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda), con las caravanas que el SNIG entregó y todavía no se colocaron, y las que el bastón ya leyó pero falta registrar en el SNIG. <span class="b">🔎 Buscar caravana</span> y <span class="b">🔁 Recaravanear</span> también avisan si una caravana es disponible. Ver <a href="#caravanas-disponibles">🏷️ Caravanas disponibles</a>.</li>
-    <li><b>📈 Pasto estimado</b> <span class="campo">(La Vuelta)</span>: el cartelito del potrero muestra un renglón <b>“Estimado &lt;mes&gt;”</b> con cuánto va a crecer el pasto el mes actual; en <b>Pintar por</b> aparece la opción <b>Pasto estimado</b>; y en <b>📊 Ranking de pasto</b> hay una vista nueva, <b>Próximos meses</b>, con el mes actual y los 5 siguientes. Ver <a href="#ranking-pasto">📊 Ranking de pasto</a>.</li>
-    <li><b>🥩 Faenas INAC: comparar con las tropas de antes</b> <span class="campo">(La Vuelta y María Laura)</span>: arriba de las tropas sale la tabla <b>Promedio por categoría</b> (kilos en pie, kilos de carcasa y rendimiento por cabeza). Al abrir una tropa, cada lote tiene la columna <b>vs. antes</b>: cuántos kilos de carcasa y cuántos puntos de rendimiento dio de más o de menos que los lotes anteriores de su categoría (verde, mejor; rojo, peor). Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
-    <li><b>🥩 Faenas INAC y faena en la ficha</b> <span class="campo">(La Vuelta y María Laura)</span>: botón nuevo <span class="b">🥩 Faenas INAC</span> (en 🛠 Herramientas › Consultar y en el menú de la izquierda, en 🐄 Hacienda). Muestra una fila por tropa faenada, con sus cabezas, su carcasa y sus rendimientos; tocando el número de tropa se ven sus lotes y sus animales. En 🔎 Buscar caravana, un animal faenado muestra el recuadro <b>🥩 Faena (INAC)</b>. Ver <a href="#faenas-inac">🥩 Faenas INAC</a>.</li>
+    <li>Las ventas a frigorífico admiten varios lotes con precios distintos por categoría.</li>
+    <li>En La Vuelta, <a href="#mapa-red">🚰 Red de agua</a> y <a href="#ranking-pasto">📊 Pasto estimado para los próximos meses</a>.</li>
+    <li>En La Vuelta y María Laura, <a href="#exportar">⬇ PDF: Planilla sanitaria</a>, <a href="#tareas">✅ Tareas con responsable</a>, <a href="#mapa-verde">🛰 Verde (satélite)</a>, <a href="#caravanas-disponibles">🏷️ Caravanas disponibles</a> y <a href="#faenas-inac">🥩 Faenas INAC con comparación histórica y faena en la ficha</a>.</li>
   </ul>
 </div>
 
@@ -681,7 +676,10 @@
   <p>Elegí la <b>Operación</b>: compra o venta (los rótulos pasan a “Potrero donde entran” o “Potrero de donde salen”). Con el tilde <b>Carga rápida</b> se piden solo categoría, cantidad y, si querés, precio y contraparte: los kilos y los precios se completan después con ✍. Sin ese tilde, el formulario completo:</p>
   <ul>
     <li><b>Compra</b>: potrero, categoría, dueño, cantidad y fecha; <b>Comprador</b> (se sugiere el del dueño) y <b>Origen (a quién se compra)</b>; <b>Kilos brutos</b>, <b>Destare (%)</b> (viene en 5) y <b>Kilos neto (bruto − destare)</b>, que se calcula solo; <b>Tipo de precio</b> (por kg o por pieza) y el precio en U$S; <b>Comisionista / intermediario</b> (viene “Directo”), <b>% Comisión</b> (habitual 0 a 4; avisa si se sale de ese rango) y el tilde <b>Con boleta del intermediario (+ IVA 22 % sobre la comisión)</b>; <b>Flete (U$S)</b>, <b>Estado de pago</b> (Pagado o Pendiente) y <b>Distancia (km, opcional)</b>. Si la categoría es Vacas aparece <b>Tipo de vaca</b>: “Vaca (cría)”, “Vaca de última cría (VCUT)” o “Vaca con cría al pie (Pieza: suma vaca y ternero)”; la Pieza se carga como dos compras vinculadas, las vacas con todo el detalle y los terneros sin importe propio.</li>
-    <li><b>Venta</b>: <b>Destino (a quién se vende)</b>; <b>Precio tipo</b> (1ª en pie o 2ª en gancho), <b>$/Kg (USD/kg)</b>, <b>Kilos 1ª — en pie (brutos, balanza)</b>, <b>Destare (%) — habitual 4 a 7</b> (<b>obligatorio en 1ª</b>; avisa si se sale de 4 a 7, no bloquea), <b>Kilos neto en pie</b> (se calcula solo; en 1ª el precio va sobre el neto) y <b>Kilos 2ª — res (en gancho)</b>; la comisión del intermediario; y los descuentos: <b>Plazo (días)</b>, <b>IMEBA</b>, <b>INIA</b>, <b>MEVIR</b>, <b>INAC</b>, <b>MGAP/TVA</b>, <b>SEPB</b> y <b>Gastos / Cert. MGAP</b>.</li>
+    <li><b>Venta</b>: <b>Destino (a quién se vende)</b>; <b>Precio tipo</b> (1ª en pie o 2ª en gancho), <b>$/Kg (USD/kg)</b>, <b>Kilos 1ª — en pie (brutos, balanza)</b>, <b>Destare (%) — habitual 4 a 7</b> (<b>obligatorio en 1ª</b>; avisa si se sale de 4 a 7, no bloquea), <b>Kilos neto en pie</b> (se calcula solo; en 1ª el precio va sobre el neto) y <b>Kilos 2ª — res (en gancho)</b>; la comisión del intermediario; y los descuentos: <b>Plazo (días)</b>, <b>IMEBA</b>, <b>INIA</b>, <b>MEVIR</b>, <b>INAC</b>, <b>MGAP/TVA</b>, <b>SEPB</b> y <b>Gastos / Cert. MGAP</b>.
+      <p>Para cargar varios precios, tocá <b>➕ Dividir en lotes (varios precios)</b>. Poné cabezas, precio y kilos por lote. En 1ª, cargá kilos en pie por lote y un destare para la categoría. En 2ª, cargá kilos de res por lote y, si tenés los kilos en pie, ponelos en todos los lotes o solo en el total de la categoría.</p>
+      <p>Usá <b>➕ Otro lote</b>, <b>✕</b> o <b>Quitar los lotes</b>. Revisá que cuadren las cabezas y mirá los importes y el precio promedio en la vista previa. Se registra una venta por categoría. Los lotes también se pueden editar o agregar con <b>✍ Completar datos</b>.</p>
+    </li>
     <li>Una <b>vista previa</b> debajo calcula como el Excel: kilos neto, promedio por cabeza, importe y <b>COSTO TOTAL</b> en la compra; kilos neto en pie, peso promedio, rendimiento, importe bruto, descuentos, comisión y <b>VALOR NETO</b> en la venta.</li>
     <li><span class="b">➕ Agregar otra categoría de esta guía</span>: para una guía con varias categorías (por ejemplo 40 Terneros y 15 Vacas). Cada categoría tiene sus kilos y su precio; el flete se reparte por cabezas y los descuentos de la venta en proporción al importe. Se validan todas juntas: si falta algo, no se registra ninguna.</li>
     <li>En los desplegables de Comprador, Origen, Destino y Comisionista, <b>➕ Agregar nuevo…</b> abre un cuadrito: el nombre y, para clientes y proveedores, el <b>Tipo</b> (Cliente, Productor, Destinatario o Intermediario) y el <b>DICOSE (opcional)</b>. <span class="b">Agregar</span> lo suma a la lista; <span class="b">Cancelar</span> lo descarta.</li>
@@ -879,6 +877,7 @@
     <li><b>⚠ Leída por el bastón: falta registrarla en el SNIG</b>: la caravana ya está puesta en un animal (el bastón la leyó) pero en el SNIG sigue sin colocar. Van primero.</li>
     <li><b>Sin colocar · de hace más de un año</b>: si esa caravana se perdió o se rompió, hay que darla de baja en el SNIG.</li>
     <li>Arriba dice cuántas hay y de qué fecha es la consulta al SNIG. La PC del Lector las trae sola con <code>snig_hermes.py caravanas-disponibles</code>.</li>
+    <li><b>Buscar caravana</b> y <b>Recaravanear</b> también avisan si una caravana figura entre las disponibles.</li>
   </ul>
 </div>
 
@@ -940,6 +939,7 @@
   <h3>📊 Ranking de pasto</h3>
   <p class="para">Solo en La Vuelta. Tocá <span class="b">📊 Ranking de pasto</span> en Herramientas › Mapa y potreros. Arriba hay dos botones. El del mes (por ejemplo <span class="b">Octubre 2026</span>) ordena los potreros de iPasto por cuánto creció el pasto ese mes, en kg de materia seca por hectárea por día, y dice qué % es de un mes normal; en <span class="b">rojo</span> si es menos de 80 %. <span class="b">Últimos 12 meses</span> los ordena por todo el pasto que creció en el año, en kg por hectárea. iPasto junta potreros: cada renglón dice qué potreros de la app incluye. Abajo dice qué potreros no tienen dato de iPasto. iPasto va un mes atrás. Sin señal, muestra lo último que se bajó.</p>
   <p class="para">La vista <span class="b">Próximos meses</span> estima cuánto va a crecer el pasto en el mes actual y en los 5 siguientes. Parte del último mes que midió iPasto: si ese mes creció menos (o más) de lo normal, se supone que el mes siguiente sigue igual, y esa diferencia se achica a la mitad cada mes. Lo normal es cuánto suele crecer ese mes del año. En <span class="b">rojo</span>, menos del 80 % de lo normal. Es una estimación, no una medición.</p>
+  <p class="para">El cartelito del potrero muestra el crecimiento del mes actual en <b>Estimado &lt;mes&gt;</b>. En el mapa, elegí <b>Pintar por &gt; Pasto estimado</b>.</p>
 </div>
 
 <div class="fn" id="agregar-potrero">
