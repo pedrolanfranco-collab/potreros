@@ -24,6 +24,7 @@ const CAMPOS = [
       '9e915b0f-7e91-4959-bd5b-2dc1940b4692',   // corrección del 8/9 (-2, potrero 10)
       '62f2d852-fbe5-461a-a5d4-d36a0a6ed16e',   // corrección del 12/9 (-7, potrero 11)
       '8f9c2073-84a5-4a69-9123-31b8125db5f1',   // 5 nacimientos del 11/9 cargados otra vez el 12/9 (potrero 11)
+      '26126ea3-5225-4523-b926-24c56d8a81aa',   // ajuste del 28/12 (-1, potrero 10): solo para la app, ver motor.md
     ] },
   { clave: 'maria_laura', config: 'maria-laura', duenosPropios: ['Silvia', 'Silvia Dutra'],
     desgloseHa: null,   // todo en pastoreo
