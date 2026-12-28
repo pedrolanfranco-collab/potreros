@@ -158,7 +158,9 @@ function armarHechos(filas, opciones){
   const propios = op.duenosPropios || null;
   const cargaHasta = op.cargaHasta || null;
   const nv = op.nombresViejos && Object.keys(op.nombresViejos).length ? op.nombresViejos : null;
-  const ord = ordenar((filas || []).map(function(f){ return nv ? traducirNombresViejos(f, nv) : f; }));
+  // Filas que la app descartó y que se cargaron de nuevo después (generar.js): contarlas sería contar dos veces.
+  const descartados = op.eventosDescartados || [];
+  const ord = ordenar((filas || []).filter(function(f){ return descartados.indexOf(f.id) < 0; }).map(function(f){ return nv ? traducirNombresViejos(f, nv) : f; }));
   const hechos = [];
   const pend = [];
   const anulados = new Set();

@@ -238,6 +238,10 @@ window.GESTION_CAMPOS = {
   },
   "reparto": null,
   "duenosCorregidos": null,
+  "eventosDescartados": [
+   "6ded9bae-b1de-45d5-895d-956c21a07d1e",
+   "66a91339-9b83-4363-b273-b23aac8ab55b"
+  ],
   "vacasPrenadasTemporada": 224,
   "ovejasEncarneradasTemporada": 0
  },
@@ -328,6 +332,7 @@ window.GESTION_CAMPOS = {
     "233fd50e-9c69-427a-807b-891fbc9d76bd"
    ]
   },
+  "eventosDescartados": [],
   "vacasPrenadasTemporada": 0,
   "ovejasEncarneradasTemporada": 0
  }
