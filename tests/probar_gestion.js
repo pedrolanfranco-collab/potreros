@@ -971,6 +971,25 @@ console.log('Dotación por dueño');
     celda(sin, 'Viejo', 'Yeguas', PROPIO) === -5 && celda(sin, 'Nuevo', 'Yeguas', PROPIO) === 10, JSON.stringify(sin));
 }
 
+// Corrección de un nacimiento que nunca llegó a la base, y nacimientos cargados dos veces (La Vuelta, potrero 11).
+{
+  const fila = (id, tipo, fecha, creado, detalle) => ({id: id, event_id: 'ev-' + id, establecimiento: 'x', tipo: tipo,
+    potrero: 'P', fecha_cliente: fecha, creado_en: creado, detalle: detalle});
+  const nace = (id, n, fecha, creado) => fila(id, 'nacimiento', fecha, creado, {categoria: 'Terneros', cantidad: n, dueno: ''});
+  const filas = [
+    nace('n5', 5, '11/09/2026', '2026-09-11T10:00:00+00:00'),
+    fila('huerfana', 'correccion', '12/09/2026', '2026-09-12T14:30:00+00:00', {accion: 'eliminar', tipoOriginal: 'nacimiento',
+      fechaOriginal: '12/09/2026', reversar: {tipo: 'restar', potrero: 'P', categoria: 'Terneros', cantidad: 7, dueno: ''}}),
+    nace('n7', 7, '12/09/2026', '2026-09-12T14:31:00+00:00'),
+    nace('repetida', 5, '11/09/2026', '2026-09-12T14:38:00+00:00'),
+  ];
+  const terneros = descartados => celda(G.existencias(G.armarHechos(filas, {seed: {}, duenosPropios: [''],
+    eventosDescartados: descartados}).hechos, {}, '2026-10-01'), 'P', 'Terneros', '');
+  chequear('Corrección sin original y nacimiento repetido, descartados: quedan los 12 terneros reales',
+    terneros(['huerfana', 'repetida']) === 12, String(terneros(['huerfana', 'repetida'])));
+  chequear('Sin descartarlos faltan 2 terneros', terneros([]) === 10, String(terneros([])));
+}
+
 console.log(total - fallos + ' OK, ' + fallos + ' MAL (de ' + total + ')');
 if (fallos) { console.log('Gestión: hay fallas.'); process.exit(1); }
 console.log('Gestión: todo OK.');
