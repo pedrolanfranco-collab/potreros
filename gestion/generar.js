@@ -19,6 +19,11 @@ const CAMPOS = [
     eventosDescartados: [
       '6ded9bae-b1de-45d5-895d-956c21a07d1e',   // ingreso del 11/9, repetido el 18/9
       '66a91339-9b83-4363-b273-b23aac8ab55b',   // pase OMBU -> Piquete del 13/9, repetido el 14/9
+      // Terneros de los potreros 10 y 11: dos correcciones restan nacimientos que nunca llegaron a la base (el 12/9/2026
+      // los inserts fallaban). La app no baja de cero; el motor sí. Aprobado por Pedro el 28/12/2026.
+      '9e915b0f-7e91-4959-bd5b-2dc1940b4692',   // corrección del 8/9 (-2, potrero 10)
+      '62f2d852-fbe5-461a-a5d4-d36a0a6ed16e',   // corrección del 12/9 (-7, potrero 11)
+      '8f9c2073-84a5-4a69-9123-31b8125db5f1',   // 5 nacimientos del 11/9 cargados otra vez el 12/9 (potrero 11)
     ] },
   { clave: 'maria_laura', config: 'maria-laura', duenosPropios: ['Silvia', 'Silvia Dutra'],
     desgloseHa: null,   // todo en pastoreo
