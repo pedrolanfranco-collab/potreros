@@ -689,11 +689,11 @@ async function probarPC(archivoPC, archivoMovil){
   const nuevosDesde = i => servidor.filas.eventos_sync.slice(i);
   const guardar = () => E(W, 'cv-guardar').click();
   const lotes0 = servidor.filas.eventos_sync.length;
-  abrirVentaLotes(29, 'L200029');
+  abrirVentaLotes(10, 'L200029');                              // a propósito, distinta del total: los lotes la corrigen
   poner(W, 'cv-ptipo', '2ª', 'change'); poner(W, 'cv-pkg', 5.1); poner(W, 'cv-kpie', 2000); poner(W, 'cv-kres', 1000.1);
   accion(zona, 'dividir');
   chequear(etiqueta + ': dividir en 2ª conserva el total en pie fuera del primer lote',
-    ['cant', 'kilosPie', 'kilosRes', 'precioKg'].map(k => lote(zona, 0, k).value).join('|') === '29||1000.1|5.1' &&
+    ['cant', 'kilosPie', 'kilosRes', 'precioKg'].map(k => lote(zona, 0, k).value).join('|') === '10||1000.1|5.1' &&
     E(W, 'cv-kpie').value === '2000' && !E(W, 'cv-kpie').disabled);
   accion(zona, 'agregar');
   cargarLote(zona, 0, 10, 2000, 1000.1, 5.1);
@@ -704,17 +704,26 @@ async function probarPC(archivoPC, archivoMovil){
   ponerCampo(inputPrecio, 4);
   chequear(etiqueta + ': el cálculo en vivo conserva el foco y actualiza el importe', W.document.activeElement === inputPrecio &&
     zona.querySelectorAll('.cvl-importe')[2].textContent === '400,01');
+  const cantDe = z => z === zona ? E(W, 'cv-cant') : z.closest('.cv-linea').querySelector('.cvl-cant');
+  const rotuloCant = z => cantDe(z).closest('.form-row').querySelector('label').textContent;
+  chequear(etiqueta + ': la cantidad se suma sola con los lotes y no se escribe a mano', cantDe(zona).value === '29' && cantDe(zona).readOnly &&
+    /se suma sola/.test(rotuloCant(zona)) && zona.querySelector('.cvl-control').textContent === '✔ 29 cabezas', cantDe(zona).value + ' ' + zona.querySelector('.cvl-control').textContent);
+  accion(zona, 'agregar'); ponerCampo(lote(zona, 3, 'cant'), 6);
+  const conCuatro = cantDe(zona).value;
+  zona.querySelectorAll('[data-lotes-accion="quitar-fila"]')[3].click();
+  chequear(etiqueta + ': agregar o quitar un lote corrige la cantidad', conCuatro === '35' && cantDe(zona).value === '29');
   E(W, 'cv-agregar-linea-venta').click();
   const extra = E(W, 'cv-extra-venta').querySelector('.cv-linea');
-  for(const [cls, v] of Object.entries({cat: 'Toros', cant: 9, ptipo: '2ª'}))
+  for(const [cls, v] of Object.entries({cat: 'Toros', cant: 1, ptipo: '2ª'}))
     ponerCampo(extra.querySelector('.cvl-' + cls), v, 'change');
   const extraLotes = extra.querySelector('.cv-lotes');
   accion(extraLotes, 'dividir');
   cargarLote(extraLotes, 0, 4, 800, 400, 5);
   cargarLote(extraLotes, 1, 5, 1000, 500, 5);
+  chequear(etiqueta + ': la cantidad también se suma sola en las otras categorías', cantDe(extraLotes).value === '9' && cantDe(extraLotes).readOnly && cantDe(zona).value === '29');
   poner(W, 'cv-imeba', 193.61); poner(W, 'cv-pcom-v', 2);
   for(const [campo, malo, bien, aviso] of [
-    ['cant', 17, 18, /28 de 29/], ['precioKg', '', 5.2, /precio/],
+    ['cant', '', 18, /cantidad entera/], ['precioKg', '', 5.2, /precio/],
     ['kilosRes', '', 1800.03, /kilos de res/], ['kilosPie', '', 3700, /todos los lotes/]
   ]){
     ponerCampo(lote(zona, 1, campo), malo);
@@ -783,6 +792,10 @@ async function probarPC(archivoPC, archivoMovil){
   chequear(etiqueta + ': quitar los lotes vuelve a los campos únicos con los kilos y el precio',
     !zona.querySelector('tbody') && !E(W, 'cv-pkg').closest('.form-row').hidden &&
     E(W, 'cv-pkg').value === '2.5' && E(W, 'cv-kpie').value === '600');
+  poner(W, 'cv-cant', 7); accion(zona, 'dividir'); ponerCampo(lote(zona, 0, 'cant'), '');
+  chequear(etiqueta + ': los lotes sin cabezas no pisan la cantidad', cantDe(zona).value === '7');
+  ponerCampo(lote(zona, 0, 'cant'), 3); ponerCampo(lote(zona, 1, 'cant'), 2); accion(zona, 'cerrar');
+  chequear(etiqueta + ': quitar los lotes deja la suma y permite escribir la cantidad', cantDe(zona).value === '5' && !cantDe(zona).readOnly && rotuloCant(zona) === 'Cantidad');
   accion(zona, 'dividir');
   W.reiniciarFormularioCompraVenta();
   chequear(etiqueta + ': reiniciar limpia el editor de lotes', !zona.querySelector('tbody'));
@@ -856,7 +869,12 @@ async function probarPC(archivoPC, archivoMovil){
   cargarLote(zona, 0, 1, '', 200, 5); cargarLote(zona, 1, 3, '', 600, 4.5);
   poner(W, 'cv-kpie', 1600);
   const stockCompletar = aW[vacas], completar0 = servidor.filas.eventos_sync.length;
-  chequear(etiqueta + ': Completar datos mantiene la cantidad bloqueada', E(W, 'cv-cant').disabled);
+  chequear(etiqueta + ': Completar datos mantiene la cantidad bloqueada', E(W, 'cv-cant').disabled && E(W, 'cv-cant').value === '4');
+  ponerCampo(lote(zona, 1, 'cant'), 2);
+  guardar();
+  chequear(etiqueta + ': en Completar datos los lotes tienen que sumar las cabezas ya registradas', /3 de 4/.test(ultimoToast(W)) &&
+    E(W, 'cv-cant').value === '4' && !nuevosDesde(completar0).length && aW[vacas] === stockCompletar, ultimoToast(W));
+  ponerCampo(lote(zona, 1, 'cant'), 3);
   guardar();
   await esperarHasta(() => hayNuevo(servidor, completar0, 'correccion'));
   const correccion = nuevosDesde(completar0).find(e => e.tipo === 'correccion')?.detalle;

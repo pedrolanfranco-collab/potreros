@@ -19871,8 +19871,17 @@ function actualizarLotesCV(zona){
   const labelPie = filaPie.querySelector('label');
   if(!labelPie.dataset.rotulo) labelPie.dataset.rotulo = labelPie.textContent;
   labelPie.textContent = activo ? 'Total en pie de la categoría (si ningún lote trae kilos en pie)' : labelPie.dataset.rotulo;
+  // con lotes, la cantidad de la categoría es la suma de los lotes; en "Completar datos" está bloqueada y los lotes tienen que dar esa cantidad
+  const campoCant = campo('cv-cant', '.cvl-cant'), automatica = activo && !campoCant.disabled;
+  campoCant.readOnly = automatica;
+  campoCant.style.background = automatica ? 'var(--crema)' : '';
+  campoCant.closest('.form-row').querySelector('label').textContent = automatica ? 'Cantidad (se suma sola con los lotes)' : 'Cantidad';
   if(!activo) return null;
-  const objetivo = numONull(campo('cv-cant', '.cvl-cant').value);
+  if(automatica){
+    const suma = Array.from(zona.querySelectorAll('[data-lote-campo="cant"]')).reduce((s, i) => s + (numONull(i.value) || 0), 0);
+    if(suma > 0) campoCant.value = suma;                    // sin cabezas cargadas todavía queda la que estaba
+  }
+  const objetivo = numONull(campoCant.value);
   const f = leerVentaLineaCV(zona, '', objetivo), c = calcVenta(f);
   const cantidad = c.lotes.reduce((s, l) => s + (l.cant || 0), 0);
   const rend = n => n === null ? '—' : fmtNum(n * 100, 1) + ' %';
@@ -19886,7 +19895,8 @@ function actualizarLotesCV(zona){
   zona.querySelectorAll('tfoot td').forEach((td, i) => { td.textContent = suma[i] ?? ''; });
   const error = errorLotesCV(f, c);
   filaPie.querySelector('input').disabled = activo && f.lotes.some(l => l.kilosPie !== null);
-  const control = `${cantidad === objetivo ? '✔' : '⚠'} ${cantidad} de ${objetivo || 0} cabezas` + (error ? ' · ' + error : '');
+  const cabezas = automatica ? `${cantidad} ${cantidad === 1 ? 'cabeza' : 'cabezas'}` : `${cantidad} de ${objetivo || 0} cabezas`;
+  const control = `${(automatica ? !error : cantidad === objetivo) ? '✔' : '⚠'} ${cabezas}` + (error ? ' · ' + error : '');
   const estadoLotes = zona.querySelector('.cvl-control');
   if(estadoLotes.textContent !== control) estadoLotes.textContent = control;
   zona.querySelector('[data-lotes-accion="agregar"]').disabled = c.lotes.length >= 50;
