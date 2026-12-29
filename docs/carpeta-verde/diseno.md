@@ -242,14 +242,16 @@ Se reusa la extracción de la skill `zureo-carpeta-verde` (`cargar_zureo.py`) y 
   - los códigos sin mapear frenan la carga y se le preguntan a Pedro.
 - Los Mayores de Cuentas (compras de ganado 10300–10304 → 6009/6010) entran igual.
 - Intereses: el código 5711 y, para separar capital de interés, la skill `brou-interes-amortizacion`.
-- **Carga provisoria de BROU (10/12/2026, recargada el 22/12/2026).** Hasta que llegue la caja de Zureo, `gestion_caja` tiene
+- **Carga provisoria de BROU (10/12/2026, recargada el 22/12 y diciembre completado el 29/12/2026).** Hasta que llegue la caja de Zureo, `gestion_caja` tiene
   un lote `brou_dashboard` con el interés y la amortización de los préstamos de La Vuelta de jul a dic 2026 (ejercicio
-  2026 = 2026-27; **diciembre solo hasta el 18/12**), salidos del dashboard BROU v36 (base `BROU_Base_Prestamos_2026-12-18.json`
-  con Puente 2 y Puente 5 corregidos). Cada recarga borra el lote entero y lo vuelve a insertar con la base nueva.
+  2026 = 2026-27; **diciembre completo**), salidos del dashboard BROU v36 (base `BROU_Base_Prestamos_2026-12-29.json`
+  con Puente 2 y Puente 5 corregidos). Cada recarga borra el lote entero y lo vuelve a insertar con la base nueva; el
+  29/12 solo se actualizaron las dos filas de diciembre (los demás meses dan igual con la base nueva).
   - Rubros propios en `gestion_rubros`: `BROU_INT` (clase `intereses`) y `BROU_AMORT` (clase `excluir`, es devolución de capital).
-  - Egresos en positivo. Totales: interés 8.324,61 y amortización en caja 61.708,94 (US$). Lo refinanciado sin caja no entra.
-  - Falta recargar diciembre completo a fin de mes. El interés del descuento de cheque 779269826 (393,23) el dashboard lo
-    cuenta en feb/2027, al cancelarse; Zureo lo tiene el 14/12 en la 5712 (mismo ejercicio).
+  - Egresos en positivo. Totales jul–dic: interés 8.620,63 y amortización en caja 63.208,94 (US$). Lo refinanciado sin caja
+    no entra: el Puente 5 (772701148) se renovó el 28/12 por 6 meses y en caja solo se pagó el interés (132,75).
+  - El interés del descuento de cheque 779269826 (393,23) el dashboard lo cuenta en feb/2027, al cancelarse; Zureo lo
+    tiene el 14/12 en la 5712 (mismo ejercicio).
   - **Al subir la caja de Zureo con los intereses separados (5711) hay que borrar este lote**, para no contarlos dos veces:
     `delete from public.gestion_caja where establecimiento='la_vuelta' and lote='brou_dashboard';` y
     `delete from public.gestion_rubros where codigo in ('BROU_INT','BROU_AMORT');`
