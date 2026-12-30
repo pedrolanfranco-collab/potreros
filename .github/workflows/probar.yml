@@ -134,6 +134,9 @@ jobs:
       - name: "Boton X de cada modal cierra igual que Cerrar/Cancelar -- excepto Quien soy, donde cierra como Guardar"
         run: node tests/probar_cerrar_modales.js la-vuelta-pc/index.html la-vuelta-movil/index.html maria-laura-pc/index.html maria-laura-movil/index.html pone-chico-pc/index.html pone-chico-movil/index.html
 
+      - name: "Botones de ventana de la PC -- minimizar no pierde lo escrito ni deja recargar, agrandar, cerrar, volver desde el menu; movil y Campo no los llevan"
+        run: node tests/probar_botones_ventana.js --pc la-vuelta-pc/index.html maria-laura-pc/index.html pone-chico-pc/index.html --sin la-vuelta-movil/index.html maria-laura-movil/index.html pone-chico-movil/index.html la-vuelta-movil-campo/index.html maria-laura-movil-campo/index.html pone-chico-movil-campo/index.html
+
       - name: "Fase 7 -- importador de aguadas/instalaciones por KML/KMZ/GPX, sincronizado (punto_creado/punto_eliminado)"
         run: node tests/probar_importar_puntos.js la-vuelta-pc/index.html la-vuelta-movil/index.html maria-laura-pc/index.html maria-laura-movil/index.html pone-chico-pc/index.html pone-chico-movil/index.html
 
