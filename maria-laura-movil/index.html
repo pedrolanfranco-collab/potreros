@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-6YC6zkJ95+nK24WVzfEiZ6F/7s9Z5vVBniO3b3Mo2GE=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-5kv8SIQipcZtknrCxmtk+HFCrPHo+jftnloRfPNwXlM=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co https://potreros-clima.potreros-clima.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>María Laura — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -649,7 +649,7 @@
     <div class="brand">
       <div>
         <h1>María Laura <span style="font-weight:400;font-size:15px;color:#cfd8bd;">— Potreros</span></h1>
-        <div class="sub">Gestión de hacienda por potrero y dueño · v5.9 · 27/12/2026</div>
+        <div class="sub">Gestión de hacienda por potrero y dueño · v5.10 · 30/12/2026</div>
         <div id="estado-conexion" style="font-size:11px;margin-top:2px;font-weight:600;"></div>
       </div>
     </div>
@@ -972,12 +972,27 @@
     <button class="btn-cerrar-x" id="em-cerrar-x" aria-label="Cerrar">✕</button>
     <button class="btn btn-secundario" id="em-abrir-calendario">📅 Calendario</button>
     <div class="form-row"><label for="em-fecha">Fecha</label><input id="em-fecha" type="date"></div>
-    <div class="form-row"><label for="em-tipo">Tipo</label><select id="em-tipo"><option>Destete</option><option>Caravaneo</option><option>IATF</option><option>Pesada</option><option>Recuento</option><option value="Otro…">Otro…</option></select></div>
+    <div class="form-row"><label for="em-tipo">Tipo</label><select id="em-tipo"><option>Destete</option><option>Caravaneo</option><option>IATF</option><option>Pesada</option><option>Recuento</option><option>Cambio de toros</option><option value="Otro…">Otro…</option></select></div>
     <div class="form-row" id="em-otro-wrap" style="display:none"><label for="em-tipo-otro">Otro tipo</label><input id="em-tipo-otro" maxlength="60"></div>
-    <div class="form-row"><label for="em-potrero">Potrero (opcional)</label><select id="em-potrero"><option value="">— Sin potrero —</option></select></div>
-    <div class="form-row"><label for="em-categoria">Categoría (opcional)</label><select id="em-categoria"><option value="">— Sin categoría —</option></select></div>
-    <div class="form-row"><label for="em-cantidad">Cantidad (opcional)</label><input id="em-cantidad" type="number" min="1" step="1"></div>
-    <div class="form-row"><label for="em-caravanas">Caravanas (opcional, una por línea o separadas por coma/espacio)</label><textarea id="em-caravanas" rows="3"></textarea></div>
+    <div class="form-row"><label for="em-potrero" id="em-potrero-label">Potrero (opcional)</label><select id="em-potrero"><option value="">— Sin potrero —</option></select></div>
+    <div id="em-toros-wrap" style="display:none">
+      <div class="form-accion">
+        <strong>↗ Toros que salen</strong>
+        <div class="form-row"><label for="ct-salen-cant">Cuántos (vacío si no sale ninguno)</label><input id="ct-salen-cant" type="number" min="1" step="1"></div>
+        <div class="form-row" id="ct-salen-dueno-wrap" style="display:none"><label for="ct-salen-dueno">De quién son</label><select id="ct-salen-dueno"></select></div>
+        <div class="form-row"><label for="ct-salen-potrero">Van a</label><select id="ct-salen-potrero"></select></div>
+      </div>
+      <div class="form-accion">
+        <strong>↙ Toros que entran</strong>
+        <div class="form-row"><label for="ct-entran-cant">Cuántos (vacío si no entra ninguno)</label><input id="ct-entran-cant" type="number" min="1" step="1"></div>
+        <div class="form-row"><label for="ct-entran-potrero">Vienen de</label><select id="ct-entran-potrero"></select></div>
+        <div class="form-row" id="ct-entran-dueno-wrap" style="display:none"><label for="ct-entran-dueno">De quién son</label><select id="ct-entran-dueno"></select></div>
+      </div>
+      <div id="ct-previa" aria-live="polite"></div>
+    </div>
+    <div class="form-row" id="em-categoria-wrap"><label for="em-categoria">Categoría (opcional)</label><select id="em-categoria"><option value="">— Sin categoría —</option></select></div>
+    <div class="form-row" id="em-cantidad-wrap"><label for="em-cantidad">Cantidad (opcional)</label><input id="em-cantidad" type="number" min="1" step="1"></div>
+    <div class="form-row"><label for="em-caravanas" id="em-caravanas-label">Caravanas (opcional, una por línea o separadas por coma/espacio)</label><textarea id="em-caravanas" rows="3"></textarea></div>
     <div class="form-row"><label for="em-csv">Leer CSV Datamars</label><input id="em-csv" type="file" accept=".csv,text/csv"></div>
     <div class="form-row"><label for="em-obs">Observaciones</label><input id="em-obs" maxlength="500"></div>
     <div class="form-botones"><button id="em-guardar" class="btn btn-agregar">Registrar evento</button><button id="em-cancelar" class="btn btn-secundario" style="display:none">Cancelar edición</button></div>
@@ -1595,7 +1610,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.13","fechaVersionPc":"28/12/2026","versionMovil":"5.9","fechaVersionMovil":"27/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.9","fechaVersionMovilSimple":"27/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"verdeSatelite":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"maria_laura","storageKey":"maria_laura_potreros_v1","potrerosGeo":[{"nombre":"Tajamar","area":"105","coords":[[-31.9862405289836,-56.3413776051438],[-31.9875842735414,-56.3411138608048],[-31.9956046143929,-56.3463879824331],[-31.9985447867797,-56.3397262183214],[-31.9852255759918,-56.3312299917146],[-31.9850217616419,-56.3315872525512],[-31.986185516626,-56.3413717510553],[-31.9862405289836,-56.3413776051438]]},{"nombre":"Casco","area":"","coords":[[-31.9838554895387,-56.3425870583613],[-31.9823980139953,-56.3408467316838],[-31.9832407140343,-56.3399894100099],[-31.9837301507294,-56.3408410105815],[-31.98425969917,-56.3406593319481],[-31.9858344421215,-56.3403685160856],[-31.9860592736037,-56.3419635482279],[-31.9838505413426,-56.3426213908869],[-31.9838554895387,-56.3425870583613]]},{"nombre":"Uno","area":"151","coords":[[-31.93576959567678,-56.4081291624744],[-31.9452875874814,-56.38622311645682],[-31.95136253376021,-56.39002286388637],[-31.94126865468329,-56.40844213011457],[-31.94065616020247,-56.41013853247393],[-31.93752597951533,-56.40991766834384],[-31.93576959567678,-56.4081291624744]]},{"nombre":"Rincon","area":"","coords":[[-31.9837039062187,-56.3474209372114],[-31.9761150263722,-56.3533599701717],[-31.9740168257515,-56.3469270962241],[-31.9674262617362,-56.3522446535181],[-31.9726961364739,-56.3621352293382],[-31.9843417778031,-56.3530215211435],[-31.9837365791426,-56.3516130696197],[-31.9837365791426,-56.3516130696197],[-31.9837039062187,-56.3474209372114]]},{"nombre":"Manantial","area":"","coords":[[-31.984339782685,-56.3529940644301],[-31.9837518314776,-56.3516013339718],[-31.9836975228147,-56.3474322547496],[-31.9864206064913,-56.3453221543545],[-31.986987541999,-56.3509442280919],[-31.984339782685,-56.3529940644301]]}],"potrerosDobles":{},"puntosSeed":[],"duenos":["Silvia","Perico","Mili","Juan Pablo","Fito"],"cargaInicialSeed":{"Uno":{"animales":{"Novillitos 1-2 años||Silvia":18},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 18 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Tajamar":{"animales":{"Vacas||Silvia":1,"Vaquillonas 1-2 años||Silvia":4,"Novillitos 1-2 años||Silvia":5},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 1 Vacas (Silvia), 4 Vaquillonas 1-2 años (Silvia), 5 Novillitos 1-2 años (Silvia)"}],"fechaIngreso":"2026-08-20"},"Rincon":{"animales":{"Vacas||Silvia":8},"historial":[{"fecha":"20/08/2026","tipo":"ingreso","detalle":"Carga inicial desde planilla: 8 Vacas (Silvia)"}],"fechaIngreso":"2026-08-20"}},"nombresViejosPotrero":{"Cerro":"Rincon"},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"María Laura — Mapa de Potreros","themeColor":"#7a5236","nombre":"María Laura","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"5.14","fechaVersionPc":"30/12/2026","versionMovil":"5.10","fechaVersionMovil":"30/12/2026","manejo":true,"entore":true,"simpleHabilitado":true,"versionMovilSimple":"3.9","fechaVersionMovilSimple":"27/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"guiasHabilitado":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_maria_laura","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"climaUrl":"https://potreros-clima.potreros-clima.workers.dev","climaCampo":"maria-laura","insumos":true,"bano":true,"gestion":true,"verdeSatelite":true,"caravanasHabilitado":true,"recaravaneo":true,"padronOffline":true,"propietarioSnig":{"mapaDuenos":{}},"lecturaStock":true,"fixFechaIngreso":{"potreros":["Tajamar","Uno","Rincon"],"desde":"2026-08-11","hasta":"2026-08-20"},"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2401,7 +2416,7 @@ function uuidDerivado(base, sufijo){
 /* Fase 3, paso 4, parte B (11/10/2026): cada evento lleva en el detalle `v` = "<variante>-<versión>" de la app que
    lo escribió (pc-2.07, movil-2.06, campo-1.49). Es solo diagnóstico, para saber qué versión mandó un evento raro;
    ninguna pantalla lo muestra y ningún lector lo necesita. */
-const VERSION_APP = 'movil-5.9';
+const VERSION_APP = 'movil-5.10';
 /* 31/10/2026, a pedido de Pedro: copia del padrón de caravanas en el celular para "🔎 Buscar caravana" sin señal (ver
    "PADRÓN SIN SEÑAL" en BUSCAR CARAVANA). Solo móvil y Campo con CONFIG.padronOffline (La Vuelta y María Laura); la PC no guarda copia. */
 const PADRON_OFFLINE = !!CONFIG.padronOffline && !!CONFIG.caravanasHabilitado;
@@ -3052,6 +3067,27 @@ function aplicarTareaRemota(row,d){
   t.eliminada=false;t._ts=marca;t._ordenId=ordenId;
   if(t.hecha&&t._siguienteHecha){const siguiente={...t._siguienteHecha,temaGrupo:t.temaGrupo,tema:t.tema,tipo:t.tipo,potrero:t.potrero,puntoId:t.puntoId,puntoNombre:t.puntoNombre,cadaDias:t.cadaDias,responsable:t.responsable||null,serieId:t.serieId||t.id,serieFuenteTs:t._hechaTs,serieFuenteEventId:t._hechaOrdenId,obs:t.obs,usuario:t.usuario};aplicarTareaRemota({tipo:'tarea_creada',detalle:{...siguiente,ts:t._hechaTs},event_id:t._hechaOrdenId+':siguiente',creado_en:t._hechaTs,fecha_cliente:siguiente.fechaPrevista},siguiente);}
 }
+/* 30/12/2026: cambio de toros (pedido de Pedro). El evento_manejo lleva toros:{salen, entran}, cada parte {cantidad, dueno,
+   potrero, eventId}; eventId es el del movimiento_multi que movió esos toros. El evento NO toca el stock: lo tocan los
+   movimientos, que viajan aparte como cualquier otro. */
+const TIPO_CAMBIO_TOROS = 'Cambio de toros';
+function normalizarCambioToros(v){
+  if(!v || typeof v !== 'object') return null;
+  const parte = x=>{
+    if(!x || typeof x !== 'object') return null;
+    const cantidad = Number(x.cantidad), potrero = textoManejoSeguro(x.potrero, 80), eventId = textoManejoSeguro(x.eventId, 80);
+    if(!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 100000 || !potrero || !eventId) return null;
+    return {cantidad, dueno: textoManejoSeguro(x.dueno, 80) || '', potrero, eventId};
+  };
+  const salen = parte(v.salen), entran = parte(v.entran);
+  return salen || entran ? {salen, entran} : null;
+}
+function textoCambioToros(toros){
+  if(!toros) return '';
+  const n = (p, uno, varios)=> (p.cantidad === 1 ? uno : varios) + ' ' + p.cantidad;
+  return [toros.salen ? n(toros.salen, 'Salió', 'Salieron') + ' → ' + toros.salen.potrero + '.' : '',
+    toros.entran ? n(toros.entran, 'Entró', 'Entraron') + ' ← ' + toros.entran.potrero + '.' : ''].filter(Boolean).join(' ');
+}
 function aplicarEventoManejoRemoto(row, d){
   estado.eventosManejo = Array.isArray(estado.eventosManejo) ? estado.eventosManejo : [];
   const id=textoManejoSeguro(d.id,80);if(!id)return;
@@ -3067,6 +3103,8 @@ function aplicarEventoManejoRemoto(row, d){
     caravanas:normalizarCaravanasManejo(d.caravanas), obs:textoManejoSeguro(d.obs,500), usuario:textoManejoSeguro(d.usuario,80),
     dispositivo:row.dispositivo||null, eliminado:false, ts:marca
   };
+  // Solo si viene: una edición de una versión vieja no trae `toros` y no tiene que borrar el enlace con los movimientos.
+  if(!esBorrado && normalizarCambioToros(d.toros)) base.toros = normalizarCambioToros(d.toros);
   // El reloj lógico es el momento de acción incluido en el detalle; filas antiguas caen a creado_en.
   // event_id desempata igual en todos los dispositivos.
   if(previo){
@@ -5094,13 +5132,14 @@ function borrarRenglonVecinoDesdeVentana(nombre, id){
   const h = v && (v.historial || []).find(x=> x.id === id);
   if(h) borrarRenglonVecino(h, h.potrero || null);
 }
-function borrarHistorial(id){
+function borrarHistorial(id, sinPreguntar){
   const ub = ubicarHistorial(id);
   if(!ub || ub.entry.eliminado || !datosHistorial(ub.entry, ub.potrero)) return;
   if(ub.entry.tipo==='traslado_entrada'){ toast('Un traslado recibido se anula desde el campo de origen.'); return; }
   if(ub.entry.tipo.indexOf('vecino_')===0){ borrarRenglonVecino(ub.entry, ub.potrero); return; }
   if(avisarSiTieneResoluciones(ub.entry)) return;
-  if(!confirm('¿Seguro que querés borrar este movimiento? Ajusta la cantidad de animales en el potrero correspondiente. No se puede deshacer.')) return;
+  // sinPreguntar: "Cambio de toros" ya preguntó una vez por sus dos movimientos
+  if(!sinPreguntar && !confirm('¿Seguro que querés borrar este movimiento? Ajusta la cantidad de animales en el potrero correspondiente. No se puede deshacer.')) return;
   const h = ub.entry;
   const ajuste = construirAjusteInverso(h, ub.potrero);
   aplicarAjusteReversion(ajuste);
@@ -5119,9 +5158,9 @@ function borrarHistorial(id){
   const idCorreccion = crypto.randomUUID();
   enviarEvento('correccion', ub.potrero, Object.assign({historialId: h.id, tipoOriginal: h.tipo, accion:'eliminar', reversar: ajuste, fechaOriginal: h.fecha}, conIdOriginal(h), datosCorreccionDeCaso(h, datosHistorial(h, ub.potrero))), undefined, {eventId: idCorreccion});
   if(h.tipo==='traslado_salida') enviarAnulacionTraslado(h, datosHistorial(h, ub.potrero), idCorreccion);
-  guardarEstado(); actualizarTodo(); refrescarTrasCambioHistorial(ub.potrero);
+  guardarEstado(); actualizarTodo(); if(!sinPreguntar) refrescarTrasCambioHistorial(ub.potrero);
   publicarStockPotreros([ub.potrero, ajuste && ajuste.potrero, ajuste && ajuste.origen, ajuste && ajuste.destino]);
-  toast('Movimiento eliminado y corregido');
+  if(!sinPreguntar) toast('Movimiento eliminado y corregido');
 }
 /* Si el cambio se hizo desde "📑 Movimientos DICOSE" (modal abierto) se refresca esa
    lista y NO se abre el panel de detalle del potrero; si no, el de siempre. */
@@ -7009,7 +7048,7 @@ function opcionesPotreros(excluir){
 /* Aplica un movimiento de varias categorías y lo envía como UN evento 'movimiento_multi'. Lo usan "⇄ Mover una categoría" y
    "Mover TODO" cuando se elige una sola especie (así un dispositivo remoto lo reproduce con el mismo aplicarEventoRemoto).
    filas: [{key, cat, dueno, cant}]. opc: {catDestinoCompartida, huboEleccionDueno, duenoDestinoSel, fechaISO, obs}.
-   Cierra el detalle y devuelve {detalleTxt}. */
+   Cierra el detalle y devuelve {detalleTxt, eventId}. */
 function aplicarMovimientoMulti(nombre, destino, filas, opc){
   const {catDestinoCompartida, huboEleccionDueno, duenoDestinoSel, fechaISO, obs} = opc;
   const fecha = fechaISOaDisplay(fechaISO);
@@ -7051,7 +7090,7 @@ function aplicarMovimientoMulti(nombre, destino, filas, opc){
   }
   enviarEvento('movimiento_multi', nombre, {destino, items, obs: obs||null}, fecha, {eventId});
   guardarEstado(); actualizarTodo(); cerrarDetalle(); publicarStockPotreros([nombre, destino]);
-  return {detalleTxt};
+  return {detalleTxt, eventId};
 }
 function filasCategoriasMover(nombre, especie){
   const entradas = entradasMoverPorEspecie(nombre, especie);
@@ -11123,7 +11162,7 @@ function fichaCaravanaHTML(a, cartelDebajo){
 function eventosManejoFichaHTML(id8){
   const ids=new Set([id8,...anterioresDe(id8).map(x=>x.id8)]); // 8/12/2026: también los de las caravanas anteriores
   const lista=(estado.eventosManejo||[]).filter(e=>!e.eliminado&&(e.caravanas||[]).some(c=>ids.has(c))).sort((a,b)=>parseFechaDMY(b.fecha)-parseFechaDMY(a.fecha));
-  return `<details class="historial-det"><summary>Eventos de manejo (${lista.length})</summary>${lista.length?lista.map(e=>`<div>${esc(e.fecha)} · ${esc(textoManejoSeguro(e.tipo,60)||'Sin tipo')}${textoManejoSeguro(e.obs,500)?` — ${esc(textoManejoSeguro(e.obs,500))}`:''}</div>`).join(''):'<p>Sin eventos de manejo para esta caravana.</p>'}</details>`;
+  return `<details class="historial-det"><summary>Eventos de manejo (${lista.length})</summary>${lista.length?lista.map(e=>`<div>${esc(e.fecha)} · ${esc(textoManejoSeguro(e.tipo,60)||'Sin tipo')}${e.toros?` · ${esc(e.potrero||'')}. ${esc(textoCambioToros(e.toros))}`:''}${textoManejoSeguro(e.obs,500)?` — ${esc(textoManejoSeguro(e.obs,500))}`:''}</div>`).join(''):'<p>Sin eventos de manejo para esta caravana.</p>'}</details>`;
 }
 
 async function ejecutarBusquedaCaravana(){
@@ -13085,7 +13124,7 @@ function renderEventosManejo(){
   const filtroTipo=emEl('em-filtro-tipo')?.value||'', filtroPotrero=emEl('em-filtro-potrero')?.value||'';
   const lista=base.filter(e=>(!filtroTipo||e.tipo===filtroTipo)&&(!filtroPotrero||e.potrero===filtroPotrero)).sort((a,b)=>parseFechaDMY(b.fecha)-parseFechaDMY(a.fecha));
   let fechaGrupo='';
-  el.innerHTML=lista.length?lista.map(e=>{const encabezado=e.fecha!==fechaGrupo?(fechaGrupo=e.fecha,`<h4>${esc(e.fecha)}</h4>`):'';const acciones=accionesEventoManejoPC?`<button data-evento-editar="${esc(e.id)}" title="Editar" aria-label="Editar">✏️</button><button data-evento-borrar="${esc(e.id)}" title="Borrar" aria-label="Borrar">🗑</button>`:'';return `${encabezado}<article class="hist-item" data-calendario-evento="${esc(e.id)}"><strong>${esc(e.tipo)}</strong>${e.potrero?` · ${esc(e.potrero)}`:''}${e.categoria?` · ${esc(e.categoria)}`:''}${e.cantidad?` · ${e.cantidad} animales`:''}${e.caravanas&&e.caravanas.length?` · <details><summary>${e.caravanas.length} caravanas</summary>${esc(e.caravanas.join(', '))}</details>`:''}${e.obs?`<div>${esc(e.obs)}</div>`:''}${acciones}</article>`;}).join(''):'<p>Sin eventos cargados.</p>';
+  el.innerHTML=lista.length?lista.map(e=>{const encabezado=e.fecha!==fechaGrupo?(fechaGrupo=e.fecha,`<h4>${esc(e.fecha)}</h4>`):'';const acciones=accionesEventoManejoPC?`${e.toros?'':`<button data-evento-editar="${esc(e.id)}" title="Editar" aria-label="Editar">✏️</button>`}<button data-evento-borrar="${esc(e.id)}" title="Borrar" aria-label="Borrar">🗑</button>`:'';return `${encabezado}<article class="hist-item" data-calendario-evento="${esc(e.id)}"><strong>${esc(e.tipo)}</strong>${e.potrero?` · ${esc(e.potrero)}`:''}${e.categoria?` · ${esc(e.categoria)}`:''}${e.cantidad?` · ${e.cantidad} animales`:''}${e.caravanas&&e.caravanas.length?` · <details><summary>${e.caravanas.length} caravanas</summary>${esc(e.caravanas.join(', '))}</details>`:''}${e.toros?`<div>${esc(textoCambioToros(e.toros))}</div>`:''}${e.obs?`<div>${esc(e.obs)}</div>`:''}${acciones}</article>`;}).join(''):'<p>Sin eventos cargados.</p>';
 }
 function abrirEventosManejo(){
   if(!CONFIG.manejo)return;
@@ -13097,15 +13136,127 @@ function abrirEventosManejo(){
   const ft=emEl('em-filtro-tipo'), fp=emEl('em-filtro-potrero');
   if(ft){const v=ft.value;ft.innerHTML='<option value="">Todos</option>';tiposFiltro.forEach(x=>ft.add(new Option(x,x)));ft.value=v;}
   if(fp){const v=fp.value;fp.innerHTML='<option value="">Todos</option>';potrosFiltro.forEach(x=>fp.add(new Option(x,x)));fp.value=v;}
-  const tiposPrevios=[...new Set((estado.eventosManejo||[]).filter(e=>!e.eliminado).map(e=>textoManejoSeguro(e.tipo,60)).filter(t=>t&&!['Destete','Caravaneo','IATF','Pesada','Recuento'].includes(t)))];
+  const tiposPrevios=[...new Set((estado.eventosManejo||[]).filter(e=>!e.eliminado).map(e=>textoManejoSeguro(e.tipo,60)).filter(t=>t&&!['Destete','Caravaneo','IATF','Pesada','Recuento',TIPO_CAMBIO_TOROS].includes(t)))];
   tiposPrevios.forEach(t=>{if(!Array.from(emEl('em-tipo').options).some(o=>o.value===t))emEl('em-tipo').add(new Option(t,t));});
   emEl('em-fecha').value=fechaISOHoy(); emEl('em-tipo').value='Destete'; emEl('em-tipo-otro').value='';emEl('em-guardar').textContent='Registrar evento';emEl('em-cancelar').style.display='none';
   emEl('em-potrero').value='';emEl('em-categoria').value='';emEl('em-cantidad').value='';emEl('em-caravanas').value='';emEl('em-obs').value='';
   // 9/11/2026 (revisión): el valor cambió por código: se avisa con input para que la línea del SNIG se actualice
   emEl('em-caravanas').dispatchEvent(new Event('input',{bubbles:true}));
+  editandoEventoManejoId=null;emEl('em-otro-wrap').style.display='none';limpiarCambioToros();
   modal.style.display='flex';renderEventosManejo();
 }
+/* 30/12/2026: "Cambio de toros" dentro de Eventos de manejo. Anota el cambio y mueve los toros con el mismo
+   aplicarMovimientoMulti() de "⇄ Mover una categoría" (hasta dos movimientos: los que salen y los que entran). */
+const CAT_TOROS = 'Toros';
+function duenosConToros(nombre){
+  const p = estado.potreros[nombre]; if(!p) return [];
+  return detalleAnimales(p.animales).filter(x=>x.cat===CAT_TOROS && x.cant>0).map(x=>({dueno: x.dueno || '', cant: x.cant}));
+}
+function torosEn(nombre){ return duenosConToros(nombre).reduce((s,x)=>s+x.cant, 0); }
+function vacasEn(nombre){
+  const p = estado.potreros[nombre]; if(!p) return 0;
+  return detalleAnimales(p.animales).filter(x=>x.cant>0 && /^(Vacas|Vaquillonas)/.test(x.cat)).reduce((s,x)=>s+x.cant, 0);
+}
+function esCambioToros(){ return emEl('em-tipo').value === TIPO_CAMBIO_TOROS; }
+function contarTexto(n, uno, varios){ return n + ' ' + (n === 1 ? uno : varios); }
+function llenarSelectCT(id, opciones){
+  const s = emEl(id), v = s.value; s.innerHTML = '';
+  opciones.forEach(o=>s.add(new Option(o.texto, o.valor)));
+  s.value = opciones.some(o=>o.valor===v) ? v : (opciones.length ? opciones[0].valor : '');
+}
+function llenarDuenoCT(parte, potrero){
+  const lista = duenosConToros(potrero), varios = lista.length > 1;
+  emEl('ct-'+parte+'-dueno-wrap').style.display = varios ? '' : 'none';
+  // otro potrero u otra lista de dueños: se elige de nuevo (en La Vuelta '' es "sin firma" y quedaría elegido solo)
+  const sel = emEl('ct-'+parte+'-dueno'), marca = potrero + '|' + lista.map(x=>x.dueno).join('|');
+  if(sel.dataset.marca !== marca){ sel.innerHTML = ''; sel.add(new Option('', '__elegir__')); sel.dataset.marca = marca; }
+  llenarSelectCT('ct-'+parte+'-dueno', (varios ? [{valor:'__elegir__', texto:'— Elegí —'}] : []).concat(lista.map(x=>({valor: x.dueno, texto: textoFirma(x.dueno) + ' · ' + contarTexto(x.cant, 'toro', 'toros')}))));
+}
+function actualizarFormCambioToros(){
+  const si = esCambioToros(), potrero = emEl('em-potrero');
+  emEl('em-toros-wrap').style.display = si ? '' : 'none';
+  emEl('em-categoria-wrap').style.display = si ? 'none' : '';
+  emEl('em-cantidad-wrap').style.display = si ? 'none' : '';
+  emEl('em-potrero-label').textContent = si ? 'Rodeo (potrero)' : 'Potrero (opcional)';
+  emEl('em-caravanas-label').textContent = (si ? 'Caravanas de los toros que entran' : 'Caravanas') + ' (opcional, una por línea o separadas por coma/espacio)';
+  Array.from(potrero.options).forEach(o=>{
+    if(!o.value){ o.textContent = si ? '— Elegí el potrero —' : '— Sin potrero —'; return; }
+    const v = vacasEn(o.value), t = torosEn(o.value);
+    o.textContent = o.value + (si && (v || t) ? ' · ' + [v ? contarTexto(v, 'vaca', 'vacas') : '', t ? contarTexto(t, 'toro', 'toros') : ''].filter(Boolean).join(' · ') : '');
+  });
+  if(!si) return;
+  const rodeo = potrero.value, otros = POTREROS_GEO.map(p=>p.nombre).filter(n=>n!==rodeo).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+  llenarSelectCT('ct-salen-potrero', [{valor:'', texto:'— Elegí el potrero —'}].concat(otros.map(n=>({valor:n, texto:n}))));
+  llenarSelectCT('ct-entran-potrero', [{valor:'', texto:'— Elegí el potrero —'}].concat(otros.filter(n=>torosEn(n)>0).map(n=>({valor:n, texto:n + ' · ' + contarTexto(torosEn(n), 'toro', 'toros')}))));
+  llenarDuenoCT('salen', rodeo);
+  llenarDuenoCT('entran', emEl('ct-entran-potrero').value);
+  pintarPreviaCambioToros();
+}
+/* Lee el formulario. Devuelve {error} o {rodeo, salen, entran}; cada parte es null o {cantidad, dueno, potrero}. */
+function leerCambioToros(){
+  const rodeo = emEl('em-potrero').value;
+  if(!rodeo) return {error: 'Elegí el potrero del rodeo.'};
+  const r = {rodeo, salen: null, entran: null};
+  for(const parte of ['salen', 'entran']){
+    const campo = emEl('ct-'+parte+'-cant'), raw = campo.value.trim();
+    // un número a medio escribir ("2-") llega como vacío: se avisa, no se toma como "ninguno"
+    if(campo.validity && campo.validity.badInput) return {error: 'La cantidad de toros que ' + parte + ' no es válida.'};
+    if(!raw) continue;
+    const cantidad = Number(raw), potrero = emEl('ct-'+parte+'-potrero').value;
+    if(!Number.isInteger(cantidad) || cantidad < 1) return {error: 'La cantidad de toros que ' + parte + ' no es válida.'};
+    if(!potrero) return {error: parte === 'salen' ? 'Elegí a qué potrero van los toros que salen.' : 'Elegí de qué potrero vienen los toros que entran.'};
+    if(potrero === rodeo) return {error: 'Los toros tienen que cambiar de potrero.'};
+    const origen = parte === 'salen' ? rodeo : potrero, lista = duenosConToros(origen);
+    if(!lista.length) return {error: 'En ' + origen + ' no hay toros.'};
+    const dueno = emEl('ct-'+parte+'-dueno').value;
+    if(dueno === '__elegir__') return {error: 'Elegí de quién son los toros que ' + parte + '.'};
+    const hay = (lista.find(x=>x.dueno===dueno) || {cant: 0}).cant;
+    if(cantidad > hay) return {error: 'En ' + origen + ' hay ' + contarTexto(hay, 'toro', 'toros') + (lista.length > 1 ? ' de ' + textoFirma(dueno) : '') + '. No pueden ' + (parte === 'salen' ? 'salir ' : 'entrar ') + cantidad + '.'};
+    r[parte] = {cantidad, dueno, potrero};
+  }
+  if(!r.salen && !r.entran) return {error: 'Poné cuántos toros salen o cuántos entran.'};
+  return r;
+}
+function pintarPreviaCambioToros(){
+  const caja = emEl('ct-previa'), r = leerCambioToros();
+  if(r.error){ caja.innerHTML = '<p class="modal-info">' + esc(r.error) + '</p>'; return; }
+  const delta = {[r.rodeo]: 0};
+  if(r.salen){ delta[r.rodeo] -= r.salen.cantidad; delta[r.salen.potrero] = (delta[r.salen.potrero] || 0) + r.salen.cantidad; }
+  if(r.entran){ delta[r.rodeo] += r.entran.cantidad; delta[r.entran.potrero] = (delta[r.entran.potrero] || 0) - r.entran.cantidad; }
+  const total = POTREROS_GEO.reduce((s,p)=>s+torosEn(p.nombre), 0);
+  const fila = (n,a,b)=>'<tr><td>' + esc(n) + '</td><td style="text-align:right">' + a + '</td><td style="text-align:right"><strong>' + b + '</strong></td></tr>';
+  caja.innerHTML = '<strong>Así queda el stock de toros</strong><table style="width:100%"><tr><td>Potrero</td><td style="text-align:right">Antes</td><td style="text-align:right">Después</td></tr>'
+    + [r.rodeo].concat(Object.keys(delta).filter(n=>n!==r.rodeo)).map(n=>fila(n, torosEn(n), torosEn(n) + delta[n])).join('') + fila('Total del campo', total, total) + '</table>';
+}
+function limpiarCambioToros(){
+  ['ct-salen-cant','ct-entran-cant','ct-salen-potrero','ct-entran-potrero'].forEach(id=>{ emEl(id).value = ''; });
+  actualizarFormCambioToros();
+}
+function textoBotonEventoManejo(){ return editandoEventoManejoId ? 'Guardar corrección' : (esCambioToros() ? 'Registrar y mover los toros' : 'Registrar evento'); }
+function guardarCambioToros(){
+  if(editandoEventoManejoId){ toast('Un evento ya cargado no se puede pasar a Cambio de toros. Cargá uno nuevo.'); return; }
+  const fechaISO = emEl('em-fecha').value;
+  if(!fechaISO){ toast('Elegí una fecha'); return; }
+  if(fechaISO > fechaISOHoy()){ toast('La fecha no puede ser futura: los toros se mueven ahora.'); return; }
+  const r = leerCambioToros();
+  if(r.error){ toast(r.error); return; }
+  const caravanas = normalizarCaravanasEntrada(emEl('em-caravanas').value);
+  if(caravanas.length > (r.entran ? r.entran.cantidad : 0)){ toast('Hay ' + contarTexto(caravanas.length, 'caravana', 'caravanas') + ' y entran ' + contarTexto(r.entran ? r.entran.cantidad : 0, 'toro', 'toros') + '. Revisá.'); return; }
+  const obs = textoManejoSeguro(emEl('em-obs').value, 500);
+  const mover = (desde, hasta, p)=>aplicarMovimientoMulti(desde, hasta, [{key: claveAnimal(CAT_TOROS, p.dueno), cat: CAT_TOROS, dueno: p.dueno, cant: p.cantidad}],
+    {catDestinoCompartida: '', huboEleccionDueno: false, duenoDestinoSel: '__mantener__', fechaISO, obs: TIPO_CAMBIO_TOROS}).eventId;
+  const toros = {salen: null, entran: null};
+  if(r.salen) toros.salen = {...r.salen, eventId: mover(r.rodeo, r.salen.potrero, r.salen)};
+  if(r.entran) toros.entran = {...r.entran, eventId: mover(r.entran.potrero, r.rodeo, r.entran)};
+  const fecha = fechaISOaDisplay(fechaISO), eventId = crypto.randomUUID(), ahora = new Date().toISOString();
+  const detalle = {id: crypto.randomUUID(), tipo: TIPO_CAMBIO_TOROS, potrero: r.rodeo, categoria: CAT_TOROS, cantidad: null, caravanas, toros, obs, usuario: textoManejoSeguro(usuarioActual(), 80), ts: ahora};
+  aplicarEventoManejoRemoto({tipo:'evento_manejo', detalle, fecha_cliente: fecha, creado_en: ahora, event_id: eventId, dispositivo: idDispositivo()}, detalle);
+  guardarEstado(); enviarEvento('evento_manejo', ESTABLECIMIENTO, detalle, fecha, {eventId});
+  emEl('modal-eventos-manejo').style.display = 'none'; renderEventosManejo(); actualizarTodo();
+  toast(TIPO_CAMBIO_TOROS + ' en ' + r.rodeo + '. ' + textoCambioToros(toros));
+}
 function guardarEventoManejo(){
+  if(esCambioToros()){ guardarCambioToros(); return; }
   const fecha=emEl('em-fecha').value, select=emEl('em-tipo').value, tipo=textoManejoSeguro(select==='Otro…'?emEl('em-tipo-otro').value:select,60);
   const caravanas=normalizarCaravanasEntrada(emEl('em-caravanas').value);
   const raw=emEl('em-cantidad').value, cantidad=raw?Number(raw):(caravanas.length?caravanas.length:null);
@@ -13133,7 +13284,9 @@ if(emEl('btn-eventos-manejo')){
   emEl('em-guardar').addEventListener('click',guardarEventoManejo);
   emEl('em-cerrar-x').addEventListener('click',()=>emEl('modal-eventos-manejo').style.display='none');
   emEl('em-cancelar').addEventListener('click',()=>{editandoEventoManejoId=null;emEl('em-guardar').textContent='Registrar evento';emEl('em-cancelar').style.display='none';});
-  emEl('em-tipo').addEventListener('change',()=>emEl('em-otro-wrap').style.display=emEl('em-tipo').value==='Otro…'?'':'none');
+  emEl('em-tipo').addEventListener('change',()=>{emEl('em-otro-wrap').style.display=emEl('em-tipo').value==='Otro…'?'':'none';emEl('em-guardar').textContent=textoBotonEventoManejo();actualizarFormCambioToros();});
+  ['em-potrero','ct-salen-potrero','ct-entran-potrero','ct-salen-dueno','ct-entran-dueno'].forEach(id=>emEl(id).addEventListener('change',()=>{if(esCambioToros())actualizarFormCambioToros();}));
+  ['ct-salen-cant','ct-entran-cant'].forEach(id=>emEl(id).addEventListener('input',pintarPreviaCambioToros));
   emEl('em-filtro-tipo').addEventListener('change',renderEventosManejo);emEl('em-filtro-potrero').addEventListener('change',renderEventosManejo);
   emEl('em-caravanas').addEventListener('input',()=>{const n=normalizarCaravanasEntrada(emEl('em-caravanas').value).length;if(n)emEl('em-cantidad').value=n;});
   emEl('em-csv').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const x=leerCaravanasDeCsv(decodificarCsvDatamars(r.result));if(x.error){toast(x.error);return;}emEl('em-caravanas').value=x.caravanas.join('\n');emEl('em-caravanas').dispatchEvent(new Event('input',{bubbles:true}));emEl('em-cantidad').value=x.caravanas.length;};r.readAsArrayBuffer(f);});
@@ -13814,7 +13967,7 @@ function calendarioSumarDia(iso,delta){const p=calendarioISOaPartes(iso);if(!p)r
 function calendarioGrilla(anio,mes){const primero=calendarioDiaSemana(anio,mes,1),lunesAntes=(primero+6)%7;let fecha=calendarioSumarDia(`${String(anio).padStart(4,'0')}-${String(mes).padStart(2,'0')}-01`,-lunesAntes);return Array.from({length:42},(_,i)=>{const actual=calendarioSumarDia(fecha,i);return actual;});}
 function calendarioOrdinal(iso){const p=calendarioISOaPartes(iso);if(!p)return null;let {anio,mes,dia}=p;anio-=mes<=2?1:0;const era=Math.floor(anio/400),yoe=anio-era*400,doy=Math.floor((153*(mes+(mes>2?-3:9))+2)/5)+dia-1,doe=yoe*365+Math.floor(yoe/4)-Math.floor(yoe/100)+doy;return era*146097+doe;}
 function calendarioDiasEntre(a,b){const x=calendarioOrdinal(a),y=calendarioOrdinal(b);return x==null||y==null?null:x-y;}
-function calendarioEntradas(){const entradas=[];for(const e of (estado.eventosManejo||[])){if(e.eliminado)continue;const fecha=calendarioFechaISO(e.fecha);entradas.push({clave:`evento:${e.id}`,id:String(e.id),clase:'evento',fecha,tema:textoManejoSeguro(e.tipo,60)||'Evento de manejo',titulo:`📋 ${textoManejoSeguro(e.tipo,60)||'Evento de manejo'}`,subtitulo:[e.potrero,e.categoria,e.cantidad?`${e.cantidad} animales`:null,e.obs].filter(Boolean).map(x=>textoManejoSeguro(String(x),160)).join(' · '),cumplida:false,registro:e});}
+function calendarioEntradas(){const entradas=[];for(const e of (estado.eventosManejo||[])){if(e.eliminado)continue;const fecha=calendarioFechaISO(e.fecha);entradas.push({clave:`evento:${e.id}`,id:String(e.id),clase:'evento',fecha,tema:textoManejoSeguro(e.tipo,60)||'Evento de manejo',titulo:`📋 ${textoManejoSeguro(e.tipo,60)||'Evento de manejo'}`,subtitulo:[e.potrero,e.categoria,e.cantidad?`${e.cantidad} animales`:null,textoCambioToros(e.toros),e.obs].filter(Boolean).map(x=>textoManejoSeguro(String(x),160)).join(' · '),cumplida:false,registro:e});}
   for(const t of (estado.tareas||[])){if(t.eliminada||!t.tema)continue;const hecha=!!t.hecha,fecha=calendarioFechaISO(hecha?(t.fechaHecha||t.fechaPrevista):t.fechaPrevista);entradas.push({clave:`tarea:${t.id}`,id:String(t.id),clase:'tarea',fecha,tema:textoTareaSeguro(t.temaGrupo,60)||'Otras',titulo:`✅ ${textoTareaSeguro(t.tema,160)||'Tarea'}`,subtitulo:[t.puntoNombre||t.potrero,t.obs].filter(Boolean).map(x=>textoTareaSeguro(String(x),160)).join(' · '),cumplida:hecha,registro:t});}
   for(const r of (estado.reportes||[])){const programado=(estado.reportesProgramados||{})[r.id],hecho=!!r.resuelto,fecha=hecho?calendarioFechaISO(r.fechaResuelto||r.fecha):calendarioFechaISO(programado?.fechaPrevista);entradas.push({clave:`reporte:${r.id}`,id:String(r.id),clase:'reporte',fecha,tema:'Infraestructura',titulo:`🔧 ${textoTareaSeguro(r.subtipo,80)||'Reporte de infraestructura'}`,subtitulo:textoTareaSeguro(r.obs,180)||'',cumplida:hecho,registro:r});}
   if(CONFIG.entore && typeof entoreEntradasCalendario==='function') entradas.push(...entoreEntradasCalendario());
