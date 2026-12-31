@@ -137,6 +137,18 @@ async function probarPc(archivo){
     chequear(`[${sub}] "Volver" regresa a los grupos sin cerrar la caja`, modal.style.display === 'flex' && visible(doc.getElementById('hmenu-grupos')));
   }
 
+  // 31/12/2026: Eventos de manejo también se abre desde 🐄 Hacienda, en el menú de la izquierda (Pedro no lo encontraba)
+  click(win, doc.querySelector('#pc-rail [data-pc-seccion="hacienda"]'));
+  const atajo = Array.from(doc.querySelectorAll('#pc-seccion-lista button')).find(b => /Eventos de manejo/.test(b.textContent));
+  chequear('🐄 Hacienda ofrece "Eventos de manejo" solo si el campo lo usa', !!atajo === !poneChico);
+  if(atajo){
+    click(win, atajo);
+    chequear('el atajo de Hacienda abre Eventos de manejo', doc.getElementById('modal-eventos-manejo').style.display === 'flex');
+    chequear('y ahí está "Cambio de toros"', Array.from(doc.getElementById('em-tipo').options).some(o => o.textContent === 'Cambio de toros'));
+    click(win, doc.getElementById('em-cerrar-x'));
+  }
+  click(win, doc.getElementById('btn-herramientas'));
+
   // un botón de un sub-menú hace lo suyo y cierra la caja
   click(win, menu.querySelector('[data-sub="puntos"]'));
   click(win, doc.getElementById('btn-puntos'));
