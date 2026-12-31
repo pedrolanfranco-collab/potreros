@@ -121,6 +121,14 @@ async function probarCampo(archivo){
   };
   const ocre = (css.match(/:root\{--ocre:(#[0-9a-f]{6});/i) || [])[1];
   chequear('el ocre de Campo da al menos 4.5:1 con texto blanco', !!ocre && contraste('#ffffff', ocre) >= 4.5, ocre);
+  // 31/12/2026: "Mover" lleva letra blanca. Se mide el color real de .btn-mover (la última regla que lo declara gana).
+  const colorMover = (() => { let c; for(const m of css.matchAll(/(?:^|[\s}])\.btn-mover\{([^}]*)\}/g)){ const d = (m[1].match(/(?:^|;)\s*color:\s*([^;]+)/) || [])[1]; if(d) c = d.trim().toLowerCase(); } return c; })();
+  const hexMover = colorMover === '#fff' ? '#ffffff' : colorMover;
+  const hexOk = /^#[0-9a-f]{6}$/.test(hexMover || '');
+  chequear('el botón Mover de Campo lleva letra blanca', hexMover === '#ffffff', colorMover);
+  chequear('el botón Mover da al menos 4.5:1 sobre el ocre de Campo', hexOk && !!ocre && contraste(hexMover, ocre) >= 4.5, hexMover + ' / ' + ocre);
+  const ocreSol = (css.match(/body\.modo-sol\{[^}]*--ocre:(#[0-9a-f]{6});/i) || [])[1];
+  chequear('el botón Mover da al menos 7:1 sobre el ocre del modo sol', hexOk && !!ocreSol && contraste(hexMover, ocreSol) >= 7, hexMover + ' / ' + ocreSol);
   const suave = (css.match(/--texto-suave:(#[0-9a-f]{6});--linea/i) || [])[1];
   chequear('el gris de ayuda da al menos 4.5:1 sobre el beige del pie', !!suave && contraste(suave, '#efe7cf') >= 4.5, suave);
   chequear('las etiquetas del mapa llevan contorno blanco', /label-potrero[^{]*\{-webkit-text-stroke:3px #fff;/.test(css));
