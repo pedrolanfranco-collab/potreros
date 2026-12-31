@@ -5,6 +5,7 @@
  *  - "Mover TODO" (accion 'mover-todo'): f-especie + "Todas las especies". Una especie manda movimiento_multi
  *    (el mismo evento de "Mover una categoria"); "Todas" sigue mandando movimiento_todo. Un dispositivo remoto que
  *    aplica el evento enviado termina con el mismo stock.
+ *  - 31/12/2026: "Mover TODO" arranca con el destino vacio; sin elegirlo avisa en rojo y no mueve nada (bovinos y todas).
  * Uso: node tests/probar_mover_especie.js archivo1.html [archivo2.html ...]
  */
 const fs = require('fs');
@@ -351,6 +352,32 @@ async function probarArchivo(archivo){
   chequear('Todo: con una sola especie manda movimiento_todo', wA.__enviados.length === 1 && wA.__enviados[0].tipo === 'movimiento_todo', JSON.stringify(wA.__enviados.map(e => e.tipo)));
   aplicarEnB();
   chequear('Todo: con una sola especie el remoto queda igual', foto(wA, [p1, p2]) === foto(wB, [p1, p2]));
+
+  // ---- Mover TODO: el destino arranca vacio (31/12/2026) ----
+  // Antes venia elegido el primero de la lista y un toque movia todo ahi. Ahora, sin elegir, avisa en rojo y no mueve nada.
+  const totalTodos = w => Object.keys(w.__est().potreros).reduce((s, p) => s + w.totalPotrero(p), 0);
+  for(const espPrueba of ['bovino', 'todas']){
+    const etq = 'Destino vacio (' + espPrueba + ')';
+    preparar();
+    wA.seleccionarPotrero(p1);
+    wA.mostrarFormulario(p1, 'mover-todo');
+    cambiar(wA, doc.getElementById('f-especie'), espPrueba);
+    const selD = doc.getElementById('f-destino');
+    const errD = doc.getElementById('f-destino-error');
+    chequear(etq + ': el destino arranca vacio', selD.value === '', selD.value);
+    chequear(etq + ': el aviso de error arranca oculto', errD.style.display === 'none', errD.style.display);
+    const fotoAntes = foto(wA, [p1, p2]), totalAntes = totalTodos(wA);
+    click(wA, doc.getElementById('f-confirmar'));
+    chequear(etq + ': confirmar sin elegir no mueve nada', foto(wA, [p1, p2]) === fotoAntes && totalTodos(wA) === totalAntes, foto(wA, [p1, p2]) + ' vs ' + fotoAntes);
+    chequear(etq + ': confirmar sin elegir no manda eventos', wA.__enviados.length === 0, JSON.stringify(wA.__enviados.map(e => e.tipo)));
+    chequear(etq + ': el formulario sigue abierto', !!doc.getElementById('f-confirmar') && !!doc.getElementById('f-destino'));
+    chequear(etq + ': el aviso en rojo queda visible', errD.style.display === 'block', errD.style.display);
+    cambiar(wA, selD, p2);
+    chequear(etq + ': elegir un potrero oculta el aviso', errD.style.display === 'none', errD.style.display);
+    click(wA, doc.getElementById('f-confirmar'));
+    chequear(etq + ': con destino elegido manda exactamente 1 evento', wA.__enviados.length === 1, JSON.stringify(wA.__enviados.map(e => e.tipo)));
+    chequear(etq + ': el evento va a p2', wA.__enviados.length === 1 && wA.__enviados[0].detalle.destino === p2, wA.__enviados.length ? JSON.stringify(wA.__enviados[0].detalle.destino) : 'sin evento');
+  }
 }
 
 (async () => {
