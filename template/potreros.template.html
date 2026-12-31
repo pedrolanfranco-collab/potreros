@@ -10416,15 +10416,25 @@ function mostrarFormulario(nombre, accion, prefill){
         <h3>Mover TODO el potrero ${esc(nombre)}</h3>
         <div class="form-row"><label for="f-especie">Especie</label><select id="f-especie">${opcionesEspeciesPotrero(nombre, true, espIniTodo)}</select></div>
         <p id="f-todo-resumen" style="font-size:12.5px;color:var(--texto-suave);margin:0 0 8px 0;">${esc(textoMoverTodo(nombre, espIniTodo).texto)}</p>
-        <div class="form-row"><label for="f-destino">Potrero destino</label><select id="f-destino">${opcionesPotreros(nombre)}</select></div>
+        <div class="form-row"><label for="f-destino">Potrero destino</label><select id="f-destino" aria-describedby="f-destino-error"><option value="">— elegí el potrero —</option>${opcionesPotreros(nombre)}</select></div>
+        <p id="f-destino-error" role="alert" style="display:none;font-size:14px;font-weight:700;color:#a1402e;margin:0 0 8px 0;">Elegí a qué potrero van.</p>
         <div class="form-row"><label for="f-fecha">Fecha</label><input type="date" id="f-fecha" value="${fechaISOHoy()}" max="${fechaISOHoy()}"></div>
         <div class="form-botones">
           <button class="btn btn-mover" id="f-confirmar">${esc(textoMoverTodo(nombre, espIniTodo).boton)}</button>
           <button class="btn btn-secundario" id="f-cancelar">Cancelar</button>
         </div>
       </div>`;
+    const marcarErrorDestino = hayError => {
+      const sel = document.getElementById('f-destino');
+      sel.style.border = hayError ? '2px solid #a1402e' : '';
+      if(hayError) sel.setAttribute('aria-invalid', 'true'); else sel.removeAttribute('aria-invalid');
+      document.getElementById('f-destino-error').style.display = hayError ? 'block' : 'none';
+    };
+    document.getElementById('f-destino').addEventListener('change', ()=> marcarErrorDestino(false));
     document.getElementById('f-confirmar').addEventListener('click', ()=>{
       const destino = document.getElementById('f-destino').value;
+      // 31/12/2026: el destino arranca vacío; antes venía elegido el primero de la lista y un toque movía todo ahí
+      if(!destino){ marcarErrorDestino(true); document.getElementById('f-destino').focus(); return; }
       const fechaISO = document.getElementById('f-fecha').value;
       if(!fechaISO){ toast('Elegí una fecha'); return; }
       // 11/11/2026: una sola especie = el mismo evento movimiento_multi de "Mover una categoría" (categoría y dueño se mantienen);
