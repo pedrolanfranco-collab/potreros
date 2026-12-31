@@ -263,6 +263,10 @@ pero solo tiene pantalla de Tareas (ver abajo). Botones en Herramientas (en la P
   "Otro…" libre), fecha, potrero / categoría / cantidad / observaciones opcionales y **caravanas** opcionales (`id8` de 8 dígitos, hasta 1000,
   pegadas o leídas de un CSV de Datamars con `leerCaravanasDeCsv()`). Lote y animal son el mismo evento: con caravanas la cantidad se completa
   sola. La ficha de "🔎 Buscar caravana" lista los eventos de esa caravana.
+- **Cambio de toros (30/12/2026, a pedido de Pedro)**: tipo de Eventos de manejo que además **mueve los toros**. Pide el potrero del rodeo, cuántos
+  salen y a dónde, cuántos entran y de dónde, y muestra el antes y después. `guardarCambioToros()` llama a `aplicarMovimientoMulti()` una vez por parte
+  y guarda sus `event_id` en `toros` del evento; el stock lo tocan solo esos movimientos. Borrarlo en la PC (`deshacerCambioToros()`) borra los dos
+  movimientos y devuelve los toros; no deja si ya no están en ese potrero. No se edita. Prueba: `tests/probar_cambio_toros.js`.
 - **Entore** (`entore`, `entore_ingreso`, `entore_tacto` y sus `_editado` / `_eliminado`; `estado.entores`, `entoreIngresos`, `entoreTactos`):
   período de servicio de bovinos (IATF y monta natural). Las vacas se cuentan por caravana, una sola vez; el fin y el cierre son del entore
   (`fechaFin`, `cerrado`, v5.3) y la tarea "Fin de entore" es solo recordatorio (un entore viejo sin esas claves sigue con la tarea); la monta

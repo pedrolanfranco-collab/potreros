@@ -251,6 +251,9 @@ jobs:
       - name: "Eventos de manejo por lote y animal (5/11/2026) -- sincronizacion, caravanas Datamars y mapa"
         run: node tests/probar_eventos_manejo.js
 
+      - name: "Cambio de toros (30/12/2026) -- anota el cambio, mueve los toros con movimiento_multi y al borrarlo los devuelve"
+        run: node tests/probar_cambio_toros.js
+
       - name: "Entore de bovinos (29/11/2026) -- alta, editado y borrado sincronizados; vacas por caravana, diagnostico del baston, final sin el diagnostico, toros y fin por tarea; sin tocar stock"
         run: node tests/probar_entore.js
 

@@ -116,7 +116,7 @@ Registros del establecimiento (no tocan el stock):
 | `limpieza_punto` | `{id, puntoId, puntoNombre, puntoSubtipo, fecha, quien, obs, usuario}`; limpieza de un bebedero o tanque; `quien` = quién limpió (texto libre), `usuario` = quién lo anotó; alta idempotente por id; en PC/móvil cumple la tarea de limpieza pendiente de ese punto y deja otra a 6 meses (`tarea_hecha`/`tarea_creada` con `event_id` derivado del id) |
 | `limpieza_punto_editada` | snapshot igual a `limpieza_punto`; reemplaza fecha, quien y obs por id; solo la PC la genera |
 | `limpieza_punto_eliminada` | `{id}`; solo la PC la genera |
-| `evento_manejo` | `{id, ts?, tipo, potrero?, categoria?, cantidad?, caravanas?, obs?, usuario}`; fecha en `fecha_cliente`; alta idempotente por id; no modifica stock |
+| `evento_manejo` | `{id, ts?, tipo, potrero?, categoria?, cantidad?, caravanas?, toros?, obs?, usuario}`; `toros` solo en "Cambio de toros" (ver abajo); fecha en `fecha_cliente`; alta idempotente por id; no modifica stock |
 | `evento_manejo_editado` | snapshot `{id, ts?, fecha, tipo, potrero?, categoria?, cantidad?, caravanas?, obs?}`; reemplaza el registro por id; no modifica stock |
 | `evento_manejo_eliminado` | `{id, ts?}`; conserva tombstone por id para impedir que una alta tardía lo reviva |
 | `entore` | `{id, ts?, nombre, fechaInicio, fechaFin?, cerrado?, tareaFinId?, sesionesBaston?, obs?, usuario}`; período de servicio; `fechaInicio` y `fechaFin` en dd/mm/aaaa; `fechaFin` (o `null`) y `cerrado` (booleano) son del entore desde la v5.3 (13/12/2026); sin esas claves (entore viejo) el fin y el cierre salen de la tarea "Fin de entore" de `tareaFinId`; `tareaFinId` es solo el recordatorio; `sesionesBaston` = clase por sesión del bastón (`diagnostico_iatf`, `final` o `ignorar`); alta idempotente por id; no modifica stock |
@@ -173,6 +173,12 @@ Correcciones:
 |---|---|
 | `correccion` | `{tipoOriginal, accion, fechaOriginal, …}`: ver la sección siguiente |
 <!-- tipos:end -->
+
+**Cambio de toros (30/12/2026):** es un `evento_manejo` con `tipo` = `Cambio de toros`, `potrero` = el del rodeo y
+`toros: {salen, entran}`; cada parte es `null` o `{cantidad, dueno, potrero, eventId}` (`potrero` = a dónde van o de dónde vienen).
+El evento no toca el stock: antes salen hasta dos `movimiento_multi` comunes y `eventId` es el `event_id` de cada uno. Borrarlo
+manda una `correccion` por movimiento y después `evento_manejo_eliminado`. No se edita: se borra y se carga de nuevo. Un snapshot
+sin `toros` (versión vieja) conserva el que había.
 
 El entore (período de servicio de bovinos: IATF y monta natural) se registra con `entore`, `entore_ingreso` y `entore_tacto`.
 Desde la v5.3 (13/12/2026, decisiones de Pedro) el fin y el cierre se guardan en el entore (`fechaFin`, `cerrado`); la tarea "Fin de entore"

@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-4VE+/drM6sMNMHiD3tEgL01dybXykFJvWyHrue9cvs8=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-XbcxusHRXNWyyqzvNYOkpalLBHkb7/zf0edgPwCNWO8=' 'sha256-0tpgLhJXuB/XNkL08D90Qa1a1k1p1AnHOCfyCo543+0=' 'unsafe-hashes' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc='; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://server.arcgisonline.com https://cdnjs.cloudflare.com https://skkknfjpwcstefcroqjt.supabase.co; connect-src 'self' https://skkknfjpwcstefcroqjt.supabase.co wss://skkknfjpwcstefcroqjt.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pone Chico — Mapa de Potreros</title>
 <link rel="manifest" href="manifest.json">
@@ -1266,7 +1266,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <script>
-const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.11","fechaVersionPc":"30/12/2026","manejo":false,"entore":false,"versionMovil":"4.6","fechaVersionMovil":"27/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.6","fechaVersionMovilSimple":"27/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
+const CONFIG = {"establecimiento":"pone_chico","storageKey":"pone_chico_potreros_v1","potrerosGeo":[],"potrerosDobles":{},"puntosSeed":[],"duenos":["Chico","Pablo","Kelbi"],"cargaInicialSeed":{},"nombresViejosPotrero":{},"vacasPrenadasTemporada":0,"ovejasEncarneradasTemporada":0,"titulo":"Pone Chico — Mapa de Potreros","themeColor":"#1d4fa8","nombre":"Pone Chico","subtitulo":"Gestión de hacienda por potrero y dueño","versionPc":"4.12","fechaVersionPc":"30/12/2026","manejo":false,"entore":false,"versionMovil":"4.7","fechaVersionMovil":"30/12/2026","simpleHabilitado":true,"versionMovilSimple":"3.6","fechaVersionMovilSimple":"27/12/2026","duenoLabel":"Dueño","duenoObligatorio":true,"textoSinAsignar":"(sin dueño)","mapLabels":true,"usaExcelBridge":false,"tablaSanidad":"sanidad_carga_pone_chico","stockSupabase":true,"colaOrdenada":true,"claveCampo":true,"insumos":false,"bano":false,"gestion":false,"caravanasHabilitado":false,"recaravaneo":false,"propietarioSnig":false,"fixFechaIngreso":null,"mapaFallback":[-31.385,-55.426]};
 /* ======================= DATOS DE POTREROS (del KML) ======================= */
 const POTREROS_GEO = CONFIG.potrerosGeo;
 /* Potreros dobles (4/11/2026, a pedido de Pedro): dos potreros que a veces se usan unidos con la portera abierta
@@ -2723,6 +2723,27 @@ function aplicarTareaRemota(row,d){
   t.eliminada=false;t._ts=marca;t._ordenId=ordenId;
   if(t.hecha&&t._siguienteHecha){const siguiente={...t._siguienteHecha,temaGrupo:t.temaGrupo,tema:t.tema,tipo:t.tipo,potrero:t.potrero,puntoId:t.puntoId,puntoNombre:t.puntoNombre,cadaDias:t.cadaDias,responsable:t.responsable||null,serieId:t.serieId||t.id,serieFuenteTs:t._hechaTs,serieFuenteEventId:t._hechaOrdenId,obs:t.obs,usuario:t.usuario};aplicarTareaRemota({tipo:'tarea_creada',detalle:{...siguiente,ts:t._hechaTs},event_id:t._hechaOrdenId+':siguiente',creado_en:t._hechaTs,fecha_cliente:siguiente.fechaPrevista},siguiente);}
 }
+/* 30/12/2026: cambio de toros (pedido de Pedro). El evento_manejo lleva toros:{salen, entran}, cada parte {cantidad, dueno,
+   potrero, eventId}; eventId es el del movimiento_multi que movió esos toros. El evento NO toca el stock: lo tocan los
+   movimientos, que viajan aparte como cualquier otro. */
+const TIPO_CAMBIO_TOROS = 'Cambio de toros';
+function normalizarCambioToros(v){
+  if(!v || typeof v !== 'object') return null;
+  const parte = x=>{
+    if(!x || typeof x !== 'object') return null;
+    const cantidad = Number(x.cantidad), potrero = textoManejoSeguro(x.potrero, 80), eventId = textoManejoSeguro(x.eventId, 80);
+    if(!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 100000 || !potrero || !eventId) return null;
+    return {cantidad, dueno: textoManejoSeguro(x.dueno, 80) || '', potrero, eventId};
+  };
+  const salen = parte(v.salen), entran = parte(v.entran);
+  return salen || entran ? {salen, entran} : null;
+}
+function textoCambioToros(toros){
+  if(!toros) return '';
+  const n = (p, uno, varios)=> (p.cantidad === 1 ? uno : varios) + ' ' + p.cantidad;
+  return [toros.salen ? n(toros.salen, 'Salió', 'Salieron') + ' → ' + toros.salen.potrero + '.' : '',
+    toros.entran ? n(toros.entran, 'Entró', 'Entraron') + ' ← ' + toros.entran.potrero + '.' : ''].filter(Boolean).join(' ');
+}
 function aplicarEventoManejoRemoto(row, d){
   estado.eventosManejo = Array.isArray(estado.eventosManejo) ? estado.eventosManejo : [];
   const id=textoManejoSeguro(d.id,80);if(!id)return;
@@ -2738,6 +2759,8 @@ function aplicarEventoManejoRemoto(row, d){
     caravanas:normalizarCaravanasManejo(d.caravanas), obs:textoManejoSeguro(d.obs,500), usuario:textoManejoSeguro(d.usuario,80),
     dispositivo:row.dispositivo||null, eliminado:false, ts:marca
   };
+  // Solo si viene: una edición de una versión vieja no trae `toros` y no tiene que borrar el enlace con los movimientos.
+  if(!esBorrado && normalizarCambioToros(d.toros)) base.toros = normalizarCambioToros(d.toros);
   // El reloj lógico es el momento de acción incluido en el detalle; filas antiguas caen a creado_en.
   // event_id desempata igual en todos los dispositivos.
   if(previo){
@@ -4765,13 +4788,14 @@ function borrarRenglonVecinoDesdeVentana(nombre, id){
   const h = v && (v.historial || []).find(x=> x.id === id);
   if(h) borrarRenglonVecino(h, h.potrero || null);
 }
-function borrarHistorial(id){
+function borrarHistorial(id, sinPreguntar){
   const ub = ubicarHistorial(id);
   if(!ub || ub.entry.eliminado || !datosHistorial(ub.entry, ub.potrero)) return;
   if(ub.entry.tipo==='traslado_entrada'){ toast('Un traslado recibido se anula desde el campo de origen.'); return; }
   if(ub.entry.tipo.indexOf('vecino_')===0){ borrarRenglonVecino(ub.entry, ub.potrero); return; }
   if(avisarSiTieneResoluciones(ub.entry)) return;
-  if(!confirm('¿Seguro que querés borrar este movimiento? Ajusta la cantidad de animales en el potrero correspondiente. No se puede deshacer.')) return;
+  // sinPreguntar: "Cambio de toros" ya preguntó una vez por sus dos movimientos
+  if(!sinPreguntar && !confirm('¿Seguro que querés borrar este movimiento? Ajusta la cantidad de animales en el potrero correspondiente. No se puede deshacer.')) return;
   const h = ub.entry;
   const ajuste = construirAjusteInverso(h, ub.potrero);
   aplicarAjusteReversion(ajuste);
@@ -4790,9 +4814,9 @@ function borrarHistorial(id){
   const idCorreccion = crypto.randomUUID();
   enviarEvento('correccion', ub.potrero, Object.assign({historialId: h.id, tipoOriginal: h.tipo, accion:'eliminar', reversar: ajuste, fechaOriginal: h.fecha}, conIdOriginal(h), datosCorreccionDeCaso(h, datosHistorial(h, ub.potrero))), undefined, {eventId: idCorreccion});
   if(h.tipo==='traslado_salida') enviarAnulacionTraslado(h, datosHistorial(h, ub.potrero), idCorreccion);
-  guardarEstado(); actualizarTodo(); refrescarTrasCambioHistorial(ub.potrero);
+  guardarEstado(); actualizarTodo(); if(!sinPreguntar) refrescarTrasCambioHistorial(ub.potrero);
   publicarStockPotreros([ub.potrero, ajuste && ajuste.potrero, ajuste && ajuste.origen, ajuste && ajuste.destino]);
-  toast('Movimiento eliminado y corregido');
+  if(!sinPreguntar) toast('Movimiento eliminado y corregido');
 }
 /* Si el cambio se hizo desde "📑 Movimientos DICOSE" (modal abierto) se refresca esa
    lista y NO se abre el panel de detalle del potrero; si no, el de siempre. */
@@ -6692,7 +6716,7 @@ function opcionesPotreros(excluir){
 /* Aplica un movimiento de varias categorías y lo envía como UN evento 'movimiento_multi'. Lo usan "⇄ Mover una categoría" y
    "Mover TODO" cuando se elige una sola especie (así un dispositivo remoto lo reproduce con el mismo aplicarEventoRemoto).
    filas: [{key, cat, dueno, cant}]. opc: {catDestinoCompartida, huboEleccionDueno, duenoDestinoSel, fechaISO, obs}.
-   Cierra el detalle y devuelve {detalleTxt}. */
+   Cierra el detalle y devuelve {detalleTxt, eventId}. */
 function aplicarMovimientoMulti(nombre, destino, filas, opc){
   const {catDestinoCompartida, huboEleccionDueno, duenoDestinoSel, fechaISO, obs} = opc;
   const fecha = fechaISOaDisplay(fechaISO);
@@ -6734,7 +6758,7 @@ function aplicarMovimientoMulti(nombre, destino, filas, opc){
   }
   enviarEvento('movimiento_multi', nombre, {destino, items, obs: obs||null}, fecha, {eventId});
   guardarEstado(); actualizarTodo(); cerrarDetalle(); publicarStockPotreros([nombre, destino]);
-  return {detalleTxt};
+  return {detalleTxt, eventId};
 }
 function filasCategoriasMover(nombre, especie){
   const entradas = entradasMoverPorEspecie(nombre, especie);
