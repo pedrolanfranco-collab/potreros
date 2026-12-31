@@ -6,6 +6,7 @@
  *    (el mismo evento de "Mover una categoria"); "Todas" sigue mandando movimiento_todo. Un dispositivo remoto que
  *    aplica el evento enviado termina con el mismo stock.
  *  - 31/12/2026: "Mover TODO" arranca con el destino vacio; sin elegirlo avisa en rojo y no mueve nada (bovinos y todas).
+ *  - 31/12/2026: cada fila de "Mover una categoria" es .fila-mover (casilla, nombre, "Hay N · firma" y cantidad); sin "((" en la lista ni en el resumen de "Mover TODO".
  * Uso: node tests/probar_mover_especie.js archivo1.html [archivo2.html ...]
  */
 const fs = require('fs');
@@ -377,6 +378,54 @@ async function probarArchivo(archivo){
     click(wA, doc.getElementById('f-confirmar'));
     chequear(etq + ': con destino elegido manda exactamente 1 evento', wA.__enviados.length === 1, JSON.stringify(wA.__enviados.map(e => e.tipo)));
     chequear(etq + ': el evento va a p2', wA.__enviados.length === 1 && wA.__enviados[0].detalle.destino === p2, wA.__enviados.length ? JSON.stringify(wA.__enviados[0].detalle.destino) : 'sin evento');
+  }
+
+  // ---- Filas de "Mover" con nombre grande y firma sin parentesis dobles (31/12/2026) ----
+  {
+    preparar();
+    cargar(wA, p1, [['Vacas', '', 60], ['Novillos 2-3 años', du2, 4]]);
+    wA.seleccionarPotrero(p1);
+    wA.mostrarFormulario(p1, 'mover');
+    const filasM = Array.from(doc.querySelectorAll('.fila-mover'));
+    const catsM = catsDeFilas(doc);
+    chequear('Filas mover: una .fila-mover por categoria visible', filasM.length > 0 && filasM.length === catsM.length, filasM.length + ' filas vs ' + catsM.length + ' categorias');
+    chequear('Filas mover: casilla y cantidad dentro de la misma fila', filasM.every(f => f.querySelector('.mov-check') && f.querySelector('.mov-cant')), filasM.length + ' filas');
+    chequear('Filas mover: .fila-mover-cat es el nombre de la categoria', filasM.map(f => f.querySelector('.fila-mover-cat').textContent).sort().join() === catsM.join(), filasM.map(f => f.querySelector('.fila-mover-cat').textContent).join());
+    chequear('Filas mover: .fila-mover-hay empieza con "Hay N · "', filasM.every(f => /^Hay \d+ · /.test(f.querySelector('.fila-mover-hay').textContent)), filasM.map(f => f.querySelector('.fila-mover-hay').textContent).join(' | '));
+    const conPar = wA.textoFirma('');
+    const sinPar = conPar.replace(/^\((.*)\)$/, '$1');
+    const txtM = doc.getElementById('f-categorias-mover').textContent;
+    chequear('Filas mover: sin "((" y con la firma sin parentesis (Hay 60 · ' + sinPar + ')', !txtM.includes('((') && txtM.includes('Hay 60 · ' + sinPar), txtM.replace(/\s+/g, ' '));
+    wA.mostrarFormulario(p1, 'mover-todo');
+    const txtT = doc.getElementById('f-todo-resumen').textContent;
+    chequear('Mover TODO: el resumen sin "((" y con la firma entre parentesis (' + conPar + ')', !txtT.includes('((') && txtT.includes(conPar), txtT);
+    // Avisos e historial al mover animales sin firma: tampoco "((" (31/12/2026)
+    const historialDe = p => wA.__est().potreros[p].historial[0].detalle;
+    const avisos = [];
+    const toastReal = wA.toast, confirmReal = wA.confirm;
+    wA.toast = m => avisos.push(String(m));
+    wA.confirm = m => { avisos.push(String(m)); return true; };
+    wA.mostrarFormulario(p1, 'mover');
+    doc.getElementById('f-destino').value = p2;
+    Array.from(doc.querySelectorAll('.mov-check')).forEach(c => { c.checked = c.dataset.cat === 'Vacas'; });
+    Array.from(doc.querySelectorAll('.mov-cant')).find(i => i.dataset.key === wA.claveAnimal('Vacas', '')).value = 61;
+    click(wA, doc.getElementById('f-confirmar'));
+    chequear('Aviso de saldo negativo y cartelito: salen los dos, sin "((" y con ' + conPar, avisos.length === 2 && avisos.every(m => !m.includes('((') && m.includes('Vacas ' + conPar)), avisos.join(' | '));
+    chequear('Historial de "Mover": sin "(("', !historialDe(p1).includes('((') && historialDe(p1).includes('61 Vacas ' + conPar), historialDe(p1));
+    preparar();
+    cargar(wA, p1, [['Vacas', '', 60]]);
+    wA.seleccionarPotrero(p1);
+    wA.mostrarFormulario(p1, 'mover-todo');
+    doc.getElementById('f-destino').value = p2;
+    click(wA, doc.getElementById('f-confirmar'));
+    chequear('Historial de "Mover TODO": sin "(("', !historialDe(p1).includes('((') && historialDe(p1).includes('60 Vacas ' + conPar), historialDe(p1));
+    wA.toast = toastReal; wA.confirm = confirmReal;
+    // Exportados (PC: informe .md y KMZ): animales sin firma, sin "(("
+    for(const fn of ['construirMD', 'construirKML']){
+      if(typeof wA[fn] !== 'function') continue;
+      const txt = String(wA[fn]());
+      chequear(fn + ': sin "((" y con Vacas ' + conPar, !txt.includes('((') && txt.includes('Vacas ' + conPar), (txt.match(/.{0,60}\(\(.{0,40}/) || ['no figura Vacas ' + conPar])[0]);
+    }
   }
 }
 
