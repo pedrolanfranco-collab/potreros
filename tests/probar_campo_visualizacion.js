@@ -129,6 +129,12 @@ async function probarCampo(archivo){
   chequear('el botón Mover da al menos 4.5:1 sobre el ocre de Campo', hexOk && !!ocre && contraste(hexMover, ocre) >= 4.5, hexMover + ' / ' + ocre);
   const ocreSol = (css.match(/body\.modo-sol\{[^}]*--ocre:(#[0-9a-f]{6});/i) || [])[1];
   chequear('el botón Mover da al menos 7:1 sobre el ocre del modo sol', hexOk && !!ocreSol && contraste(hexMover, ocreSol) >= 7, hexMover + ' / ' + ocreSol);
+  // 1/1/2027: botones chicos más fáciles de tocar (medidas mínimas declaradas; que no se pisen se mira en Chromium)
+  chequear('la X de las ventanas mide 48x48', /\.btn-cerrar-x\{[^}]*width:48px;height:48px;/.test(css));
+  chequear('el buscador mide al menos 48 de alto', /#buscador\{min-height:48px;/.test(css));
+  chequear('"Ver por dueño" va a todo el ancho y mide al menos 48', /#btn-detalle-por-dueno\{width:100%;min-height:48px;/.test(css));
+  chequear('los botones del mapa miden al menos 44', /\.capas-puntos button\{min-height:44px;/.test(css)
+    && /#btn-satelital, #btn-gps\{min-height:44px;/.test(css) && /\.leaflet-control-zoom a\{width:44px;height:44px;/.test(css));
   const suave = (css.match(/--texto-suave:(#[0-9a-f]{6});--linea/i) || [])[1];
   chequear('el gris de ayuda da al menos 4.5:1 sobre el beige del pie', !!suave && contraste(suave, '#efe7cf') >= 4.5, suave);
   chequear('las etiquetas del mapa llevan contorno blanco', /label-potrero[^{]*\{-webkit-text-stroke:3px #fff;/.test(css));
@@ -151,7 +157,7 @@ async function probarSinCambios(archivo, etiqueta){  // PC y móvil completa: si
   if(errores.length) return;
   const doc = win.document;
   chequear(etiqueta + ' no tiene "Modo sol"', !doc.getElementById('btn-modo-sol') && !/modo-sol/.test(estilos(win)));
-  chequear(etiqueta + ' conserva su mapa y sin reglas de Campo', !/#map\{height:45vh;\}/.test(estilos(win)) && !/total-grande/.test(doc.documentElement.outerHTML.replace(/<style[\s\S]*?<\/style>/g, '')));
+  chequear(etiqueta + ' conserva su mapa y sin reglas de Campo', !/btn-cerrar-x\{top:4px/.test(estilos(win)) && !/#map\{height:45vh;\}/.test(estilos(win)) && !/total-grande/.test(doc.documentElement.outerHTML.replace(/<style[\s\S]*?<\/style>/g, '')));
   const geo = win.__geo().map(g => g.nombre);
   if(!geo.length) return;
   win.seleccionarPotrero(geo[0]);
