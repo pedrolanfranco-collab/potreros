@@ -862,6 +862,11 @@
   #btn-satelital, #btn-gps{min-height:44px;font-size:14px !important;}  /* !important: traen el tamaño en style="" */
   #btn-gps{top:66px !important;}
   #gps-info{top:118px !important;}
+  /* 1/1/2027: avisos cortos más grandes, a casi todo el ancho (con left:50% usaban solo media pantalla)
+     y arriba de la barra de abajo, para no tapar Herramientas. El tiempo está en toast(). */
+  #toast{left:12px;right:12px;bottom:84px;max-width:560px;margin:0 auto;transform:none;
+    padding:14px 18px;border-radius:12px;font-size:17px;font-weight:600;line-height:1.35;text-align:center;}
+  #toast.mostrar{transform:translateY(-6px);}
 <!-- @simple:end -->
 <!-- @pc:start -->
   /* Color propio de cada campo (themeColor del config): se ve en qué establecimiento se está anotando. */
@@ -6564,6 +6569,11 @@ function toast(msg){
   t.classList.add('mostrar');
   clearTimeout(toast._timer);
   toast._timer = setTimeout(()=>t.classList.remove('mostrar'), 2200);
+  // @simple:start
+  // Campo: el aviso queda 4 s, y hasta 9 si el texto es largo (reemplaza el plazo de arriba)
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(()=>t.classList.remove('mostrar'), Math.min(9000, Math.max(4000, 1500 + String(msg).length * 60)));
+  // @simple:end
 }
 /* Una ráfaga (varias categorías) comparte un solo cartel y un solo plazo.
    Se confirma el guardado local; el pie sigue mostrando lo que falta sincronizar. */
