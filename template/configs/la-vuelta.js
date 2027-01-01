@@ -2608,7 +2608,7 @@ module.exports = {
   "themeColor": "#2b3a24",
   "nombre": "La Vuelta",
   "subtitulo": "Rivera, Uruguay · Gestión de hacienda por potrero",
-  "versionPc": "5.23",
+  "versionPc": "5.24",
   "fechaVersionPc": "01/01/2027",
   "versionMovil": "5.13",
   "fechaVersionMovil": "01/01/2027",
