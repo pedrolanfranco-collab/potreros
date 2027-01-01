@@ -24,7 +24,7 @@ module.exports = {
   "versionMovil": "4.10",
   "fechaVersionMovil": "01/01/2027",
   "simpleHabilitado": true,
-  "versionMovilSimple": "3.11",
+  "versionMovilSimple": "3.12",
   "fechaVersionMovilSimple": "01/01/2027",
   "duenoLabel": "Dueño",
   "duenoObligatorio": true,
