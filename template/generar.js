@@ -161,7 +161,7 @@ function generar(templateText, config, variant) {
   texto = texto.replace('<script>\n', `<script>\nconst CONFIG = ${configJson};\n`);
 
   texto = texto.replace('__TITULO__', config.titulo);
-  texto = texto.replace('__THEME_COLOR__', config.themeColor);
+  texto = texto.replace(/__THEME_COLOR__/g, config.themeColor);
   texto = texto.replace(/__NOMBRE__/g, config.nombre);
   texto = texto.replace('__SUBTITULO__', config.subtitulo);
   // La variante simple reusa el placeholder __VERSION_MOVIL__ del shell

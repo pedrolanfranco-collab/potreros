@@ -17,7 +17,7 @@ module.exports = {
   "themeColor": "#1d4fa8",
   "nombre": "Pone Chico",
   "subtitulo": "Gestión de hacienda por potrero y dueño",
-  "versionPc": "4.17",
+  "versionPc": "4.18",
   "fechaVersionPc": "01/01/2027",
   "manejo": false,
   "entore": false,
