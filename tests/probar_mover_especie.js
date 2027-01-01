@@ -394,6 +394,13 @@ async function probarArchivo(archivo){
     chequear('Filas mover: .fila-mover-hay empieza con "Hay N · "', filasM.every(f => /^Hay \d+ · /.test(f.querySelector('.fila-mover-hay').textContent)), filasM.map(f => f.querySelector('.fila-mover-hay').textContent).join(' | '));
     const conPar = wA.textoFirma('');
     const sinPar = conPar.replace(/^\((.*)\)$/, '$1');
+    // 1/1/2027: la ayuda son dos frases cortas, cada una al lado de lo que explica (antes, un parrafo de 11px al final)
+    const ayudas = Array.from(doc.querySelectorAll('.ayuda-mover'));
+    const sigue = (a, b) => !!a && !!b && !!(a.compareDocumentPosition(b) & 4);
+    chequear('Ayuda de mover: dos frases, sin el parrafo largo', ayudas.length === 2 && !/Tildá una o más/.test(doc.querySelector('.form-accion').textContent), ayudas.length + ' frases');
+    chequear('Ayuda de mover: una despues de Dueño destino y otra justo antes de la lista', sigue(doc.getElementById('f-dueno-destino'), ayudas[0])
+      && /todas las tildadas/.test(ayudas[0].textContent) && !!ayudas[1] && /Destildá/.test(ayudas[1].textContent)
+      && ayudas[1].nextElementSibling === doc.getElementById('f-categorias-mover'));
     const txtM = doc.getElementById('f-categorias-mover').textContent;
     chequear('Filas mover: sin "((" y con la firma sin parentesis (Hay 60 · ' + sinPar + ')', !txtM.includes('((') && txtM.includes('Hay 60 · ' + sinPar), txtM.replace(/\s+/g, ' '));
     wA.mostrarFormulario(p1, 'mover-todo');
