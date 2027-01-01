@@ -257,7 +257,7 @@ module.exports = {
   "manejo": true,
   "entore": true,
   "simpleHabilitado": true,
-  "versionMovilSimple": "3.14",
+  "versionMovilSimple": "3.15",
   "fechaVersionMovilSimple": "01/01/2027",
   "duenoLabel": "Dueño",
   "duenoObligatorio": true,

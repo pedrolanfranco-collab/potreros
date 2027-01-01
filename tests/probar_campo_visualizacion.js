@@ -78,6 +78,20 @@ async function levantar(archivo){
 const click = (win, el) => el.dispatchEvent(new win.Event('click', { bubbles: true }));
 const estilos = (win) => Array.from(win.document.querySelectorAll('style')).map(s => s.textContent).join('\n');
 
+// Cuánto queda cada aviso, para un texto de 10, 75 y 300 letras
+function plazosAviso(win){
+  const real = win.setTimeout, realClear = win.clearTimeout, plazos = [];
+  const activos = new Map();
+  let id = 0;
+  win.setTimeout = (fn, ms) => { activos.set(++id, ms); return id; };
+  win.clearTimeout = (x) => { activos.delete(x); };
+  try {
+    [10, 75, 300].forEach(n => { win.toast('x'.repeat(n)); plazos.push([...activos.values()].join('+')); });
+  } finally { win.setTimeout = real; win.clearTimeout = realClear; }
+  win.document.getElementById('toast').classList.remove('mostrar');
+  return plazos;
+}
+
 async function probarCampo(archivo){
   console.log('\n=== ' + archivo + ' ===');
   const { win, errores } = await levantar(archivo);
@@ -85,6 +99,11 @@ async function probarCampo(archivo){
   if(errores.length) return;
   const doc = win.document;
   chequear('el mapa baja a 45vh en el celular', /#map\{height:45vh;\}/.test(estilos(win)));
+  // 1/1/2027: avisos cortos (toast) más grandes y con más tiempo (antes de la salida por "sin potreros": Pone Chico también los lleva)
+  chequear('los avisos van con letra de 17, a casi todo el ancho y arriba de la barra de abajo',
+    /#toast\{left:12px;right:12px;bottom:84px;[^}]*font-size:17px;/.test(estilos(win)));
+  const plazos = plazosAviso(win);
+  chequear('los avisos duran 4 s, más si son largos y nunca más de 9 s', plazos.join() === '4000,6000,9000', plazos.join());
   const geo = win.__geo().map(g => g.nombre);
   if(!geo.length){ console.log('  (sin potreros -- se saltea el detalle)'); return; }
   let llamadas = 0;
@@ -157,6 +176,7 @@ async function probarSinCambios(archivo, etiqueta){  // PC y móvil completa: si
   if(errores.length) return;
   const doc = win.document;
   chequear(etiqueta + ' no tiene "Modo sol"', !doc.getElementById('btn-modo-sol') && !/modo-sol/.test(estilos(win)));
+  chequear(etiqueta + ' conserva sus avisos de 2,2 s', plazosAviso(win).join() === '2200,2200,2200' && !/#toast\{left:12px/.test(estilos(win)));
   chequear(etiqueta + ' conserva su mapa y sin reglas de Campo', !/btn-cerrar-x\{top:4px/.test(estilos(win)) && !/#map\{height:45vh;\}/.test(estilos(win)) && !/total-grande/.test(doc.documentElement.outerHTML.replace(/<style[\s\S]*?<\/style>/g, '')));
   const geo = win.__geo().map(g => g.nombre);
   if(!geo.length) return;
